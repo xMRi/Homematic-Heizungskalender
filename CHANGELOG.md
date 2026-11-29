@@ -23,6 +23,10 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Addon-Version auf 0.11.0 erhöht.
 - Addon: Raumübersicht, Heizkurvenkontrolle, Rechner, Grundeinstellungen und Systemvariablen berücksichtigen den ausgewählten Präfix. Dokumentationslinks verwenden die Basisnamen, Listenreferenzen behalten vollständige CCU-Namen. Allgemeine Logansichten und Archivdateipfade bleiben unverändert.
 
+### Behoben
+
+- Reboot-Tools: Ungenutzte Logging-Vorgaben entfernt und irreführende Kommentare sowie den Titel des Tools für Aktionen nach dem Neustart berichtigt. Das ausführbare Verhalten bleibt unverändert.
+
 ## [Veröffentlicht]
 
 ## [2026-11-26] Release

@@ -1,11 +1,11 @@
 !// Reboot der HomeMatic CCU3 mit sichern des Systemprotokolls
 !//================================================================================================
-!// Stand:    04.03.2026
+!// Stand:    29.11.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
 !// Copyright (C) 2026 Martin Richter (xMRi-Software)
-!// Dieser Teil des Heizkalenders ist freie Software und wird unter der GNU General Public License 
+!// Dieser Teil des Heizkalenders ist freie Software und wird unter der GNU General Public License
 !// Version 3 (GPLv3) oder neuer veröffentlicht.
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
@@ -13,6 +13,8 @@
 !// Quelle für Reboot Code auf der CCU3:
 !//   https://www.christian-luetgens.de/homematic/programmierung/tools/neustart/Neustart.htm
 !//
+!// TT:  2026-11-29 Ungenutzte Logging-Vorgabe samt Kommentar entfernt,
+!//                 da das Logging ausschließlich die Systemvariablen auswertet.
 
 !//!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !//Sicherheitsfunktion die entfernt werden muss für die Ausführung!
@@ -25,9 +27,6 @@ string vrps=" ";
 !// Name des Programme, die vor dem Neustart ausgeführt werden sollen.
 !// Bei uns muß das Systemprotokoll gesichert werden.
 string listeProgramme = "HK-Systemprotokoll sichern;HK-CloudMatic Diagramm Daten sichern";
-
-!//Logging in "Log" mit 1 zwingend einschalten oder mit 0 Ausschalten
-boolean log=true;
 
 !//#######---Ende Variabler Bereich---#############################################################
 !//Im Folgenden Hier keine Veränderungen vornehmen!

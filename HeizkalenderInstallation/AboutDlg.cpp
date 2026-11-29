@@ -61,7 +61,7 @@ BOOL CAboutDlg::OnInitDialog()
 		// Set bold font
 		static const UINT uiBoldCtrls[] = 
 		{
-			IDC_ST_VERSION, IDC_ST_COPYRIGHT, 0
+			IDC_ST_TITLE, IDC_ST_VERSION, IDC_ST_COPYRIGHT, 0
 		};
 		for (int i=0; uiBoldCtrls[i]; ++i)
 		{

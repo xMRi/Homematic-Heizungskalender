@@ -226,7 +226,7 @@ CAPTION "Informationen zur Heizkalender Installation"
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     ICON            IDR_MAINFRAME,IDC_STATIC,14,14,20,20
-    LTEXT           "Heizkalender Installation",IDC_STATIC,41,14,214,8,SS_NOPREFIX
+    LTEXT           "Heizkalender Installation",IDC_ST_TITLE,41,14,214,8,SS_NOPREFIX
     LTEXT           "Version %1 - Softwarestand vom: %2",IDC_ST_VERSION,41,28,214,8,SS_NOPREFIX
     LTEXT           "Copyright © 2026 Martin Richter (xMRi-Software)",IDC_ST_COPYRIGHT,42,42,214,8
     LTEXT           "Dieses Programm ist freie Software im Sinne der\nGNU General Public License (GPL) Version 3 oder neuer.\n\nSie dürfen dieses Programm verwenden, verändern und weiterverbreiten, sofern die Bedingungen der GPL eingehalten werden.",IDC_STATIC,15,56,247,44

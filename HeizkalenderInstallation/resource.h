@@ -192,6 +192,7 @@
 #define IDC_CH_CLOUDMATIC               1053
 #define IDC_COMBO1                      1054
 #define IDC_CB_HOST                     1054
+#define IDC_ST_TITLE                    1055
 
 // Next default values for new objects
 // 
@@ -199,7 +200,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        144
 #define _APS_NEXT_COMMAND_VALUE         32771
-#define _APS_NEXT_CONTROL_VALUE         1055
+#define _APS_NEXT_CONTROL_VALUE         1056
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

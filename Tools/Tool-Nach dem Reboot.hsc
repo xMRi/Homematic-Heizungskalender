@@ -29,7 +29,7 @@ string listeProgramme = "Tool-Heizgruppen Modus zurücksetzen";
 
 !// Einträge in die Logs zuerst schreiben. Ist sinnlos, wenn das System Protokoll
 !// nicht auf USB geschrieben wird.
-string logs="HK;HK1;HK2";
+string logs="HK;HK1;HK2;HK3";
 string logPrefix;
 string vrp;
 foreach(vrp,vrps.Split(";")){

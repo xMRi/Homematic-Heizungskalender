@@ -79,6 +79,8 @@ Der Laufzeit-Ablauf:
 Es wird immer nur eine Skript-1-Variante eingesetzt. Alle Skripte eines
 Release-Standes gehören zusammen und müssen gemeinsam eingespielt werden.
 
+Die hier genannten Systemvariablennamen sind Basisnamen. Bei einer Installation mit Namenspräfix wird dieser direkt vorangestellt, auch bei Raumvariablen und deren Referenzen in Listen. Das Addon wählt die anzuzeigende Installation über die optionale, manuell gepflegte Zeichenketten-Systemvariable [`HK-Addon-Prefix`](../addon/anwenderhandbuch.md#hk-addon-prefix). Diese Auswahlvariable selbst bleibt unpräfigiert und wird weder vom Installer noch von den Initialisierungsskripten angelegt oder geändert. Fehlend oder leer bedeutet die Installation ohne Präfix; die Auswahl ändert keine Heizungssteuerung.
+
 `HK-Skript 1` läuft alle 30 Minuten. `HK-Skript 2` und `HK-Skript 3` laufen beide alle 5 Minuten.  
 Dadurch kann es zu gleichzeitigen Laufzeiten kommen. Alle Skripte sind über Verzögerungen so eingestellt dass die Reihenfolge immer `HK-Skript 1` ->`HK-Skript 2` -> `HK-Skript 3` garantiert ist.
 

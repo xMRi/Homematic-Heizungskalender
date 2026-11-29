@@ -740,7 +740,7 @@ function zeichneVergleich(at, kv, kurve, ka, ist, aktiverRaum, atg) {
     for (var i = 0; i < HKR_RAEUME.length; i++) {
         var r = HKR_RAEUME[i];
         var vlz = berechneVLZ(r, at, kv, kurve, ka, ist, atg);
-        var label = r.name.replace(/^HKG-Raum-/, "");
+        var label = r.name; // Der Server liefert bereits den exakten Anzeigenamen.
         ergebnisse.push({ label: label, name: r.name, vlz: vlz });
     }
     ergebnisse.sort(function(a, b) { return b.vlz.effektiv - a.vlz.effektiv; });

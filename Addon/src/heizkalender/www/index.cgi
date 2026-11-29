@@ -102,14 +102,18 @@ proc extract_stdout {rega_raw} {
 }
 
 set rega_script {
+    string addonPrefix = "";
+    var addonSelection = dom.GetObject("HK-Addon-Prefix");
+    if (addonSelection) { addonPrefix = addonSelection.Value(); }
+    WriteLine("===PREFIX===" # addonPrefix);
     string result = "";
-    var sv1 = dom.GetObject("HK1-Schaltliste");
-    var sv2 = dom.GetObject("HK1-R-Liste");
-    var sv3 = dom.GetObject("HK2-Aussentemperatur");
-    var sv3a = dom.GetObject("HK2-Aussentemperatur-Aktuell");
-    var sv3m = dom.GetObject("HK2-Aussentemperatur-Prognose-Min");
-    var sv4 = dom.GetObject("HK2-HKG-Liste");
-    var sv5 = dom.GetObject("HK2-Schaltzeiten");
+    var sv1 = dom.GetObject(addonPrefix # "HK1-Schaltliste");
+    var sv2 = dom.GetObject(addonPrefix # "HK1-R-Liste");
+    var sv3 = dom.GetObject(addonPrefix # "HK2-Aussentemperatur");
+    var sv3a = dom.GetObject(addonPrefix # "HK2-Aussentemperatur-Aktuell");
+    var sv3m = dom.GetObject(addonPrefix # "HK2-Aussentemperatur-Prognose-Min");
+    var sv4 = dom.GetObject(addonPrefix # "HK2-HKG-Liste");
+    var sv5 = dom.GetObject(addonPrefix # "HK2-Schaltzeiten");
     string sl = "";
     string rl = "";
     string at = "";
@@ -128,7 +132,7 @@ set rega_script {
         var sv = dom.GetObject(id);
         if (!sv) { continue; }
         string name = sv.Name();
-        if (name.StartsWith("HKG-Raum-")) {
+        if (name.StartsWith(addonPrefix # "HKG-Raum-")) {
             result = result # name # "\t" # sv.Value() # "\n";
         }
     }
@@ -137,7 +141,7 @@ set rega_script {
         var sv = dom.GetObject(id);
         if (!sv) { continue; }
         string name = sv.Name();
-        if (name.StartsWith("HKG-Raum-")) {
+        if (name.StartsWith(addonPrefix # "HKG-Raum-")) {
             string val = sv.Value();
             string hsFlag = val.StrValueByIndex(";", 1);
             if ((hsFlag == "H") || (hsFlag == "HS")) {
@@ -156,7 +160,7 @@ set rega_script {
         }
     }
     if (sv5) { result = result # "\n===VLZ===\n" # vlz; }
-    var sv6 = dom.GetObject("HK2-Aussentemperatur-Abrufzeit");
+    var sv6 = dom.GetObject(addonPrefix # "HK2-Aussentemperatur-Abrufzeit");
     string abruf = "";
     if (sv6) { abruf = sv6.Value(); }
     result = result # "\n===ABRUF===\n" # abruf;
@@ -170,6 +174,12 @@ if {[catch {set rega_raw [rega_script $rega_script]} err]} {
     return
 }
 set raw [extract_stdout $rega_raw]
+set addon_prefix ""
+if {[string equal [string range $raw 0 11] "===PREFIX==="]} {
+    set prefix_end [string first "\n" $raw]
+    set addon_prefix [string range $raw 12 [expr {$prefix_end - 1}]]
+    set raw [string range $raw [expr {$prefix_end + 1}] end]
+}
 
 # Abrufzeit der Aussentemperatur (optional) als letzten, eigenen Abschnitt abtrennen,
 # damit die uebrigen Abschnitte unveraendert ausgewertet werden.
@@ -276,10 +286,10 @@ set varname2rids {}
 
 proc add_rid_for_varname {varname rid varname2rids_var} {
     upvar $varname2rids_var vr
-    set idx [lsearch $vr $varname]
+    set idx [lsearch -exact $vr $varname]
     if {$idx >= 0 && ($idx % 2) == 0} {
         set existing [lindex $vr [expr {$idx + 1}]]
-        if {[lsearch $existing $rid] < 0} {
+        if {[lsearch -exact $existing $rid] < 0} {
             set vr [lreplace $vr [expr {$idx + 1}] [expr {$idx + 1}] [linsert $existing end $rid]]
         }
     } else {
@@ -306,7 +316,7 @@ foreach hkgeintrag [split $hkgliste_raw ";"] {
 
 proc lookup_rids_by_varname {varname varname2rids_var} {
     upvar $varname2rids_var vr
-    set idx [lsearch $vr $varname]
+    set idx [lsearch -exact $vr $varname]
     if {$idx >= 0 && ($idx % 2) == 0} { return [lindex $vr [expr {$idx + 1}]] }
     return {}
 }
@@ -335,7 +345,7 @@ while {[expr {$i + 4}] < $sl_len} {
     set aktiv 0
     if {$ein_i <= $now && $aus_i >= $now} { set aktiv 1 }
     set existing {}
-    set eidx [lsearch $sl_by_rid $resid]
+    set eidx [lsearch -exact $sl_by_rid $resid]
     if {$eidx >= 0 && ($eidx % 2) == 0} {
         set existing [lindex $sl_by_rid [expr {$eidx + 1}]]
         set sl_by_rid [lreplace $sl_by_rid [expr {$eidx + 1}] [expr {$eidx + 1}] [linsert $existing end [list $ein_i $aus_i $cap $aktiv]]]
@@ -348,7 +358,7 @@ proc all_entries_for_rids {rids sl_by_rid_var} {
     upvar $sl_by_rid_var sb
     set result {}
     foreach rid $rids {
-        set idx [lsearch $sb $rid]
+        set idx [lsearch -exact $sb $rid]
         if {$idx >= 0 && ($idx % 2) == 0} {
             foreach e [lindex $sb [expr {$idx + 1}]] {
                 lappend result $e
@@ -378,7 +388,7 @@ foreach line [split $temps_raw "\n"] {
 
 proc lookup_isttemp {rname ist_temps_var} {
     upvar $ist_temps_var it
-    set idx [lsearch $it $rname]
+    set idx [lsearch -exact $it $rname]
     if {$idx >= 0 && ($idx % 2) == 0} { return [lindex $it [expr {$idx + 1}]] }
     return ""
 }
@@ -618,7 +628,7 @@ if {[llength $raeume] == 0} {
         set status  [lindex $r 1]
         set modus   [lindex $r 2]
         set wtemp   [lindex $r 3]
-        set rname   [string range $varname 9 end]
+        set rname   [string range $varname [expr {[string length $addon_prefix] + 9}] end]
 
         set rids    [lookup_rids_by_varname $varname varname2rids]
         set entries [all_entries_for_rids $rids sl_by_rid]

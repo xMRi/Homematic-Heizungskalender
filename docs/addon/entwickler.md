@@ -155,6 +155,18 @@ set addons($id) "... CONFIG_DESCRIPTION {de {$tooltip} en {$tooltip}} ..."
 
 Alle CGI-Scripte sind in Tcl geschrieben und laufen unter `/bin/tclsh` (Tcl 8.2.3 auf CCU3-Originalfirmware 3.89.11).
 
+### Auswahl der Installation mit HK-Addon-Prefix
+
+Die optional und manuell angelegte Zeichenketten-Systemvariable `HK-Addon-Prefix` ist die globale Installationsauswahl des Addons. Ihr eigener Name ist immer unpräfigiert. Fehlt sie oder enthält sie eine leere Zeichenkette, bleibt der bisherige Zugriff ohne Installationspräfix erhalten. Der Windows-Installer und die manuellen Init-Skripte pflegen sie bewusst nicht. Einrichtung und Beispiele stehen im [Anwenderhandbuch](anwenderhandbuch.md#hk-addon-prefix).
+
+Die folgenden Variablennamen sind Basisnamen. `index.cgi`, `hkkurve.cgi`, `hkrechner.cgi`, `hkconfig.cgi` und `sysvars.cgi` lesen den konfigurierten Präfix und stellen ihn den nachgeschlagenen HK-/HKG-Namen voran. Die Programmerkennung in `hkconfig.cgi` berücksichtigt ihn ebenfalls. Ein gesetzter Präfix wird nicht durch eine Suche in anderen Installationen ersetzt.
+
+Referenzen in Raum- und Schaltlisten bleiben vollständige CCU-Variablennamen, damit Ressourcen, Gruppen und Schaltzeiten weiter richtig zugeordnet werden. Nur für Anzeigenamen, Gruppierung, Sonderformatierung und Dokumentationslinks wird der Installationspräfix exakt entfernt. `sysvars.cgi` zeigt auch die globale Variable `HK-Addon-Prefix` mit einem eigenen Dokumentationslink.
+
+Die Heizkurvenkontrolle sucht nach der Protokollquelle aus Installationspräfix plus `HK-LogHeizkurvenkontrolle`. Die gemeinsamen Logdateinamen und -pfade werden nicht verändert. `hklog.cgi`, `hklogdownload.cgi` und `syslog.cgi` bleiben installationsübergreifende Dateiansichten, unabhängig von der Auswahlvariable.
+
+Lokale Präfixprüfungen: `python3 Tests/Addon-Prefix/test_prefix.py`. Sie führen die echten CGIs mit synthetischen ReGa-Rückgaben aus und prüfen zusätzlich Abfrageverträge anhand des Quelltexts. Das ist kein ReGa-Interpreter und kein Laufzeitnachweis für Tcl 8.2.3 oder die CCU; die tatsächliche Auswahl auf der Zielplattform muss dort gesondert überprüft werden.
+
 ### index.cgi: Raumübersicht
 
 Verwendete Systemvariablen:
@@ -194,7 +206,7 @@ Verwendete Systemvariablen:
 - `HKG-Raum-*`: Raumvariablen; der Suffix (z.B. `UG-Büro`) wird als Raumname im Dropdown verwendet und entspricht dem Raumname im Log-Format.
 - `HK2-HKK-Zieltemperatur` (optional): Schwellwerte für die farbliche Bewertung der Zieltemperatur-Ereignisse. Format: `Kritisch-vor;Perfekt-von;Perfekt-bis;Kritisch-nach` (vier Ganzzahlen, Semikolon-getrennt). Default: `-45;-20;5;15`. Existiert die Variable nicht, gelten die Defaults.
 
-Ereignisdaten stammen nicht aus Systemvariablen, sondern aus den HK-Log-Dateien auf dem USB-Stick (`/media/usb0/HK-Log_*.log`), gefiltert nach `HK-LogHeizkurvenkontrolle`. Die Dateien werden von `HK-SystemProtokoll sichern.hsc` befüllt, das alle 29 Minuten läuft. Die Anzeige im Addon kann daher bis zu 29 Minuten hinter dem aktuellen Geschehen zurückliegen.
+Ereignisdaten stammen nicht aus Systemvariablen, sondern aus den HK-Log-Dateien auf dem USB-Stick (`/media/usb0/HK-Log_*.log`), gefiltert nach der Quelle `HK-LogHeizkurvenkontrolle` mit dem ausgewählten Installationspräfix. Die Dateien werden von `HK-SystemProtokoll sichern.hsc` befüllt, das alle 29 Minuten läuft. Die Anzeige im Addon kann daher bis zu 29 Minuten hinter dem aktuellen Geschehen zurückliegen.
 
 Die Checkbox „Raumtemperatur anzeigen“ steht direkt nach dem Ereignis-Dropdown. Nur `raumtemperatur=1` aktiviert sie; ohne Parameter oder bei anderen Werten bleiben Ereignisse mit dem exakten Namen `Raumtemperatur` ausgeblendet. Der Zustand wird im Formular erhalten, die Anzeige über den vorhandenen Submit aktualisiert. Raum-, Zeitraum- und Ereignisfilter wirken weiterhin zusätzlich. Der vorhandene Ereignisparser wird unverändert verwendet; das CGI erzeugt keine neuen Logeinträge und benötigt dafür weder neue Systemvariablen noch JavaScript. Lokale Mockprüfungen stehen unter `Tests/Addon-Heizkurven-Raumtemperatur/`.
 
@@ -294,7 +306,7 @@ Liest `/var/log/messages` direkt. Kein ReGa-Aufruf. Zeitstempel im Linux-Syslog-
 
 ### sysvars.cgi: Systemvariablen
 
-Liest alle `HK-*`-, `HK1-*`-, `HK2-*`- und `HKG-Raum-*`-Variablen über die ReGa-API. Rein lesend.
+Liest die `HK-*`-, `HK1-*`-, `HK2-*`-, `HK3-*`- und `HKG-Raum-*`-Variablen der ausgewählten Installation sowie die globale Auswahlvariable `HK-Addon-Prefix` über die ReGa-API. Rein lesend. Gruppierung und Dokumentationslinks verwenden die Basisnamen ohne Installationspräfix.
 
 Besondere Darstellung für `HK-RäumeHeizkurvenkontrolle`: Der Wert hat das Format `#Raumvariable;Status;IstTemp#...`. Der Status-Wert ist ein Bitmap:
 

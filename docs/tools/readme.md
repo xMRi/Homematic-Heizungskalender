@@ -34,4 +34,4 @@ Weitere Werkzeuge für seltene oder umgebungsspezifische Aufgaben:
 
 > [!WARNING]
 `Tool-Reboot` startet die CCU neu. Das Skript muss unbedingt mit einem zeitlichen Trigger versehen werden. Geschieht dies nicht, dann kann dies zu einem endlosen Reboot der CCU führen.
-In Zeile 19 wurde aus Sicherheitsgründen auch ein zusätzlicher `quit` Befehl eingebaut um eine versehentliche Nutzung auszuschließen. Der `quit` Befehl muss entfernt werden um diese Skripte zu benutzen.
+Am Skriptanfang wurde aus Sicherheitsgründen auch ein zusätzlicher `quit` Befehl eingebaut um eine versehentliche Nutzung auszuschließen. Der `quit` Befehl muss entfernt werden um dieses Skript zu benutzen.

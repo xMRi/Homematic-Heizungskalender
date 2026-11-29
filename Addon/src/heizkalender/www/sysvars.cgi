@@ -9,13 +9,17 @@ load tclrega.so
 # ReGa-Script: alle Systemvariablen mit HK-Präfix abfragen
 # ---------------------------------------------------------------------------
 set rega_script {
+  string addonPrefix = "";
+  var addonSelection = dom.GetObject("HK-Addon-Prefix");
+  if (addonSelection) { addonPrefix = addonSelection.Value(); }
+  WriteLine("===PREFIX===" # addonPrefix);
   string result = "";
   string id;
   foreach(id, dom.GetObject(ID_SYSTEM_VARIABLES).EnumUsedIDs()) {
     var sv = dom.GetObject(id);
     if (!sv) { continue; }
     string name = sv.Name();
-    if (name.StartsWith("HK-") || name.StartsWith("HK1-") || name.StartsWith("HK2-") || name.StartsWith("HK3-") || name.StartsWith("HKG-Raum-")) {
+    if ((name == "HK-Addon-Prefix") || name.StartsWith(addonPrefix # "HK-") || name.StartsWith(addonPrefix # "HK1-") || name.StartsWith(addonPrefix # "HK2-") || name.StartsWith(addonPrefix # "HK3-") || name.StartsWith(addonPrefix # "HKG-Raum-")) {
       string val = sv.Value();
       string desc = sv.DPInfo();
       result = result # name # "\t" # val # "\t" # desc # "\n";
@@ -69,6 +73,31 @@ if {$stdout_start >= 0} {
 # Jede Liste enthält Tripel: {name val desc name val desc ...}
 # ---------------------------------------------------------------------------
 set vars_hk  {}
+set addon_prefix ""
+if {[string equal [string range $raw 0 11] "===PREFIX==="]} {
+    set prefix_end [string first "\n" $raw]
+    set addon_prefix [string range $raw 12 [expr {$prefix_end - 1}]]
+    set raw [string range $raw [expr {$prefix_end + 1}] end]
+}
+
+# Nur den exakt vorangestellten, literalen Installationspräfix entfernen.
+proc base_name {name} {
+    global addon_prefix
+    if {[string equal $name "HK-Addon-Prefix"]} { return $name }
+    set n [string length $addon_prefix]
+    if {$n > 0 && [string equal [string range $name 0 [expr {$n - 1}]] $addon_prefix]} {
+        return [string range $name $n end]
+    }
+    return $name
+}
+
+proc room_label {name} {
+    set name [base_name $name]
+    if {[string equal [string range $name 0 8] "HKG-Raum-"]} {
+        return [string range $name 9 end]
+    }
+    return $name
+}
 set vars_hk1 {}
 set vars_hk2 {}
 set vars_hk3 {}
@@ -82,13 +111,14 @@ foreach line [split $raw "\n"] {
     set val  [lindex $parts 1]
     set desc [lindex $parts 2]
 
-    if {[string match "HKG-Raum-*" $name]} {
+    set base [base_name $name]
+    if {[string match "HKG-Raum-*" $base]} {
         lappend vars_hkg $name $val $desc
-    } elseif {[string match "HK3-*" $name]} {
+    } elseif {[string match "HK3-*" $base]} {
         lappend vars_hk3 $name $val $desc
-    } elseif {[string match "HK2-*" $name]} {
+    } elseif {[string match "HK2-*" $base]} {
         lappend vars_hk2 $name $val $desc
-    } elseif {[string match "HK1-*" $name]} {
+    } elseif {[string match "HK1-*" $base]} {
         lappend vars_hk1 $name $val $desc
     } else {
         lappend vars_hk $name $val $desc
@@ -99,6 +129,7 @@ foreach line [split $raw "\n"] {
 # Dokumentationslinks: Variablenname -> URL
 # ---------------------------------------------------------------------------
 set doc_base "https://xmri.github.io/Homematic-Heizungskalender"
+set doc_addon_prefix "${doc_base}/addon/anwenderhandbuch/#hk-addon-prefix"
 
 set doc_skripte     "${doc_base}/skripte/readme/"
 set doc_skripte_log "${doc_skripte}#hk-init-variablen-logginghsc"
@@ -126,6 +157,7 @@ set doc_dev_raeume_hkk "${doc_dev}#hk-raumeheizkurvenkontrolle"
 set doc_dev_sl2    "${doc_dev}#hk2-schaltliste"
 
 set doc_links [list \
+    HK-Addon-Prefix               $doc_addon_prefix \
     HK-Log                        $doc_skripte_log \
     HK-Logging                    $doc_skripte_log \
     HK-LogHeizkurvenkontrolle     $doc_skripte_log \
@@ -165,8 +197,9 @@ set doc_links [list \
 ]
 
 proc lookup_doc_url {name doc_links_var} {
+    set name [base_name $name]
     upvar $doc_links_var dl
-    set idx [lsearch $dl $name]
+    set idx [lsearch -exact $dl $name]
     if {$idx >= 0 && ($idx % 2) == 0} { return [lindex $dl [expr {$idx+1}]] }
     if {[string match "HK-R*umeHeizkurvenkontrolle" $name]} {
         set idx [lsearch $dl "HK-RäumeHeizkurvenkontrolle"]
@@ -333,7 +366,7 @@ proc render_hk2schaltliste {val} {
         } else {
             set sdflag_text "${sdflag_int} &deg;C"
         }
-        set rvn_short [string map {"HKG-Raum-" ""} $rvn]
+        set rvn_short [room_label $rvn]
         append html "  <tr>"
         append html "<td>[htmlquote $rvn_short]</td>"
         append html "<td>[htmlquote $tab]</td>"
@@ -431,22 +464,23 @@ proc render_table {varlist} {
         set name [lindex $varlist $i]
         set val  [lindex $varlist [expr {$i+1}]]
         set desc [lindex $varlist [expr {$i+2}]]
+        set base [base_name $name]
         set display_val [mask_if_sensitive $name $val]
-        if {[string equal $name "HK1-Schaltliste"]} {
+        if {[string equal $base "HK1-Schaltliste"]} {
             set cell [render_schaltliste $display_val]
-        } elseif {[string equal $name "HK2-Schaltliste"]} {
+        } elseif {[string equal $base "HK2-Schaltliste"]} {
             set cell [render_hk2schaltliste $display_val]
-        } elseif {[string equal $name "HK1-R-Liste"]} {
+        } elseif {[string equal $base "HK1-R-Liste"]} {
             set cell [render_rliste $display_val]
-        } elseif {[string equal $name "HK2-HKG-Liste"]} {
+        } elseif {[string equal $base "HK2-HKG-Liste"]} {
             set cell [render_hkgliste $display_val]
-        } elseif {[string equal $name "HK2-Schaltzeiten"]} {
+        } elseif {[string equal $base "HK2-Schaltzeiten"]} {
             set cell [render_vlzliste $display_val]
-        } elseif {[string match "HK-R*umeHeizkurvenkontrolle" $name]} {
+        } elseif {[string match "HK-R*umeHeizkurvenkontrolle" $base]} {
             set cell [render_hk_raeume_hkk $display_val]
-        } elseif {[is_temp_var $name]} {
+        } elseif {[is_temp_var $base]} {
             set cell [format_temp $display_val]
-        } elseif {[is_time_min_var $name]} {
+        } elseif {[is_time_min_var $base]} {
             set cell "[htmlquote $display_val] min"
         } else {
             set cell [htmlquote $display_val]

@@ -189,18 +189,22 @@ set hkk_src "HK-LogHeizkurvenkontrolle"
 # ---------------------------------------------------------------------------
 set hkg_raw ""
 if {[catch {set hkg_raw [extract_stdout [rega_script {
+    string addonPrefix = "";
+    var addonSelection = dom.GetObject("HK-Addon-Prefix");
+    if (addonSelection) { addonPrefix = addonSelection.Value(); }
+    WriteLine("===PREFIX===" # addonPrefix);
     string result = "";
     string id;
     foreach(id, dom.GetObject(ID_SYSTEM_VARIABLES).EnumUsedIDs()) {
         var sv = dom.GetObject(id);
         if (!sv) { continue; }
         string name = sv.Name();
-        if (name.StartsWith("HKG-Raum-")) {
+        if (name.StartsWith(addonPrefix # "HKG-Raum-")) {
             result = result # name # "\n";
         }
     }
     WriteLine(result);
-    var zs = dom.GetObject("HK2-HKK-Zieltemperatur");
+    var zs = dom.GetObject(addonPrefix # "HK2-HKK-Zieltemperatur");
     if (zs) {
         WriteLine("ZS:" # zs.Value());
     }
@@ -211,6 +215,13 @@ if {[catch {set hkg_raw [extract_stdout [rega_script {
 }
 
 # alle_raeume: Suffix von HKG-Raum-* (= Raumname im Log), nach Name sortiert
+set addon_prefix ""
+if {[string equal [string range $hkg_raw 0 11] "===PREFIX==="]} {
+    set prefix_end [string first "\n" $hkg_raw]
+    set addon_prefix [string range $hkg_raw 12 [expr {$prefix_end - 1}]]
+    set hkg_raw [string range $hkg_raw [expr {$prefix_end + 1}] end]
+}
+set hkk_src "${addon_prefix}HK-LogHeizkurvenkontrolle"
 # Zieltemperatur-Schwellen: Defaults nach Martins Vorgabe
 set ziel_rot_unten -45
 set ziel_gruen_von -20
@@ -235,7 +246,7 @@ foreach line [split $hkg_raw "\n"] {
         }
         continue
     }
-    set rname [string range $line 9 end]
+    set rname [string range $line [expr {[string length $addon_prefix] + 9}] end]
     if {[string equal $rname ""]} { continue }
     lappend alle_raeume [list $rname $rname]
 }
@@ -252,7 +263,7 @@ if {[llength $log_files] > 0} {
     foreach lf $log_files { lappend fpaths "$usb_dir/$lf" }
     set grep_lines {}
     catch {
-        set grep_out [eval exec grep -h [list $hkk_src] $fpaths]
+        set grep_out [eval exec grep -h -F -- [list $hkk_src] $fpaths]
         set grep_lines [split $grep_out "\n"]
     }
 

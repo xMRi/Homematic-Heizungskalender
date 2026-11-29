@@ -1,0 +1,165 @@
+"""Lokale CGI-/Query-Vertragsprüfung, kein ReGa-Interpreter oder CCU-Test."""
+from pathlib import Path
+import re
+from html import unescape
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+WWW = ROOT / "Addon/src/heizkalender/www"
+
+
+class PrefixTests(unittest.TestCase):
+    def render(self, page, prefix, bodies):
+        (ROOT / "build").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=ROOT / "build", prefix="addon-prefix-") as temp:
+            fixture = Path(temp) / "fixture"
+            fixture.write_text("\x1e".join(bodies))
+            querylog = Path(temp) / "queries"
+            result = subprocess.run(["tclsh", str(HERE / "harness.tcl"), str(WWW / page),
+                                     str(fixture), str(querylog)], capture_output=True, text=True,
+                                    cwd=temp, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stderr, "")
+            query = querylog.read_text()
+            self.assertNotIn(prefix, query) if prefix else None
+            self.assertIn('addonPrefix = addonSelection.Value()', query)
+            self.assertNotRegex(query, r'\.(State|Value)\([^)]')
+            return result.stdout, query
+
+    def test_pages(self):
+        # Die aktuelle Query emittiert auch bei fehlender Auswahl leere Metadaten.
+        for selection in (None, "", "Test-", 'A[.*]$&"{x}'):
+            prefix = selection or ""
+            metadata = f"===PREFIX==={prefix}\n"
+            global_row = "" if selection is None else f"HK-Addon-Prefix\t{prefix}\tAuswahl\n"
+            room = prefix + "HKG-Raum-Saal-HKG-Raum-Ende"
+            value = "1;H;IP;20/12;60;0"
+            with self.subTest(selection=selection):
+                out, query = self.render("sysvars.cgi", prefix, [metadata +
+                    global_row + f"{prefix}HK2-Aussentemperatur\t5\tWetter\n"
+                    f"{prefix}HK2-VorzeitAus\t30\tZeit\n{prefix}HK1-CT-Token\tGEHEIM\tToken\n"
+                    f"{prefix}HK1-R-Liste\t1=Ressource\tListe\n{room}\t{value}\tRaum\n"])
+                self.assertIn("5.0 &deg;C", out)
+                self.assertIn("30 min", out)
+                self.assertNotIn("GEHEIM", out)
+                if selection is None:
+                    self.assertNotIn("#hk-addon-prefix", out)
+                    self.assertNotIn("HK-Addon-Prefix", out)
+                else:
+                    self.assertIn("#hk-addon-prefix", out)
+                self.assertIn("Ressource", out)
+                self.assertIn('name.StartsWith(addonPrefix # "HK2-")', query)
+                out, query = self.render("index.cgi", prefix, [metadata +
+                    f"\n===SL===\n1=Ressource\n===RL===\n5\n===AT===\n{room}\n===HKG===\n"
+                    f"{room}\t{value}\n===TEMPS===\n\n===ABRUF===\n"])
+                self.assertIn("Saal-HKG-Raum-Ende", out)
+                out, query = self.render("hkkurve.cgi", prefix, [metadata + room + "\nZS:-45;-20;5;15\n"])
+                self.assertIn("Saal-HKG-Raum-Ende", out)
+                out, query = self.render("hkrechner.cgi", prefix, ["AT:5\nGT:12\n", metadata +
+                    f"{room}={value}\n===TEMPS===\n"])
+                self.assertIn('"name":"Saal-HKG-Raum-Ende"', out)
+                out, query = self.render("hkconfig.cgi", prefix, [metadata +
+                    "KAL\tHK1-CT-Gemeindename\tGemeinde\n===KAL===\n"
+                    "EINST\tHK2-VorzeitAus\t30\n===EINST===\n"
+                    f"PROG\t{prefix}HK-Skript 2\t1\n===PROG===\nRAUM\t{room}\t{value}\n"
+                    f"===RAUM===\nRLISTE\t1=Ressource\nHKGLISTE\t{room}\n===KALZUO===\n"])
+                self.assertIn("Gemeinde", out)
+                self.assertIn("Saal-HKG-Raum-Ende", out)
+                self.assertIn('pname.StartsWith(addonPrefix # "Tool-")', query)
+
+    def test_log_and_javascript_contract(self):
+        text = (WWW / "hkkurve.cgi").read_text()
+        self.assertIn('set hkk_src "${addon_prefix}HK-LogHeizkurvenkontrolle"', text)
+        self.assertIn('grep -h -F --', text)
+        self.assertNotIn('${addon_prefix}HK-Log_', text)
+        self.assertIn('var label = r.name;', (WWW / "hkrechner.js").read_text())
+
+    def test_index_literal_group_mapping_and_vorlauf(self):
+        prefix = "A[.*]$"
+        rooms = [prefix + "HKG-Raum-" + n for n in ("Saal", "Nebenraum", "Allein")]
+        start, end = "2026-11-25 08:00:00", "2026-11-25 10:00:00"
+        body = (f"===PREFIX==={prefix}\n1;{start};{end};20;H;"
+                "2;2026-11-25 14:00:00;2026-11-25 15:00:00;20;H;"
+                "\n===SL===\n1=Gruppe;2=Einzeln\n===RL===\n5\n===AT===\n"
+                + "+".join(rooms[:2]) + ";" + rooms[2] + "\n===HKG===\n"
+                + "".join(r + "\t1;H;IP;20/12;60;0\n" for r in rooms)
+                + "===TEMPS===\n" + "".join(r + f"\tT\t{17+i}\n" for i, r in enumerate(rooms))
+                + "\n===VLZ===\n" + "~".join(
+                    r + f";{61+i};2026-11-25 07:0{i}:00;{start};{end};0" for i, r in enumerate(rooms))
+                + "\n===ABRUF===\n")
+        out, _ = self.render("index.cgi", prefix, [body])
+        rows = re.findall(r'<tr[^>]*>(.*?)</tr>', out, re.S)
+        for i, label in enumerate(("Saal", "Nebenraum", "Allein")):
+            row = next(r for r in rows if f"<td>{label}</td>" in r)
+            cells = re.findall(r'<td[^>]*>(.*?)</td>', row, re.S)
+            self.assertIn(f"{17+i}.0", cells[2])
+            self.assertEqual(unescape(cells[4]), f"{61+i}\u00a0min")
+            self.assertIn(f"07:0{i}", cells[5])
+            expected, excluded = (("08:00", "14:00") if i < 2 else ("14:00", "08:00"))
+            self.assertIn(expected, cells[6])
+            self.assertNotIn(excluded, cells[6])
+
+    def test_sysvars_prefixed_special_tables_and_links(self):
+        prefix = "A[.*]$"
+        room = prefix + "HKG-Raum-Saal"
+        start, end = "2026-11-25 08:00:00", "2026-11-25 10:00:00"
+        cases = [
+            ("HK1-Schaltliste", f"1;{start};{end};20;H;", "<th>ID</th>", "#hk1-schaltliste"),
+            ("HK2-Schaltliste", f"{room};{start};{end};0;{start};{end};5;18#", "<th>SDFlag</th>", "#hk2-schaltliste"),
+            ("HK2-HKG-Liste", room, "<th>Raum-Systemvariable(n)</th>", "#hk2-hkg-liste"),
+            ("HK2-Schaltzeiten", f"{room};61;{start};{start};{end};0", "<th>Vorlauf (min)</th>", "#hk2-schaltzeiten"),
+            ("HK-RäumeHeizkurvenkontrolle", f"{room};3;18#", "<th>Ist-Temperatur (&deg;C)</th>", "#hk-raumeheizkurvenkontrolle"),
+        ]
+        for base, val, header, anchor in cases:
+            with self.subTest(base=base):
+                out, _ = self.render("sysvars.cgi", prefix, [f"===PREFIX==={prefix}\n"
+                    f"HK-Addon-Prefix\t{prefix}\tAuswahl\n{prefix}{base}\t{val}\tSonderwert\n"
+                    f"{prefix}HK1-CT-Token\tGEHEIM\tToken\n"])
+                self.assertIn(header, out)
+                self.assertIn(anchor, out)
+                self.assertIn("#hk-addon-prefix", out)
+                self.assertNotIn("GEHEIM", out)
+                self.assertIn("hk-table-inline", out)
+
+    def test_parallel_namespace_predicates(self):
+        # Wertet genau die StartsWith-Prädikate aus den echten Query-Quellen aus.
+        # ReGa-Ausführung bleibt explizit außerhalb dieses lokalen Modells.
+        for prefix in ("", "Test-", "A[.*]$"):
+            for page, symbol, bases in (
+                ("sysvars.cgi", "name", ["HK2-Kurve", "HKG-Raum-Saal"]),
+                ("index.cgi", "name", ["HKG-Raum-Saal"]),
+                ("hkkurve.cgi", "name", ["HKG-Raum-Saal"]),
+                ("hkrechner.cgi", "name", ["HKG-Raum-Saal"]),
+                ("hkconfig.cgi", "pname", ["HK-Skript 2", "Tool-Test"]),
+            ):
+                with self.subTest(prefix=prefix, page=page):
+                    source = (WWW / page).read_text()
+                    suffixes = re.findall(symbol + r'\.StartsWith\(addonPrefix # "([^"]+)"\)', source)
+                    self.assertTrue(suffixes)
+                    candidates = [p + b for p in ("", "Test-", "A[.*]$", "Fremd-") for b in bases]
+                    selected = [n for n in candidates if any(n.startswith(prefix + s) for s in suffixes)]
+                    self.assertEqual(selected, [prefix + b for b in bases])
+
+    def test_parallel_log_sources(self):
+        prefix = "A[.*]$"
+        (ROOT / "build").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=ROOT / "build", prefix="addon-prefix-log-") as temp:
+            fixture = Path(temp) / "log"
+            fixture.write_text("\n".join(
+                f"2026-11-23 08:00:00\t{p}HK-LogHeizkurvenkontrolle\tSaal - Fehler: {label}"
+                for p, label in (("", "UNPRAEFIGIERT"), ("Fremd-", "FREMD"), (prefix, "AUSGEWAEHLT"))))
+            result = subprocess.run(["tclsh", str(ROOT / "Tests/Addon-Heizkurven-Raumtemperatur/harness.tcl"),
+                str(WWW / "hkkurve.cgi"), str(fixture), "tage=1", prefix],
+                cwd=temp, capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stderr, "")
+            self.assertIn("AUSGEWAEHLT", result.stdout)
+            self.assertNotIn("UNPRAEFIGIERT", result.stdout)
+            self.assertNotIn("FREMD", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

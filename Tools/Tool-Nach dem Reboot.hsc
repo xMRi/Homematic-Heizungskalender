@@ -1,15 +1,17 @@
-!// After Reboot der HomeMatic CCU3 mit sichern des Systemprotokolls
+!// Programme nach dem Neustart der HomeMatic CCU3 ausführen
 !//================================================================================================
-!// Stand:    04.03.2026
+!// Stand:    29.11.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
 !// Copyright (C) 2026 Martin Richter (xMRi-Software)
-!// Dieser Teil des Heizkalenders ist freie Software und wird unter der GNU General Public License 
+!// Dieser Teil des Heizkalenders ist freie Software und wird unter der GNU General Public License
 !// Version 3 (GPLv3) oder neuer veröffentlicht.
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
 !//
+!// TT:  2026-11-29 Ungenutzte Logging-Vorgabe und übernommene Kommentare
+!//                 zur Sicherung vor dem Neustart entfernt; Titel berichtigt.
 !//
 !// Dieses Tool wird ohne Startbedingung installiert.
 !// Dadurch wird es immer nach dem Reboot der Maschine sofort ausgeführt.
@@ -17,15 +19,9 @@
 !// Evtl. mehrere Prefixe. Leerer Prefix muss mit einer Leertaste gesetzt sein.
 string vrps=" ";
 
-!// Name des Programme, die vor dem Neustart ausgeführt werden sollen.
-!// Bei uns muß das Systemprotokoll gesichert werden.
-!//
-!// Wird das Heizgruppen Tool ausgeführt, werden alle Geräte extern angesprochen und damit auch die 
+!// Wird das Heizgruppen Tool ausgeführt, werden alle Geräte extern angesprochen und damit auch die
 !// Temperatur ermittelt.
 string listeProgramme = "Tool-Heizgruppen Modus zurücksetzen";
-
-!//Logging in "Log" mit 1 zwingend einschalten oder mit 0 Ausschalten
-boolean log=true;
 
 !//#######---Ende Variabler Bereich---#############################################################
 !//Im Folgenden Hier keine Veränderungen vornehmen!
@@ -58,4 +54,3 @@ foreach(programm,listeProgramme.Split(";")){
     objpr.ProgramExecute();
   }
 }
-

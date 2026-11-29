@@ -62,20 +62,23 @@ set ccu_atg ""
 
 catch {
     set raw [extract_stdout [rega_script {
+        string addonPrefix = "";
+        var addonSelection = dom.GetObject("HK-Addon-Prefix");
+        if (addonSelection) { addonPrefix = addonSelection.Value(); }
         var sv;
-        sv = dom.GetObject("HK2-Kurve");
+        sv = dom.GetObject(addonPrefix # "HK2-Kurve");
         if (sv) { WriteLine("KURVE:" # sv.Value()); }
-        sv = dom.GetObject("HK2-Kurvenversatz");
+        sv = dom.GetObject(addonPrefix # "HK2-Kurvenversatz");
         if (sv) { WriteLine("KV:" # sv.Value()); }
-        sv = dom.GetObject("HK2-Aussentemperatur");
+        sv = dom.GetObject(addonPrefix # "HK2-Aussentemperatur");
         if (sv) { WriteLine("AT:" # sv.Value()); }
-        sv = dom.GetObject("HK2-Aussentemperatur-Aktuell");
+        sv = dom.GetObject(addonPrefix # "HK2-Aussentemperatur-Aktuell");
         if (sv) { WriteLine("ATAKT:" # sv.Value()); }
-        sv = dom.GetObject("HK2-Kurvenanpassung");
+        sv = dom.GetObject(addonPrefix # "HK2-Kurvenanpassung");
         if (sv) { WriteLine("KA:" # sv.Value()); }
-        sv = dom.GetObject("HK2-Grundtemperatur");
+        sv = dom.GetObject(addonPrefix # "HK2-Grundtemperatur");
         if (sv) { WriteLine("GT:" # sv.Value()); }
-        sv = dom.GetObject("HK2-A.Temp.Grenze");
+        sv = dom.GetObject(addonPrefix # "HK2-A.Temp.Grenze");
         if (sv) { WriteLine("ATG:" # sv.Value()); }
     }]]
     foreach line [split $raw "\n"] {
@@ -115,18 +118,23 @@ catch {
 # raeume_werte  - Array: Name -> Rohwert der Raumvariable
 # raeume_ist    - Array: Name -> Ist-Temperatur (leer wenn kein Sensor)
 set raeume_namen {}
+set addon_prefix ""
 array set raeume_werte {}
 array set raeume_ist {}
 
 catch {
     set raw [extract_stdout [rega_script {
+        string addonPrefix = "";
+        var addonSelection = dom.GetObject("HK-Addon-Prefix");
+        if (addonSelection) { addonPrefix = addonSelection.Value(); }
+        WriteLine("===PREFIX===" # addonPrefix);
         string result = "";
         string id;
         foreach(id, dom.GetObject(ID_SYSTEM_VARIABLES).EnumUsedIDs()) {
             var sv = dom.GetObject(id);
             if (!sv) { continue; }
             string name = sv.Name();
-            if (name.StartsWith("HKG-Raum-")) {
+            if (name.StartsWith(addonPrefix # "HKG-Raum-")) {
                 result = result # name # "=" # sv.Value() # "\n";
             }
         }
@@ -135,7 +143,7 @@ catch {
             var sv = dom.GetObject(id);
             if (!sv) { continue; }
             string name = sv.Name();
-            if (name.StartsWith("HKG-Raum-")) {
+            if (name.StartsWith(addonPrefix # "HKG-Raum-")) {
                 string val = sv.Value();
                 string sensor = val.StrValueByIndex(";", 6);
                 if (sensor != "") {
@@ -150,6 +158,11 @@ catch {
         }
         WriteLine(result);
     }]]
+    if {[string equal [string range $raw 0 11] "===PREFIX==="]} {
+        set prefix_end [string first "\n" $raw]
+        set addon_prefix [string range $raw 12 [expr {$prefix_end - 1}]]
+        set raw [string range $raw [expr {$prefix_end + 1}] end]
+    }
     set temp_sep "===TEMPS==="
     set tspos [string first $temp_sep $raw]
     if {$tspos >= 0} {
@@ -190,8 +203,10 @@ set raeume_namen [lsort $raeume_namen]
 
 # Anzeigenamen: "HKG-Raum-EG-Saal" -> "EG-Saal"
 proc raum_label {name} {
-    if {[string match "HKG-Raum-*" $name]} {
-        return [string range $name 9 end]
+    global addon_prefix
+    set room_prefix "${addon_prefix}HKG-Raum-"
+    if {[string equal [string range $name 0 [expr {[string length $room_prefix] - 1}]] $room_prefix]} {
+        return [string range $name [string length $room_prefix] end]
     }
     return $name
 }

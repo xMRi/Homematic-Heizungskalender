@@ -3,6 +3,7 @@ set source_path [lindex $argv 0]
 set fixture_path [lindex $argv 1]
 set env(QUERY_STRING) [lindex $argv 2]
 set env(TZ) UTC
+set test_prefix [lindex $argv 3]
 set fh [open $fixture_path r]
 set synthetic_log [read $fh]
 close $fh
@@ -16,17 +17,20 @@ proc load {args} {
     if {![string equal $args "tclrega.so"]} { error "Unerwartetes load: $args" }
 }
 proc rega_script {script} {
-    return {STDOUT {HKG-Raum-Saal
+    set body {HKG-Raum-Saal
 HKG-Raum-Nebenraum
 HKG-Raum-Alt
 HKG-Raum-A<&"
 ZS:-45;-20;5;15
-} result {}}
+}
+    set body [string map [list HKG-Raum- "${::test_prefix}HKG-Raum-"] $body]
+    return "STDOUT \{===PREFIX===${::test_prefix}\n$body\} result \{\}"
 }
 proc rega_exec {args} { error "Unerwartetes rega_exec" }
 rename exec original_exec
 proc exec {args} {
-    if {![string equal $args {grep -h HK-LogHeizkurvenkontrolle /media/usb0/HK-Log_2026-11-23.log}]} {
+    set expected [list grep -h -F -- "${::test_prefix}HK-LogHeizkurvenkontrolle" /media/usb0/HK-Log_2026-11-23.log]
+    if {![string equal $args $expected]} {
         error "Unerwartetes exec: $args"
     }
     return $::synthetic_log

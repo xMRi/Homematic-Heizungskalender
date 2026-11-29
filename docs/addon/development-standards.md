@@ -90,6 +90,8 @@ Enthält `<inhalt>` geschweifte Klammern, schlägt `array set` fehl. Deshalb wir
 
 **Daten aus der ReGa immer als ISO-8859-1 behandeln**, kein Encoding-Umbau nötig.
 
+**Installationspräfix:** Die globale, unpräfigierte Zeichenketten-Systemvariable `HK-Addon-Prefix` wählt die Installation aus. Fehlend oder leer bedeutet keinen Präfix. Externe Präfixwerte nicht als Tcl-/ReGa-Quelltext, Regex oder Glob interpretieren. Namen innerhalb der ReGa aus Präfix und Basisname zusammensetzen; beim Entfernen des Präfixes einen exakten Stringvergleich verwenden. Vollständige Namen in Listenreferenzen erhalten, Basisnamen nur für Darstellung und Dokumentationszuordnung verwenden. Einrichtung: [HK-Addon-Prefix](anwenderhandbuch.md#hk-addon-prefix).
+
 ---
 
 ## CSS-Konventionen

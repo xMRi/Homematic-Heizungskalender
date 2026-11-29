@@ -42,18 +42,22 @@ proc format_heiztyp {t} {
 # ReGaHss-Abfrage
 # ---------------------------------------------------------------------------
 set rega_script {
+    string addonPrefix = "";
+    var addonSelection = dom.GetObject("HK-Addon-Prefix");
+    if (addonSelection) { addonPrefix = addonSelection.Value(); }
+    WriteLine("===PREFIX===" # addonPrefix);
     string result = "";
 
     string kv;
     foreach(kv, "HK1-CT-Gemeindename;HK1-CT-Token;HK1-CD-OrganisationsId;HK1-CD-Token;HK1-ICS-Url;HK1-GK-API-Key;HK1-GK-Kalender-ID".Split(";")) {
-        var o = dom.GetObject(kv);
+        var o = dom.GetObject(addonPrefix # kv);
         if (o) { result = result # "KAL\t" # kv # "\t" # o.Value() # "\n"; }
     }
     result = result # "===KAL===\n";
 
     string ev;
     foreach(ev, "HK-Logging;HK1-Logging;HK2-Logging;HK3-Logging;HK-LoggingHeizkurvenkontrolle;HK2-Hand-Grundtemp;HK2-Hand-Temp;HK2-Grundtemperatur;HK2-A.Temp.Grenze;HK2-VorzeitAus;HK2-Kurvenversatz;HK2-Kurve".Split(";")) {
-        var o = dom.GetObject(ev);
+        var o = dom.GetObject(addonPrefix # ev);
         if (o) { result = result # "EINST\t" # ev # "\t" # o.Value() # "\n"; }
     }
     result = result # "===EINST===\n";
@@ -63,7 +67,7 @@ set rega_script {
         var prog = dom.GetObject(pid);
         if (!prog) { continue; }
         string pname = prog.Name();
-        if (pname.StartsWith("HK") || pname.StartsWith("Tool-")) {
+        if (pname.StartsWith(addonPrefix # "HK") || pname.StartsWith(addonPrefix # "Tool-")) {
             result = result # "PROG\t" # pname # "\t" # prog.Active() # "\n";
         }
     }
@@ -74,14 +78,14 @@ set rega_script {
         var sv = dom.GetObject(rid);
         if (!sv) { continue; }
         string name = sv.Name();
-        if (name.StartsWith("HKG-Raum-")) {
+        if (name.StartsWith(addonPrefix # "HKG-Raum-")) {
             result = result # "RAUM\t" # name # "\t" # sv.Value() # "\n";
         }
     }
     result = result # "===RAUM===\n";
 
-    var orl  = dom.GetObject("HK1-R-Liste");
-    var ohkg = dom.GetObject("HK2-HKG-Liste");
+    var orl  = dom.GetObject(addonPrefix # "HK1-R-Liste");
+    var ohkg = dom.GetObject(addonPrefix # "HK2-HKG-Liste");
     if (orl)  { result = result # "RLISTE\t"   # orl.Value()  # "\n"; }
     if (ohkg) { result = result # "HKGLISTE\t" # ohkg.Value() # "\n"; }
     result = result # "===KALZUO===\n";
@@ -118,6 +122,12 @@ if {$rpos >= 0} {
 # ---------------------------------------------------------------------------
 # Abschnitte trennen (ohne lassign)
 # ---------------------------------------------------------------------------
+set addon_prefix ""
+if {[string equal [string range $raw 0 11] "===PREFIX==="]} {
+    set prefix_end [string first "\n" $raw]
+    set addon_prefix [string range $raw 12 [expr {$prefix_end - 1}]]
+    set raw [string range $raw [expr {$prefix_end + 1}] end]
+}
 proc split_section {raw marker} {
     set pos [string first $marker $raw]
     if {$pos < 0} { return [list $raw ""] }
@@ -223,8 +233,9 @@ foreach re [split $rliste_raw ";"] {
             set teil [string trim $teil]
             if {[string equal $teil ""]} { continue }
             # HKG-Raum-Prefix entfernen
-            if {[string equal [string range $teil 0 8] "HKG-Raum-"]} {
-                set teil [string range $teil 9 end]
+            set room_prefix "${addon_prefix}HKG-Raum-"
+            if {[string equal [string range $teil 0 [expr {[string length $room_prefix] - 1}]] $room_prefix]} {
+                set teil [string range $teil [string length $room_prefix] end]
             }
             lappend raumteile $teil
         }
@@ -475,7 +486,7 @@ puts {<fieldset><legend>R&auml;ume</legend>}
 puts {<div class="hk-table-scroll"><table class="hk-config-table-auto hk-nowrap hk-has-header">}
 puts "  <tr><th>Raum</th><th>Modus</th><th>Wohlf&uuml;hltemp.</th><th>Abw. Grundtemp.</th><th>Vorzeitiger Heiz-/Schaltbeginn</th><th>Vorzeitiges Heiz-/Schaltende</th><th>Faktor Heizkurve</th><th>Mindest-Vorlauf (min)</th><th>Thermostat / Sensor</th><th>Schaltaktor</th><th>Ger&auml;tetyp</th></tr>"
 foreach raum $raeume {
-    set rname [string range [lindex $raum 0] 9 end]
+    set rname [string range [lindex $raum 0] [expr {[string length $addon_prefix] + 9}] end]
     set felder [split [lindex $raum 1] ";"]
     set modus    [lindex $felder 1]
     set heiztyp  [lindex $felder 2]

@@ -32,6 +32,23 @@ Das Addon wird über die CCU-Weboberfläche installiert:
 
 Nach dem Neustart erscheint der Heizkalender in der Liste der installierten Zusatzsoftware.
 
+### HK-Addon-Prefix
+
+Bei einer Heizkalender-Installation mit einem vorangestellten Namenspräfix lässt sich festlegen, welche Installation das Addon anzeigen soll. Dazu wird eine optionale Systemvariable manuell in der CCU-Weboberfläche angelegt:
+
+1. Unter **Einstellungen > Systemvariablen** eine neue Variable mit dem Namen **`HK-Addon-Prefix`** anlegen.
+2. Als Typ **Zeichenkette** wählen.
+3. Als Wert genau den Präfix eintragen, der im Installer beziehungsweise in den Heizkalender-Skripten verwendet wird. Ein gewünschtes Trennzeichen gehört zum Wert; das Addon fügt keines hinzu.
+4. Die Addon-Seite erneut aufrufen.
+
+Mit dem Wert `Haus2-` liest das Addon beispielsweise `Haus2-HK2-Kurve` und `Haus2-HKG-Raum-Saal`. Raumübersicht, Heizkurvenkontrolle, Rechner, Grundeinstellungen und Systemvariablen verwenden diese Auswahl. Die Raumübersicht, Heizkurvenkontrolle und der Rechner zeigen Raumbezeichnungen ohne Installationspräfix und ohne `HKG-Raum-`; Zuordnungen behalten intern die vollständigen Variablennamen. Die Systemvariablen-Seite zeigt weiterhin die tatsächlichen CCU-Variablennamen.
+
+**Die Variable `HK-Addon-Prefix` selbst bleibt immer ohne Präfix.** Sie gilt für das gesamte Addon und alle Nutzer. Bei mehreren Heizkalender-Installationen auf derselben CCU wird jeweils die ausgewählte Installation angezeigt, nicht eine gemeinsame Übersicht. Fehlt die Variable oder ist ihr Wert leer, verwendet das Addon wie bisher die Installation ohne Präfix. Ein gesetzter, nicht vorhandener Präfix führt nicht zum Ausweichen auf eine andere Installation.
+
+Der Windows-Installer und die Initialisierungsskripte legen diese Variable nicht an und ändern sie nicht. Das Addon liest sie nur; die Auswahl verändert keine Heizparameter und keine Aktorzustände.
+
+Die Heizkurvenkontrolle berücksichtigt den Präfix auch bei der Protokollquelle. Die Logdateinamen bleiben unverändert (`HK-Log_*.log`). Die allgemeinen Seiten **HK-Log**, **Syslog** und der Logdatei-Download bleiben installationsübergreifend; sie zeigen beziehungsweise liefern die vorhandenen gemeinsamen Protokolle.
+
 ---
 
 ## Raumübersicht
@@ -257,7 +274,7 @@ Die Anzeige entspricht einem `tail`: älteste Zeilen oben, neueste unten.
 
 **Erreichbar unter:** `/addons/heizkalender/sysvars.cgi`
 
-Die Seite zeigt alle Systemvariablen des Heizkalenders mit ihrem aktuellen Wert und einer kurzen Beschreibung. Die Variablen sind nach Präfix gruppiert:
+Die Seite zeigt die Systemvariablen der ausgewählten Heizkalender-Installation mit ihrem aktuellen Wert und einer kurzen Beschreibung. Die globale Auswahlvariable [`HK-Addon-Prefix`](#hk-addon-prefix) wird, sofern vorhanden, zusätzlich angezeigt. Die Variablen sind nach ihrem Basisnamen gruppiert:
 
 ![Ausschnitt aus der Systemvariablen-Übersicht](images/systemvariablen.png "Heizkalender: Systemvariablen")
 

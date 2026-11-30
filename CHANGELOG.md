@@ -15,6 +15,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Hinzugefügt
 
+- Heizkalender-Testskript: Gezielte lokale Prüfungen der Status-, Schaltlisten- und VorzeitAus-Beschriftungen, der modusspezifischen Steuerobjekt-Diagnose sowie der weiteren Ausgabelabels und Bereinigungen.
 - Addon-Rechner: Gezielte lokale Fehlerpfadtests für Zahlenformatierung und Rohtext-Ersatzwerte aller sechs globalen Parameter.
 - Addon: Optionale, manuell gepflegte Zeichenketten-Systemvariable `HK-Addon-Prefix` zur Auswahl einer Installation mit Namenspräfix. Fehlend oder leer bleibt der bisherige Betrieb ohne Präfix erhalten; Installer und Init-Skripte pflegen die Auswahlvariable nicht.
 - Addon: Lokale CGI-Mocktests für die Präfixauswahl, Raumzuordnungen, Sonderdarstellungen und Heizkurven-Protokollquelle.
@@ -27,6 +28,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Behoben
 
+- Heizkalender-Testskript: Dauer-Aus und Dauer-Ein richtig benennen, Steuerungswerte von Temperaturwerten unterscheiden sowie Außentemperatur, Isttemperatur und VorzeitAus korrekt beschriften. HS-Temperaturquelle getrennt von Schaltaktoren benennen und bei der Steuerobjekt-Diagnose Solltemperatur, Schaltzustand beziehungsweise Variablenwert passend zum Modus auslesen. Weitere Ausgabelabels und Kommentare berichtigen, fünf ungenutzte Parameterdeklarationen entfernen und vor der Weitergabe unmaskierter Zugangsdaten warnen. Keine Schaltbefehle oder Maskierung ergänzen.
 - Addon-Rechner: Bei fehlgeschlagener Zahlenformatierung den vorgesehenen Rohtext-Ersatzwert übernehmen. Das bisherige zweite `catch`-Argument wurde als Variablenname statt als Fehlerbehandlung interpretiert.
 - Heizgruppen-Tool: Den Istmodus direkt mit dem konfigurierten Zielmodus vergleichen, damit auch Urlaub auf Manuell zurückgesetzt wird. Auto-/Manuell-Vorgaben, Raumlisten, Wildcards und die optionale Systemvariable bleiben erhalten; bereits passende Gruppen erhalten keinen erneuten Modusbefehl.
 - Addon: Abschließendes CR in den Präfixmetadaten entfernen. Bei CRLF-Zeilenenden wurde es als Teil des Installationspräfixes übernommen, wodurch Raumnamen ihren ersten Buchstaben verloren und weitere Präfixauswertungen fehlschlugen.

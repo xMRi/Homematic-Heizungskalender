@@ -334,4 +334,12 @@ Beachten Sie, dass ein Neustart oder Stromausfall zum Verlust der Einträge im S
 
 ### HK-Test-Skript.hsc
 
-Dies ist ein einfaches Testskript, das die aktuellen Einstellungen des Heizkalenders teilweise prüft und alle Daten ausgibt. Dieses Protokoll kann für den Support oder das eigene Archiv genutzt werden.
+Dies ist ein einfaches Testskript, das die aktuellen Einstellungen des Heizkalenders teilweise prüft und die Konfiguration ausgibt. Die vollständige Variablenausgabe bleibt bewusst unmaskiert, damit die Werte ausgelesen werden können. Sie kann Zugangsdaten wie Token, API-Schlüssel oder URLs mit eingebetteten Zugangsdaten enthalten. Vor einer Weitergabe an den Support oder einer Ablage in einem gemeinsam zugänglichen Archiv müssen solche Einträge entfernt werden. Für das Optimierungsformular nur den benötigten Parameterteil übernehmen, keine vollständige Testausgabe.
+
+Die Diagnose beschreibt Status 2 als Dauer-Aus und Status 3 als Dauer-Ein. Der Steuerungswert in beiden Schaltlisten kann normale Steuerung, Sonderbefehle oder eine Temperaturvorgabe enthalten. In `HK2-Schaltliste` werden Außentemperatur (Feld 6) und Isttemperatur (Feld 7) getrennt bezeichnet. Das Raumfeld `VorzeitAus` beschreibt bei positiven Werten das Ausschalten vor Terminende, bei negativen Werten nach Terminende. Die Beschriftungskorrekturen ändern die gespeicherten Werte nicht.
+
+Die Ausgabe der Steuerobjekte richtet sich nach dem Raummodus: `H` liest den Solltemperatur-Datenpunkt des Heiztyps, `S` und `HS` den Schaltzustand `STATE`, `V` den Wert des Variablenobjekts direkt. Die Bezeichnung „Steuerobjekte“ umfasst damit sowohl Aktoren als auch Variablen. Bei `HS` wird die Temperaturquelle aus Feld 6 separat benannt; die Aktorenliste beginnt erst ab Feld 7. Es wird keine zusätzliche Temperaturabfrage des Sensors ausgeführt. Die Zustandsabfragen verwenden `State()` ohne Argument; das Skript sendet keine Schaltbefehle.
+
+Die aus `HK2-HKG-Liste` abgeleiteten Raumnamen werden unter „HK2-HKG-Liste Raumnamen“ ausgegeben; die Kalenderressourcen stammen aus `HK1-R-Liste`. Bei der Logprüfung bezeichnet `HK-LogHeizkurvenkontrolle` den Protokollpuffer, nicht das Logging-Flag `HK-LoggingHeizkurvenkontrolle`. Überflüssige lokale Parameterdeklarationen werden für diese Diagnose nicht benötigt.
+
+Lokale Diagnoseprüfungen: `python3 -m unittest discover -s Tests/HK-Test-Diagnose -p 'test_*.py' -v`. Die engen Quelltext-/Mocktests prüfen die tatsächlichen Ausgabetexte, Feldzuordnungen und modusspezifischen Zustandsabfragen; sie sind kein allgemeiner HSC-Interpreter oder CCU-Laufzeitnachweis.

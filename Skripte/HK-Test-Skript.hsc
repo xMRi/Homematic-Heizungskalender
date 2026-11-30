@@ -1,6 +1,6 @@
 !// Skript zum Testen der Einstellungen für den Heizkalender.
 !//================================================================================================
-!// Stand:    24.11.2026
+!// Stand:    30.11.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -10,6 +10,9 @@
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
 !//
+!// TT:  2026-11-30 Dauerzustände, Schaltlistenfelder und VorzeitAus korrekt beschriften;
+!//                 Steuerobjekte modusspezifisch lesend abfragen, HS-Temperaturquelle separat ausgeben.
+!//                 Weitere Diagnosebeschriftungen und Kommentare berichtigen, ungenutzte Deklarationen entfernen.
 !// TT:  2026-11-08 Mindest-Vorlaufzeit (dritter *-Wert in Feld 4) wird ausgegeben.
 !// TT:  2026-10-03 Modus HS (Heizen+Schalten) erkannt und korrekt ausgegeben.
 !// TT:  2026-09-18 Syntaxfehler behoben (fehlende Klammern/Semikolon), + auf # umgestellt.
@@ -23,29 +26,24 @@ string vrp="";
 !//Im Folgenden Hier keine Veränderungen vornehmen!
 
 !//-------------------------------------------------------------
-!// Schaltparameter Varablen
+!// Gerätebauarten und Kanalzuordnungen
 
 !// IP- Thermostate-Aktoren-Gerätetyp (Kanal 1)
 !//   BWTH_V1, BWTH_V2, TRVB_V1, TRV-C_V1, TRV, TRV-V1, TRV-V2, TRV-V3, TRV-V4, C_V2, WTH-2_V1, WTH-2_V2, WTH2_V3, WTH-BV1, WTH_V1, WT-V1
-string AGFParamIP="SET_POINT_TEMPERATURE";
 
 !// RT- Kennung Kanal Klassik-Thermostate-Aktoren-Gerätetyp (Kanal 4)
 !//   HM-CC-RT-DN HM-CC-RT-DN
-string AGFParamRT="SET_TEMPERATURE";
 
-!// TC- Kennung Kanal Klassik-Thermostate-Aktoren-Gerätetyp (Kanal 4)
+!// TC- Kennung Kanal Klassik-Thermostate-Aktoren-Gerätetyp (Kanal 2)
 !//   HM-CC-TC
-string AGFParamTC="SETPOINT";
 
-!// IT- Kennung Kanal Klassik-Thermostate-Aktoren-Gerätetyp (Kanal 4)
+!// IT- Kennung Kanal Klassik-Thermostate-Aktoren-Gerätetyp (Kanal 2)
 !//   HM-TC-IT-WM-W-EU
-string AGFParamIT="SET_TEMPERATURE";
 
 !// SW- Kennung Kanal Klassik-Schalter-Aktoren-Gerätetyp (Kanal 1 bzw. 2)
 !//   HM-LC-Sw1-FM HM-LC-Sw1PBU-FM, HM-LC-Sw2-FM, HM-ES-PMSw1-DR HM-LC-Sw1-PCB
 !// Kennung Kanal IP-Schalter-Aktoren-Gerätetyp (Kanal 1)
 !//   SW  Noch unerprobt
-string AGFParamSW="STATE";
 
 string stemp="";
 string stext="";
@@ -75,7 +73,9 @@ while (true) {
   } elseif ((i%5)==2) {
     WriteLine("Zeit Ende=\t\t\t" # stemp);
   } elseif ((i%5)==3) {
-    WriteLine("Temperatur=\t\t\t" # stemp);
+    !// Steuerungswert: positive Werte sind Temperaturvorgaben; 0 bedeutet normale Steuerung,
+    !// -1 AUS, -2 EIN und -3 RESET. Das Feld enthält deshalb nicht ausschließlich Temperaturen.
+    WriteLine("Steuerungswert=\t\t" # stemp);
   } elseif ((i%5)==4) {
     WriteLine("Heizen/Schalten=\t" # stemp);
   }
@@ -98,11 +98,11 @@ foreach(SLEintrag,SListe.Split("#")){
   WriteLine("\nSchaltzeiten Raum=\t" # SLEintrag.StrValueByIndex(";",0));
   WriteLine("Zeit TerminStart=\t" # SLEintrag.StrValueByIndex(";",1));
   WriteLine("Zeit TerminEnde=\t" # SLEintrag.StrValueByIndex(";",2));
-  WriteLine("Temperatur=\t\t\t" # SLEintrag.StrValueByIndex(";",3));
+  WriteLine("Steuerungswert=\t\t" # SLEintrag.StrValueByIndex(";",3));
   WriteLine("Zeit Start=\t\t\t" # SLEintrag.StrValueByIndex(";",4));
   WriteLine("Zeit Ende=\t\t\t" # SLEintrag.StrValueByIndex(";",5));
-  WriteLine("Temperatur=\t\t\t" # SLEintrag.StrValueByIndex(";",6));
-  WriteLine("Außentemperatur=\t" # SLEintrag.StrValueByIndex(";",7));
+  WriteLine("Außentemperatur=\t" # SLEintrag.StrValueByIndex(";",6));
+  WriteLine("Isttemperatur=\t\t" # SLEintrag.StrValueByIndex(";",7));
 }
 
 !//------------------------------------------------------------------------------------------
@@ -191,14 +191,14 @@ if (obj){
   WriteLine("HK-LoggingHeizkurvenkontrolle: Log-Variable für Heizkurvenkontrolle existiert nicht");
 }
 if (dom.GetObject(vrp # "HK-LogHeizkurvenkontrolle")){
-  WriteLine("HK-LoggingHeizkurvenkontrolle: Log-Variable für Heizkurvenkontrolle existiert");
+  WriteLine("HK-LogHeizkurvenkontrolle: Log-Variable für Heizkurvenkontrolle existiert");
 }else{
-  WriteLine("HK-LoggingHeizkurvenkontrolle: Log-Variable für Heizkurvenkontrolle existiert nicht");
+  WriteLine("HK-LogHeizkurvenkontrolle: Log-Variable für Heizkurvenkontrolle existiert nicht");
 }
 
 
 !//------------------------------------------------------------------------------------------
-!// Ausgabe Der Churchtools Raumliste und deren Raum Parameter
+!// Ausgabe der Kalenderressourcen, Raumzuordnungen und Raumparameter
 
 WriteLine("___________________________________________________________________________");
 
@@ -206,7 +206,7 @@ string hk1RaumListe=dom.GetObject(vrp # "HK1-R-Liste").State();
 string hk2RaumListe=dom.GetObject(vrp # "HK2-HKG-Liste").State();
 string hk1RaumListeNamen=hk2RaumListe.Replace(vrp # "HKG-Raum-","").Replace("HKG-","");
 WriteLine("HK1-R-Liste=" # hk1RaumListe);
-WriteLine("HK1-R-Liste Namen=" # hk1RaumListeNamen);
+WriteLine("HK2-HKG-Liste Raumnamen=" # hk1RaumListeNamen);
 WriteLine("HK2-HKG-Liste=" # hk2RaumListe);
 
 string ListeRaumVariablen = ";";
@@ -222,7 +222,7 @@ foreach(RListe, hk2RaumListe.Split(";")){
   }
 
   WriteLine("_____________________________\nRaum: \t" # (i+1).ToString() # RName);
-  WriteLine("Churchtools Resource: \t" # hk1RaumListe.StrValueByIndex(";",i));
+  WriteLine("Kalenderressource: \t" # hk1RaumListe.StrValueByIndex(";",i));
   if (RListe.Find("+")>=0){
     WriteLine ("Zugeordnete Raeume: \t" # RListe);
   }
@@ -265,9 +265,9 @@ foreach(RName,ListeRaumVariablen.Split(";")){
   }elseif(stemp=="1"){
       stext = stext # " eingeschaltet";
   }elseif(stemp=="2"){
-      stext = stext # " generell eingeschaltet";
-  }elseif(stemp=="3"){
       stext = stext # " generell ausgeschaltet";
+  }elseif(stemp=="3"){
+      stext = stext # " generell eingeschaltet";
   }else{
       stext = stext # " UNBEKANNT!!! FEHLER!!!";
   }
@@ -329,12 +329,13 @@ foreach(RName,ListeRaumVariablen.Split(";")){
     WriteLine("Mindest-VLZ:\t" # stemp.ToInteger().ToString() # " min");
   }
 
-  !// Wert #5 Nachlaufzeit
-  WriteLine("Nachlaufzeit: \t" # RaumDef.StrValueByIndex(";",5).ToInteger().ToString());
+  !// Wert #5 VorzeitAus: positive Werte vor, negative Werte nach dem Terminende
+  WriteLine("VorzeitAus: \t" # RaumDef.StrValueByIndex(";",5).ToInteger().ToString());
 
   !// Kanäle ausgeben
   string Aktor="";
   string Param="";
+  string RaumModus=RaumDef.StrValueByIndex(";",1);
   stemp = RaumDef.StrValueByIndex(";",2);
   if(stemp=="RT"){Param="SET_TEMPERATURE";}
   elseif(stemp=="TC"){Param="SETPOINT";}
@@ -342,15 +343,23 @@ foreach(RName,ListeRaumVariablen.Split(";")){
   elseif(stemp=="IT"){Param="SET_TEMPERATURE";}
   else{Param="";}
 
-  !// DUP: AktorenListe-Block, identisch zu HK-Skript 2.hsc. Aenderungen dort mitziehen.
-  !// AktorenListe aufbauen. Das ist alles ab der siebte Eintrag der Raumliste. Das dient dazu
-  !// Die Liste für spätere Schaltvorgänge bereit zu halten. Der alte Code hat damit gerechnet
-  !// Das ein Aktorname eine Mindestlänge hat.
+  if ((RaumModus=="S") || (RaumModus=="HS")){Param="STATE";}
+  elseif(RaumModus=="V"){Param="VARIABLE";}
+
+  integer iMaxEntry=6;
+  if(RaumModus=="HS"){
+    WriteLine("Temperaturquelle: \t" # RaumDef.StrValueByIndex(";",6));
+    iMaxEntry=7;
+  }
+
+  !// Aktorenlisten-Aufbau wie in HK-Skript 3.hsc; im Modus HS die Temperaturquelle überspringen.
+  !// Steuerobjekte nach den Raumparametern für die lesende Diagnose auflisten.
+  !// Der zeichenweise Aufbau setzt keine Mindestlänge der Objektnamen voraus.
   integer iPos = 0;
   integer iEntry = 1;
   string AktorenListe = "";
   while (iPos<RaumDef.Length()) {
-    if (iEntry>6){
+    if (iEntry>iMaxEntry){
       AktorenListe = AktorenListe # RaumDef.Substr(iPos,1);
     } elseif (RaumDef.Substr(iPos,1)==";"){
       iEntry=iEntry+1;
@@ -358,13 +367,16 @@ foreach(RName,ListeRaumVariablen.Split(";")){
     iPos = iPos+1;
   }
 
-  WriteLine("Aktoren:");
+  !// Steuerobjekte umfasst Aktoren und im Modus V auch Variablen, die keine Aktoren sind.
+  WriteLine("Steuerobjekte:");
   foreach(Aktor,AktorenListe.Split(";")){
     stemp = "\t" # Aktor;
     if (Param!=""){
       obj = dom.GetObject(Aktor);
       if (obj){
-        obj=obj.DPByHssDP(Param);
+        if(RaumModus!="V"){
+          obj=obj.DPByHssDP(Param);
+        }
         if (obj){
           stemp = stemp # " \t " # Param # "=" # obj.State();
         }else{

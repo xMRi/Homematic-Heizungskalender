@@ -218,7 +218,7 @@ if {[catch {set hkg_raw [extract_stdout [rega_script {
 set addon_prefix ""
 if {[string equal [string range $hkg_raw 0 11] "===PREFIX==="]} {
     set prefix_end [string first "\n" $hkg_raw]
-    set addon_prefix [string range $hkg_raw 12 [expr {$prefix_end - 1}]]
+    set addon_prefix [string trimright [string range $hkg_raw 12 [expr {$prefix_end - 1}]] "\r"]
     set hkg_raw [string range $hkg_raw [expr {$prefix_end + 1}] end]
 }
 set hkk_src "${addon_prefix}HK-LogHeizkurvenkontrolle"

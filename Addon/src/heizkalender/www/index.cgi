@@ -177,7 +177,7 @@ set raw [extract_stdout $rega_raw]
 set addon_prefix ""
 if {[string equal [string range $raw 0 11] "===PREFIX==="]} {
     set prefix_end [string first "\n" $raw]
-    set addon_prefix [string range $raw 12 [expr {$prefix_end - 1}]]
+    set addon_prefix [string trimright [string range $raw 12 [expr {$prefix_end - 1}]] "\r"]
     set raw [string range $raw [expr {$prefix_end + 1}] end]
 }
 

@@ -15,16 +15,19 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Hinzugefügt
 
+- Addon-Rechner: Gezielte lokale Fehlerpfadtests für Zahlenformatierung und Rohtext-Ersatzwerte aller sechs globalen Parameter.
 - Addon: Optionale, manuell gepflegte Zeichenketten-Systemvariable `HK-Addon-Prefix` zur Auswahl einer Installation mit Namenspräfix. Fehlend oder leer bleibt der bisherige Betrieb ohne Präfix erhalten; Installer und Init-Skripte pflegen die Auswahlvariable nicht.
 - Addon: Lokale CGI-Mocktests für die Präfixauswahl, Raumzuordnungen, Sonderdarstellungen und Heizkurven-Protokollquelle.
 
 ### Geändert
 
+- Addon-Version für die Rechner-Fehlerpfadkorrektur auf 0.11.2 erhöht.
 - Addon-Version auf 0.11.1 erhöht, einschließlich der CRLF-Korrektur nach 0.11.0.
 - Addon: Raumübersicht, Heizkurvenkontrolle, Rechner, Grundeinstellungen und Systemvariablen berücksichtigen den ausgewählten Präfix. Dokumentationslinks verwenden die Basisnamen, Listenreferenzen behalten vollständige CCU-Namen. Allgemeine Logansichten und Archivdateipfade bleiben unverändert.
 
 ### Behoben
 
+- Addon-Rechner: Bei fehlgeschlagener Zahlenformatierung den vorgesehenen Rohtext-Ersatzwert übernehmen. Das bisherige zweite `catch`-Argument wurde als Variablenname statt als Fehlerbehandlung interpretiert.
 - Heizgruppen-Tool: Den Istmodus direkt mit dem konfigurierten Zielmodus vergleichen, damit auch Urlaub auf Manuell zurückgesetzt wird. Auto-/Manuell-Vorgaben, Raumlisten, Wildcards und die optionale Systemvariable bleiben erhalten; bereits passende Gruppen erhalten keinen erneuten Modusbefehl.
 - Addon: Abschließendes CR in den Präfixmetadaten entfernen. Bei CRLF-Zeilenenden wurde es als Teil des Installationspräfixes übernommen, wodurch Raumnamen ihren ersten Buchstaben verloren und weitere Präfixauswertungen fehlschlugen.
 - Reboot-Tools: Ungenutzte Logging-Vorgaben entfernt und irreführende Kommentare sowie den Titel des Tools für Aktionen nach dem Neustart berichtigt. Das ausführbare Verhalten bleibt unverändert.

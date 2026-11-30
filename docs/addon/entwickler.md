@@ -254,7 +254,7 @@ Das Dropdown wird direkt aus den vorhandenen `HKG-Raum-*`-Systemvariablen aufgeb
 
 ### hkrechner.cgi: Vorheizzeit-Rechner
 
-Interaktive Simulationsseite für die Vorheizzeit-Berechnung. Das Tcl-CGI lädt beim Seitenaufruf folgende Systemvariablen von der CCU als Vorbelegung und gibt eine statische HTML-Seite mit vorausgefüllten Formularfeldern zurück. Fehler beim CCU-Zugriff werden abgefangen; die Felder bleiben dann leer.
+Interaktive Simulationsseite für die Vorheizzeit-Berechnung. Das Tcl-CGI lädt beim Seitenaufruf folgende Systemvariablen von der CCU als Vorbelegung und gibt eine statische HTML-Seite mit vorausgefüllten Formularfeldern zurück. Fehler beim CCU-Zugriff werden abgefangen; ohne gelieferte Werte bleiben die vorhandenen Vorbelegungen erhalten, unter anderem 0,8 für die Kurvenanpassung und 10 für die Grundtemperatur.
 
 | Variable | Verwendung |
 | -------- | ---------- |
@@ -265,6 +265,10 @@ Interaktive Simulationsseite für die Vorheizzeit-Berechnung. Das Tcl-CGI lädt 
 | `HK2-Grundtemperatur` | Globale Grundtemperatur; Fallback für Räume ohne raumindividuelle Abweichung |
 | `HK2-A.Temp.Grenze` | Außentemperatur-Grenze; wird als rote Linie im Heizkurven-Verlauf angezeigt |
 | `HKG-Raum-*` | Befüllt das Raum-Dropdown; Räume mit Modus `V` werden herausgefiltert; Feld 6 (Sensor-Kanal) wird für die Ist-Temperatur-Vorbelegung ausgelesen |
+
+Die globalen Zahlenwerte werden vor der Formularausgabe formatiert: Kurvenversatz und Kurvenanpassung mit `%g`, Außentemperatur, Grundtemperatur und Außentemperaturgrenze mit einer Nachkommastelle. Dasselbe gilt intern für die eingelesene aktuelle Außentemperatur. Scheitert die Formatierung eines gelieferten Wertes, übernimmt der Rechner dessen ursprünglichen Text als Ersatzwert. Dieser Ersatzpfad macht einen ungültigen Text nicht zu einer gültigen Zahl; die bestehende clientseitige Eingabeprüfung bleibt erforderlich. HTML- und JavaScript-Ausgaben verwenden weiterhin die vorhandenen Escape-Funktionen.
+
+Lokale Fehlerpfadtests: `python3 Tests/Addon-Rechner-Fehlerbehandlung/test_fallbacks.py`. Sie führen den tatsächlichen Einleseblock mit synthetischen Werten im lokalen Tcl aus und prüfen gültige Zahlen sowie Rohtext-Ersatzwerte für alle sechs Parameter. Das ist kein ReGa-, Tcl-8.2- oder CCU-Laufzeitnachweis.
 
 **Gruppeneinträge in `HK2-HKG-Liste`:** Ein Eintrag kann mehrere Raumvariablen mit `+` verbunden enthalten, z.B. `HKG-Raum-EG-Eltern-Kind-Raum+HKG-Raum-EG-Eltern-Kind-Raum-Schalten`. Der Rechner liest die Räume direkt aus `HKG-Raum-*`-Systemvariablen (nicht aus `HK2-HKG-Liste`). Feld 6 des Raumwertes enthält optional den Sensor-Kanal für die Ist-Temperatur-Vorbelegung.
 

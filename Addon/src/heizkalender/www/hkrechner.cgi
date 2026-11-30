@@ -85,28 +85,34 @@ catch {
         set line [string trim $line]
         if {[string match "KURVE:*" $line]} { set ccu_kurve [string range $line 6 end] }
         if {[string match "KV:*"    $line]} {
-            catch { set ccu_kv [format "%g" [string range $line 3 end]] } \
-                  { set ccu_kv [string range $line 3 end] }
+            if {[catch { set ccu_kv [format "%g" [string range $line 3 end]] }]} {
+                set ccu_kv [string range $line 3 end]
+            }
         }
         if {[string match "AT:*"    $line]} {
-            catch { set ccu_at [format "%.1f" [string range $line 3 end]] } \
-                  { set ccu_at [string range $line 3 end] }
+            if {[catch { set ccu_at [format "%.1f" [string range $line 3 end]] }]} {
+                set ccu_at [string range $line 3 end]
+            }
         }
         if {[string match "KA:*"    $line]} {
-            catch { set ccu_ka [format "%g" [string range $line 3 end]] } \
-                  { set ccu_ka [string range $line 3 end] }
+            if {[catch { set ccu_ka [format "%g" [string range $line 3 end]] }]} {
+                set ccu_ka [string range $line 3 end]
+            }
         }
         if {[string match "GT:*"    $line]} {
-            catch { set ccu_grundtemp [format "%.1f" [string range $line 3 end]] } \
-                  { set ccu_grundtemp [string range $line 3 end] }
+            if {[catch { set ccu_grundtemp [format "%.1f" [string range $line 3 end]] }]} {
+                set ccu_grundtemp [string range $line 3 end]
+            }
         }
         if {[string match "ATAKT:*" $line]} {
-            catch { set ccu_at_akt [format "%.1f" [string range $line 6 end]] } \
-                  { set ccu_at_akt [string range $line 6 end] }
+            if {[catch { set ccu_at_akt [format "%.1f" [string range $line 6 end]] }]} {
+                set ccu_at_akt [string range $line 6 end]
+            }
         }
         if {[string match "ATG:*"   $line]} {
-            catch { set ccu_atg [format "%.1f" [string range $line 4 end]] } \
-                  { set ccu_atg [string range $line 4 end] }
+            if {[catch { set ccu_atg [format "%.1f" [string range $line 4 end]] }]} {
+                set ccu_atg [string range $line 4 end]
+            }
         }
     }
 }

@@ -28,6 +28,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Behoben
 
+- Reboot-Tool: Ungenutzte Ausgabedeklarationen entfernt und den Kommentar zum verzögerten Neustart direkt dem Reboot-Befehl zugeordnet. Das ausführbare Verhalten bleibt unverändert.
 - Heizkalender-Testskript: Dauer-Aus und Dauer-Ein richtig benennen, Steuerungswerte von Temperaturwerten unterscheiden sowie Außentemperatur, Isttemperatur und VorzeitAus korrekt beschriften. HS-Temperaturquelle getrennt von Schaltaktoren benennen und bei der Steuerobjekt-Diagnose Solltemperatur, Schaltzustand beziehungsweise Variablenwert passend zum Modus auslesen. Weitere Ausgabelabels und Kommentare berichtigen, fünf ungenutzte Parameterdeklarationen entfernen und vor der Weitergabe unmaskierter Zugangsdaten warnen. Keine Schaltbefehle oder Maskierung ergänzen.
 - Addon-Rechner: Bei fehlgeschlagener Zahlenformatierung den vorgesehenen Rohtext-Ersatzwert übernehmen. Das bisherige zweite `catch`-Argument wurde als Variablenname statt als Fehlerbehandlung interpretiert.
 - Heizgruppen-Tool: Den Istmodus direkt mit dem konfigurierten Zielmodus vergleichen, damit auch Urlaub auf Manuell zurückgesetzt wird. Auto-/Manuell-Vorgaben, Raumlisten, Wildcards und die optionale Systemvariable bleiben erhalten; bereits passende Gruppen erhalten keinen erneuten Modusbefehl.

@@ -1,6 +1,6 @@
 !// Sichern des Systemprotokolls auf dem USB Stick
 !//================================================================================================
-!// Stand:    18.11.2026
+!// Stand:    30.11.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -14,13 +14,13 @@
 !// automatisch verworfen, wenn es voll wird. Weiterhin überlebt es auch keinen Reboot der CCU
 !// Für einen Reboot sollte also unbedingt unser Programm Tool-Reboot benutzt werden um vor dem
 !// Reboot das Protokoll zu sichern.
-!// Für das Sichern wird eine Systemvariable benutzt, in der der letzte Protokoll Eintrag gespeichert
-!// wird.
+!// Die letzte Zeile der vorhandenen Log-Datei dient als Suchanker für bereits gesicherte Einträge.
 !//
 !// Das Skript sollte 17/23/29min laufen.
 !// Die Anzahl der zu erhaltenen LOG Dateien kann eingestellt werden.
 !// Eine Log-Datei wird ca. 250KB bis 1MB groß, je nach Anzahl der Schaltvorgänge.
 
+!// TT:  2026-11-30 Pfadargumente auch bei Apostrophen schützen; ungenutzte Variable entfernen und Kommentare zum Ablauf präzisieren.
 !// TT:  2026-11-18 Vollständige Syslog-Fehlermeldungen maskieren, damit Apostrophe den logger-Aufruf nicht beschädigen.
 !// TT:  2026-11-17 Bei Schreibfehlern mit Dateiname abbrechen, damit keine Daten in Folgedateien gelangen.
 !//               printf statt echo -n (Apostrophe); Fehlerprüfung über stderr statt echo $? (system.Exec-Kompatibilität).
@@ -31,8 +31,8 @@
 !// /media/usb0 ist der CCU-Default (Symlink auf den ersten USB-Stick).
 !// Muss mit usb_dir in hklog.cgi übereinstimmen, damit Logs im Addon sichtbar sind.
 string pfad = "/media/usb0/";
-!// Prefix für den Namen, er wird dann mit dem Datum und der Extension .LOG erweitert:
-!// Also z.B. HK-LOG_2025-11-20.log!
+!// Prefix für den Namen, er wird dann mit dem Datum und der Extension .log erweitert:
+!// Also z.B. HK-Log_2025-11-20.log
 string prefix = "HK-Log_";
 !// Anzahl der Dateien die erhalten bleiben sollen. Die ältesten Dateien werden automatisch gelöscht.
 integer AnzahlDateien=30;
@@ -55,17 +55,17 @@ string logFehler;
 !// Prüfen ob USB0 überhaupt verfügbar ist
 dateiname = pfad;
 if (dateiname.EndsWith("/")) {
-  !// Ausgabe in mount hat kein endenden Slash
+  !// Abschließenden Slash für die Verfügbarkeitsprüfung entfernen
   dateiname = dateiname.Substr(0,dateiname.Length()-1);
 }
-system.Exec("test -d '" # dateiname # "' && ls '" # dateiname # "' > /dev/null 2>&1 && echo OK", &stdout, &stderr);
+system.Exec("test -d '" # dateiname.Replace("'", "'\\''") # "' && ls '" # dateiname.Replace("'", "'\\''") # "' > /dev/null 2>&1 && echo OK", &stdout, &stderr);
 if (stdout.Trim() != "OK") {
     WriteLine(pfad # " is NOT available.");
     quit;
 }
 
-!// Cleanup. Lösche so viele Dateien, biss nur noch die entsprechende Anzahl übrig sind.
-cmd = "ls -w 1 -r '" # pfad # prefix #"'*.log";
+!// Cleanup. Lösche so viele Dateien, bis nur noch die entsprechende Anzahl übrig sind.
+cmd = "ls -w 1 -r '" # pfad.Replace("'", "'\\''") # prefix.Replace("'", "'\\''") #"'*.log";
 !if(DEBUG){WriteLine(cmd);}
 system.Exec(cmd,&stdout,&stderr);
 !if(DEBUG){WriteLine(stdout);}
@@ -75,7 +75,7 @@ integer cnt=0;
 foreach(dateiname,stdout.Trim().Split("\n")) {
   if (cnt>=AnzahlDateien){
     if(DEBUG){WriteLine("Löschen=" # dateiname);}
-    cmd = "rm '" # dateiname #"' &";
+    cmd = "rm '" # dateiname.Replace("'", "'\\''") #"' &";
     !if(DEBUG){WriteLine(cmd);}
     system.Exec(cmd);
   }
@@ -91,7 +91,7 @@ if (cnt==0){
 integer rCount;
 integer start=0;
 !// Suche die letzte Datei, die wir haben
-cmd = "ls -w 1 '" # pfad # prefix #"'*.log | tail -n 1";
+cmd = "ls -w 1 '" # pfad.Replace("'", "'\\''") # prefix.Replace("'", "'\\''") #"'*.log | tail -n 1";
 !if(DEBUG){WriteLine(cmd);}
 stdout = "";
 system.Exec(cmd,&stdout,&stderr);
@@ -101,7 +101,7 @@ if (stdout!=""){
   !// Wir haben eine Datei und holen die letzte Zeile
   dateiname = stdout.Trim();
   if(DEBUG){WriteLine("dateiname=" # dateiname);}
-  cmd = "tail -n 1 '" # dateiname # "'";
+  cmd = "tail -n 1 '" # dateiname.Replace("'", "'\\''") # "'";
   !if(DEBUG){WriteLine("cmd="#cmd);}
   stdout="";
   system.Exec(cmd,&stdout,&stderr);
@@ -155,7 +155,6 @@ string sDatensatz;
 string logLine;
 string letzterGeschriebenerDatensatz;
 string aktDatum="";
-string aktDateTime="";
 
 while (true){
   string zuSchreiben="";
@@ -181,7 +180,8 @@ while (true){
 
     !// Wir loggen tagesweise oder wochenweise
     if (bWoechentlicheLogs){
-      !// Wohenanfang suchen
+      !// Montag der protokollierten Woche als Dateidatum bestimmen.
+      !// Bei regelmäßigem Betrieb entsteht die Wochen-Datei normalerweise am Montag.
       stmpDate = (stmpDate.ToTime().ToInteger()-((stmpDate.ToTime().Format("%u").ToInteger()-1)*86400)).ToTime().Format("%F");
     }
     !if(DEBUG){WriteLine("aktDatum=" # aktDatum # " stmpDate="#stmpDate);}
@@ -223,13 +223,12 @@ while (true){
 
       !// Datumswechsel. Neue Datei.
       aktDatum = stmpDate;
-      aktDateTime = sDateTime;
-      !// neuen Dateiname setzen
+      !// Neuen Dateinamen setzen: Wochenmontag oder Datum des Logeintrags im Tagesmodus.
       dateiname = pfad # prefix # aktDatum # ".log";
       if(DEBUG){WriteLine("Dateiname="#dateiname);}
       if(modusSuchen){
         !// Wir laden den zuletzt gelesenen Datensatz
-        cmd = "tail -n 1 '" # dateiname # "'";
+        cmd = "tail -n 1 '" # dateiname.Replace("'", "'\\''") # "'";
         !if(DEBUG){WriteLine("cmd="#cmd);}
         stdout="";
         system.Exec(cmd,&stdout,&stderr);

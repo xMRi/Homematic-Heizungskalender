@@ -15,6 +15,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Hinzugefügt
 
+- Protokollsicherung: Gezielte lokale Prüfungen der Shell-Argumente für konfigurierte Pfade, Präfixe und vorhandene Dateinamen mit Sonderzeichen.
 - Skript 2: Gezielte lokale Prüfungen der bereinigten Ressourcenzuordnungsmeldung und beibehaltenen Raumversätze.
 - Heizkalender-Testskript: Gezielte lokale Prüfungen der Status-, Schaltlisten- und VorzeitAus-Beschriftungen, der modusspezifischen Steuerobjekt-Diagnose sowie der weiteren Ausgabelabels und Bereinigungen.
 - Addon-Rechner: Gezielte lokale Fehlerpfadtests für Zahlenformatierung und Rohtext-Ersatzwerte aller sechs globalen Parameter.
@@ -30,6 +31,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Behoben
 
+- Protokollsicherung: Apostrophe auch bei Prüf-, Such-, Lese- und Löschaufrufen korrekt an die Shell übergeben, ungenutztes aktDateTime entfernen sowie Kommentare und die Dokumentation der Dateidatumsbildung präzisieren. Dateinamen, Loginhalt und Rotation bleiben unverändert.
 - Skript 2: Ungenutzte Aktorenlisten-Deklaration entfernt, fehlende Ressourcen-ID und das Überspringen ihres Schaltlisteneintrags korrekt melden sowie Kommentare zu festen S/V-Raumversätzen und die Variablenliste berichtigen. Berechnung und Fehlerbehandlung bleiben unverändert.
 - Kommunikations-Tool: Logging-Vorgabe und globale Kanalabruf-Budgets korrekt erläutert, CONFIG_PENDING als Statusabruf statt als Übertragung beschrieben und Stringverkettung mit # vereinheitlicht. Die Vorgabe 0 übernimmt HK-Logging; die beiden Fünfergrenzen zählen Kanalaufrufe, nicht Geräte. Statusabrufe, Grenzen und Auswahlstrategie bleiben unverändert.
 - Reboot-Tool: Ungenutzte Ausgabedeklarationen entfernt und den Kommentar zum verzögerten Neustart direkt dem Reboot-Befehl zugeordnet. Das ausführbare Verhalten bleibt unverändert.

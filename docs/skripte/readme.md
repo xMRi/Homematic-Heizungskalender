@@ -330,9 +330,15 @@ Um über einen längeren Zeitraum die Systemprotokolle und damit auch die Heizku
 Das Speichern des Protokolls erfolgt wochenweise. Üblicherweise werden maximal 30 Protokolle gespeichert bevor das älteste Protokoll gelöscht wird.
 Dieses Skript sollte jeweils alle 23-87min laufen.
 
+Im Wochenmodus (`bWoechentlicheLogs=true`) verwendet das Skript den Montag der protokollierten Kalenderwoche als Datum im Dateinamen. Bei regelmäßigem Betrieb wird die neue Datei normalerweise auch an diesem Montag angelegt, sodass dies dem Erstellungsdatum entspricht. Im Tagesmodus (`bWoechentlicheLogs=false`) wird das Datum der Logeinträge verwendet. Die tatsächliche Zeitabdeckung ist anhand der Logeinträge zu bestimmen, nicht allein anhand des Dateinamens.
+
 Bei einem Schreibfehler gibt das Skript den betroffenen Dateinamen und die Fehlerausgabe aus und bricht sofort ab. Bereits teilweise geschriebene Daten werden dabei nicht zurückgesetzt. Fehlermeldungen werden zusätzlich per `logger` als `user.err` ins syslog (`/var/log/messages`) geschrieben. Der erfolgreiche Abschluss erscheint dort als `user.info`-Eintrag (`HK-Protokollsicherung: Alles fertig`).
 
 Sonderzeichen in Dateinamen und Fehlerausgaben werden für den Syslog-Aufruf maskiert, damit insbesondere Apostrophe die Übertragung der Fehlermeldung nicht verhindern.
+
+Die Pfad-, Präfix- und Dateinamenargumente der Prüf-, Such-, Lese- und Löschbefehle werden ebenfalls gegen Apostrophe geschützt. Das betrifft nur ihre Übergabe an die Shell, nicht die tatsächlichen Dateinamen oder den Loginhalt. Dateiauswahl, Löschlimit und Wochen-/Tageszuordnung bleiben unverändert.
+
+Lokale Pfadprüfungen: `python3 Tests/Protokollsicherung-Pfade/test_paths.py`. Die Tests lesen die tatsächlichen Befehlsausdrücke und prüfen die Shell-Argumente mit temporären Testdateien. `ls`, `tail` und `rm` werden dabei durch Argumentprotokollierer ersetzt. Das ist kein ReGa-/HSC- oder CCU-Laufzeitnachweis.
 
 Beachten Sie, dass ein Neustart oder Stromausfall zum Verlust der Einträge im Systemprotokoll führen kann, die in diesem Zeitraum noch nicht wieder gespeichert wurden.
 

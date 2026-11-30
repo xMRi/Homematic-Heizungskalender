@@ -2,8 +2,8 @@
 
 Dieser Ordner enthält alle Hauptkomponenten für den Heizkalender. Ein Teil der Skripte dient nur der Initialisierung. Diese haben das Kürzel _Init_ im Namen.
 
-Skripte mit dem Namenskürzel _Skript 1_ beschreiben die verschiedenen Methoden Termine für den Heizkalender auszulesen.  
-Das _Skript 2_ ist das Hauptskript zum Berechnen der Schaltzeiten.  
+Skripte mit dem Namenskürzel _Skript 1_ beschreiben die verschiedenen Methoden Termine für den Heizkalender auszulesen.
+Das _Skript 2_ ist das Hauptskript zum Berechnen der Schaltzeiten.
 Das _Skript 3_ ist das Hauptskript zum Schalten der Heizung.
 
 ## HeizkalenderInstallation.exe
@@ -105,7 +105,7 @@ Dieses Skript legt alle Systemvariablen an, die für das Berechnungs- und das Sc
 | HK2-Kurvenversatz | Globale Grundoffsetzeit in Minuten, um die vor Terminbeginn eingeschaltet wird. Wird nur bei Heizvorgängen angewendet, nicht bei reinem Schalten. Gegenstück zu HK2-VorzeitAus (Ausschalt-Offset). Default: 0 |
 | HK2-Kurve | Heizkurve: 8 Vorlaufzeiten in Minuten zu den Außentemperatur-Stützpunkten −10, −5, 0, 8, 10, 12, 15, 17,5 °C (semikolongetrennt). Zwischen den Stützpunkten interpoliert `HK-Skript 2` linear; der höchste Wert (bei tiefster Außentemperatur) ist die längste Vorheizzeit. Installation-Default (konservativ): `162;130;100;59;50;41;30;20` (max. 162 min ≈ 2,7 h). Als Orientierungshilfe sind drei Beispielkurven bekannt (konservativ / mittel / großzügig); Details und eine vollständige Vergleichstabelle siehe [Anwenderhandbuch](../heizkalender/anwenderhandbuch.md) und [../heizkalender/heizsteuerung-vorheizzeit.md](../heizkalender/heizsteuerung-vorheizzeit.md). |
 | HK2-Kurvenanpassung | Optional. Faktor k für das Zwei-Geraden-Modell der Vorheizzeit-Berechnung (0.3..1.0). Steuert die Stärke der Reduzierung der Vorlaufzeit bei bereits vorgeheizten Räumen: 1.0 = lineare Gerade (maximale Reduzierung), 0.8 = Sicherheitskurve (Vorgabe), 0.6 = empfohlen für Brennwertkessel mit schwerer Bausubstanz und schwachen Heizkörpern. Fehlt die Variable, wird automatisch 0.8 verwendet. Werte außerhalb 0.3..1.0 werden auf diesen Bereich begrenzt. |
-| HK2-Schaltliste |  Hier werden von `HK-Skript 2` errechneten Schaltzeiten eingetragen, die von dann vom Schaltskript `HK-Skript 3` verwendet werden |
+| HK2-Schaltliste | Hier werden von `HK-Skript 2` errechneten Schaltzeiten eingetragen, die von dann vom Schaltskript `HK-Skript 3` verwendet werden |
 | HK2-Schaltzeiten | Wird von `HK-Skript 2` am Ende jedes Laufs geschrieben (optional, nur wenn die Variable vorhanden ist). Enthält die berechneten Schaltzeiten aller Räume des letzten Skriptlaufs. Format: `RaumVarName;VorlaufMin;HeizenAb;TerminAb;TerminBis;NachlaufMin~...` (Einträge durch `~` getrennt). Bei Multi-Raum-Zuordnungen ein Eintrag pro Raum mit individueller Vorheizzeit. Dient zur Anzeige im Addon. Nicht manuell setzen. |
 
 ### HK-Init-Variablen Logging.hsc
@@ -208,7 +208,7 @@ Verwenden Sie positive Wiederholungsintervalle und nur die beschriebenen einfach
 
 Bei MONTHLY ohne Positions-BYDAY sowie YEARLY bleiben die bestehenden Einschränkungen bei nicht vorhandenen Monatstagen und Schaltjahren erhalten. Es wird nicht zugesagt, dass eine Serie vom 31. eines Monats oder vom 29. Februar vollständig RFC-gemäß fortgesetzt wird. Auch Ausnahmen (`EXDATE`), zusätzliche Vorkommen (`RDATE`), verschobene Einzeltermine (`RECURRENCE-ID`) und gefaltete Zeilen sind nicht vollständig abgedeckt. Die Dauer bleibt eine feste Sekundenzahl; pro Event und Lauf wird nur das erste passende Vorkommen ausgegeben.
 
-**Prüfstand:** Der kleinere Korrekturumfang wird anhand gezielter lokaler Quell- und Referenzprüfungen unter `Tests/Skript1_iCal-Wiederholungen/` geprüft. Die früheren zehn isolierten CCU-Fälle gehörten zur inzwischen zurückgenommenen größeren Engine und sind kein Laufzeitnachweis dieser kleineren Fassung. Eine vollständige CCU-, Kalender- oder RFC-Abnahme wird nicht behauptet. Mehrdeutige beziehungsweise nicht existierende lokale Uhrzeiten während der Zeitumstellung bleiben ungeprüft.
+__Prüfstand:__ Der kleinere Korrekturumfang wird anhand gezielter lokaler Quell- und Referenzprüfungen unter `Tests/Skript1_iCal-Wiederholungen/` geprüft. Die früheren zehn isolierten CCU-Fälle gehörten zur inzwischen zurückgenommenen größeren Engine und sind kein Laufzeitnachweis dieser kleineren Fassung. Eine vollständige CCU-, Kalender- oder RFC-Abnahme wird nicht behauptet. Mehrdeutige beziehungsweise nicht existierende lokale Uhrzeiten während der Zeitumstellung bleiben ungeprüft.
 
 ## Schaltskript
 
@@ -289,9 +289,9 @@ Das Skript schreibt folgende Variablen:
 
 #### HK2-Aussentemperatur-Abrufzeit
 
-Die optionale Variable hat den Typ **Zeichenkette** und einen leeren Startwert; die Archivierung ist standardmäßig ausgeschaltet. Sie ist in `Skripte/HK-Init-Skript 2+3.hsc` enthalten. Das Init-Skript legt sie bei manueller Ausführung an, sofern sie noch fehlt, und lässt bereits vorhandene Variablen unverändert. Der Windows-Installer bleibt unverändert; die Anpassung muss mit der Installerpflege abgestimmt werden.
+Die optionale Variable hat den Typ __Zeichenkette__ und einen leeren Startwert; die Archivierung ist standardmäßig ausgeschaltet. Sie ist in `Skripte/HK-Init-Skript 2+3.hsc` enthalten. Das Init-Skript legt sie bei manueller Ausführung an, sofern sie noch fehlt, und lässt bereits vorhandene Variablen unverändert. Der Windows-Installer bleibt unverändert; die Anpassung muss mit der Installerpflege abgestimmt werden.
 
-Alternativ kann die Variable in der CCU-WebUI unter **Einstellungen > Systemvariable** mit dem Namen `HK2-Aussentemperatur-Abrufzeit`, dem Typ **Zeichenkette** und zunächst leerem Inhalt angelegt werden. Bei einem konfigurierten Skriptpräfix dieses dem Namen voranstellen.
+Alternativ kann die Variable in der CCU-WebUI unter __Einstellungen > Systemvariable__ mit dem Namen `HK2-Aussentemperatur-Abrufzeit`, dem Typ __Zeichenkette__ und zunächst leerem Inhalt angelegt werden. Bei einem konfigurierten Skriptpräfix dieses dem Namen voranstellen.
 
 Nach erfolgreicher Berechnung und Schreiben von `HK2-Aussentemperatur` setzt das Open-Meteo-Skript die Abrufzeit mit `system.Date().ToTime().ToString()` auf den aktuellen lokalen Datum-/Zeittext `JJJJ-MM-TT HH:MM:SS`, auch wenn sich die Temperatur nicht geändert hat. Fehlerhafte Abrufe verändern die Abrufzeit nicht. Sie bezeichnet den erfolgreichen Abruf, nicht den Erstellungszeitpunkt der Wetterprognose. Bei einer alternativen Temperaturquelle ist der Zeitstempel keine Aktualitätsaussage für deren Messwerte.
 
@@ -315,7 +315,7 @@ Protokolliert werden die effektive Außentemperatur (beim Start), aktuelle Raumt
 
 Ist die optionale Systemvariable `HK2-Aussentemperatur-Aktuell` vorhanden, wird die AT im erweiterten Format geloggt:
 
-```
+```txt
 AT: 4.1 (akt=8.8)
 ```
 

@@ -7,7 +7,7 @@
 #                Dropdown verwendet und entspricht dem Raumname im Log-Format
 #
 # Ereignisdaten stammen NICHT aus Systemvariablen, sondern aus den HK-Log-Dateien
-# auf dem USB-Stick (/media/usb1/HK-Log_*.log), gefiltert nach "HK-LogHeizkurvenkontrolle".
+# auf dem USB-Stick (/media/usb0/HK-Log_*.log), gefiltert nach "HK-LogHeizkurvenkontrolle".
 # Die Dateien werden von "HK-SystemProtokoll sichern.hsc" befuellt, das alle
 # 29 Minuten laeuft. Die Anzeige im Addon kann daher bis zu 29 Minuten
 # hinter dem aktuellen Geschehen zurueckliegen.
@@ -52,7 +52,7 @@ proc fmt_delta {val} {
 proc ereignis_class {ereignis delta rot_u gruen_v gruen_b rot_o} {
     # Nur Zieltemperatur-Ereignisse werden eingefaerbt (Issue #67).
     # Alle anderen Ereignisse nutzen den alternierenden Zeilenhintergrund.
-    # Schwellwerte aus HK2-ZielSchwellen oder Defaults.
+    # Schwellwerte aus HK2-HKK-Zieltemperatur oder Defaults.
     if {[string equal $ereignis "Zieltemperatur"]} {
         set dval 0
         catch {
@@ -209,8 +209,8 @@ if {[catch {set hkg_raw [extract_stdout [rega_script {
         WriteLine("ZS:" # zs.Value());
     }
 }]]} err]} {
-    puts "Content-Type: text/html; charset=utf-8\r\n\r\n"
-    puts "<html><body><p>Fehler: ReGa nicht erreichbar. ($err)</p></body></html>"
+    puts "Content-Type: text/html; charset=iso-8859-1\r\n\r\n"
+    puts "<html><head><meta charset=\"iso-8859-1\"></head><body><p>Fehler: ReGa nicht erreichbar. ([htmlquote $err])</p></body></html>"
     return
 }
 
@@ -232,7 +232,7 @@ set alle_raeume {}
 foreach line [split $hkg_raw "\n"] {
     set line [string trim $line]
     if {[string equal $line ""]} { continue }
-    # Optionale Schwellwerte aus HK2-ZielSchwellen parsen
+    # Optionale Schwellwerte aus HK2-HKK-Zieltemperatur parsen
     if {[string match "ZS:*" $line]} {
         catch {
             set zsval [string range $line 3 end]

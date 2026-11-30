@@ -169,8 +169,8 @@ set rega_script {
 
 set rega_raw ""
 if {[catch {set rega_raw [rega_script $rega_script]} err]} {
-    puts "Content-Type: text/html; charset=utf-8\r\n\r\n"
-    puts "<html><body><p>Fehler: ReGa nicht erreichbar. ($err)</p></body></html>"
+    puts "Content-Type: text/html; charset=iso-8859-1\r\n\r\n"
+    puts "<html><head><meta charset=\"iso-8859-1\"></head><body><p>Fehler: ReGa nicht erreichbar. ([htmlquote $err])</p></body></html>"
     return
 }
 set raw [extract_stdout $rega_raw]

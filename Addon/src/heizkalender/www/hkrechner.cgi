@@ -55,7 +55,6 @@ proc extract_stdout {rega_raw} {
 set ccu_kurve ""
 set ccu_kv ""
 set ccu_at ""
-set ccu_at_akt ""
 set ccu_ka "0.8"
 set ccu_grundtemp "10"
 set ccu_atg ""
@@ -72,8 +71,6 @@ catch {
         if (sv) { WriteLine("KV:" # sv.Value()); }
         sv = dom.GetObject(addonPrefix # "HK2-Aussentemperatur");
         if (sv) { WriteLine("AT:" # sv.Value()); }
-        sv = dom.GetObject(addonPrefix # "HK2-Aussentemperatur-Aktuell");
-        if (sv) { WriteLine("ATAKT:" # sv.Value()); }
         sv = dom.GetObject(addonPrefix # "HK2-Kurvenanpassung");
         if (sv) { WriteLine("KA:" # sv.Value()); }
         sv = dom.GetObject(addonPrefix # "HK2-Grundtemperatur");
@@ -102,11 +99,6 @@ catch {
         if {[string match "GT:*"    $line]} {
             if {[catch { set ccu_grundtemp [format "%.1f" [string range $line 3 end]] }]} {
                 set ccu_grundtemp [string range $line 3 end]
-            }
-        }
-        if {[string match "ATAKT:*" $line]} {
-            if {[catch { set ccu_at_akt [format "%.1f" [string range $line 6 end]] }]} {
-                set ccu_at_akt [string range $line 6 end]
             }
         }
         if {[string match "ATG:*"   $line]} {

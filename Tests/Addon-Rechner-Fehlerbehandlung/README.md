@@ -10,13 +10,13 @@ Voraussetzungen: Python 3 und lokales `tclsh`.
 
 Der Test extrahiert die echte `foreach`-Schleife zum Einlesen der globalen
 Rechnerparameter aus `hkrechner.cgi` und führt sie mit synthetischen Rohzeilen
-im lokalen Tcl aus. KV, AT, KA, GT, ATAKT und ATG werden jeweils mit positiven
+im lokalen Tcl aus. KV, AT, KA, GT und ATG werden jeweils mit positiven
 Dezimalzahlen, negativen Zahlen, Null, ungültigem Text, leerem Text sowie
 Sonderzeichen einschließlich eines Tcl-Befehls geprüft. Fehlerhafte Werte
 müssen unverändert übernommen werden, ohne erneute Interpretation.
 Die vorhandene Zeilentrimmung bleibt unverändert.
 
-Eine Rückmutation aller sechs Aufrufe im Speicher zeigt zusätzlich, dass der
+Eine Rückmutation aller fünf Aufrufe im Speicher zeigt zusätzlich, dass der
 alte zweite `catch`-Parameter die Rohtextprüfung nicht besteht. Es werden keine
 Fixture-Dateien geschrieben und keine ReGa-, HTML-, JavaScript- oder
 CCU-Aufrufe ausgeführt. NaN/Inf werden nicht neu validiert.

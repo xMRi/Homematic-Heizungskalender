@@ -155,6 +155,8 @@ set addons($id) "... CONFIG_DESCRIPTION {de {$tooltip} en {$tooltip}} ..."
 
 Alle CGI-Scripte sind in Tcl geschrieben und laufen unter `/bin/tclsh` (Tcl 8.2.3 auf CCU3-Originalfirmware 3.89.11).
 
+Die ReGa-Fehlerseiten von `index.cgi`, `hkconfig.cgi`, `sysvars.cgi` und `hkkurve.cgi` verwenden wie die normalen HTML-Seiten ISO-8859-1 im Content-Type und im Meta-Tag. Fehlertexte werden vor der HTML-Ausgabe mit `htmlquote` geschützt. Lokale Prüfungen: `python3 Tests/Addon-Fehlerseiten/test_error_pages.py`. Diese Tests führen die echten CGIs mit simulierten ReGa-Fehlern im lokalen Tcl aus; sie sind kein Tcl-8.2- oder CCU-Laufzeitnachweis.
+
 ### Auswahl der Installation mit HK-Addon-Prefix
 
 Die optional und manuell angelegte Zeichenketten-Systemvariable `HK-Addon-Prefix` ist die globale Installationsauswahl des Addons. Ihr eigener Name ist immer unpräfigiert. Fehlt sie oder enthält sie eine leere Zeichenkette, bleibt der bisherige Zugriff ohne Installationspräfix erhalten. Der Windows-Installer und die manuellen Init-Skripte pflegen sie bewusst nicht. Einrichtung und Beispiele stehen im [Anwenderhandbuch](anwenderhandbuch.md#hk-addon-prefix).
@@ -266,9 +268,9 @@ Interaktive Simulationsseite für die Vorheizzeit-Berechnung. Das Tcl-CGI lädt 
 | `HK2-A.Temp.Grenze` | Außentemperatur-Grenze; wird als rote Linie im Heizkurven-Verlauf angezeigt |
 | `HKG-Raum-*` | Befüllt das Raum-Dropdown; Räume mit Modus `V` werden herausgefiltert; Feld 6 (Sensor-Kanal) wird für die Ist-Temperatur-Vorbelegung ausgelesen |
 
-Die globalen Zahlenwerte werden vor der Formularausgabe formatiert: Kurvenversatz und Kurvenanpassung mit `%g`, Außentemperatur, Grundtemperatur und Außentemperaturgrenze mit einer Nachkommastelle. Dasselbe gilt intern für die eingelesene aktuelle Außentemperatur. Scheitert die Formatierung eines gelieferten Wertes, übernimmt der Rechner dessen ursprünglichen Text als Ersatzwert. Dieser Ersatzpfad macht einen ungültigen Text nicht zu einer gültigen Zahl; die bestehende clientseitige Eingabeprüfung bleibt erforderlich. HTML- und JavaScript-Ausgaben verwenden weiterhin die vorhandenen Escape-Funktionen.
+Die fünf globalen Zahlenwerte werden vor der Formularausgabe formatiert: Kurvenversatz und Kurvenanpassung mit `%g`, Außentemperatur, Grundtemperatur und Außentemperaturgrenze mit einer Nachkommastelle. Die ungenutzte aktuelle Außentemperatur wird im Rechner nicht zusätzlich abgefragt; die Systemvariable bleibt für andere Skripte und Ansichten bestehen. Scheitert die Formatierung eines gelieferten Wertes, übernimmt der Rechner dessen ursprünglichen Text als Ersatzwert. Dieser Ersatzpfad macht einen ungültigen Text nicht zu einer gültigen Zahl; die bestehende clientseitige Eingabeprüfung bleibt erforderlich. HTML- und JavaScript-Ausgaben verwenden weiterhin die vorhandenen Escape-Funktionen.
 
-Lokale Fehlerpfadtests: `python3 Tests/Addon-Rechner-Fehlerbehandlung/test_fallbacks.py`. Sie führen den tatsächlichen Einleseblock mit synthetischen Werten im lokalen Tcl aus und prüfen gültige Zahlen sowie Rohtext-Ersatzwerte für alle sechs Parameter. Das ist kein ReGa-, Tcl-8.2- oder CCU-Laufzeitnachweis.
+Lokale Fehlerpfadtests: `python3 Tests/Addon-Rechner-Fehlerbehandlung/test_fallbacks.py`. Sie führen den tatsächlichen Einleseblock mit synthetischen Werten im lokalen Tcl aus und prüfen gültige Zahlen sowie Rohtext-Ersatzwerte für alle fünf Parameter. Das ist kein ReGa-, Tcl-8.2- oder CCU-Laufzeitnachweis.
 
 **Gruppeneinträge in `HK2-HKG-Liste`:** Ein Eintrag kann mehrere Raumvariablen mit `+` verbunden enthalten, z.B. `HKG-Raum-EG-Eltern-Kind-Raum+HKG-Raum-EG-Eltern-Kind-Raum-Schalten`. Der Rechner liest die Räume direkt aus `HKG-Raum-*`-Systemvariablen (nicht aus `HK2-HKG-Liste`). Feld 6 des Raumwertes enthält optional den Sensor-Kanal für die Ist-Temperatur-Vorbelegung.
 
@@ -282,9 +284,9 @@ Die gesamte Berechnungslogik (Zwei-Geraden-Modell für faktor2HeizBedarf, linear
 - **Temperaturverlauf:** Zeigt den modellierten Temperaturanstieg vom Start bis zur Wohlfühltemperatur über die berechnete Vorheizzeit (inverses Zwei-Geraden-Modell); eingetragen sind Grundtemperatur (blaugrau), Wohlfühltemperatur (grau gestrichelt) und IST-Punkt (roter Marker).
 - **Raumvergleich:** Wird bei gültiger Berechnung und mehr als einem verfügbaren Rechnerraum eingeblendet. Er verwendet die gemeinsame Ist-Temperatur aus dem Eingabefeld sowie raumindividuelle Ziel-, Grund- und Vorheizparameter. Die Mindestvorlaufwirkung und die Außentemperaturgrenze werden getrennt angezeigt. Das ist eine Simulation, keine neue Messung jedes Raums.
 
-#### Layout-Ansatz: feste Pixelbreiten
+#### Layout-Ansatz: Basisbreiten und dynamische Canvasgrößen
 
-Der Rechner arbeitet bewusst mit festen CSS-Breiten (1180 px für Gruppen, 1140 px für Canvas-Elemente) statt mit prozentualen oder fluid-Layouts. Der Grund: Die Canvas-API erfordert konkrete Pixelwerte für Breite und Höhe. Werden diese aus dem gerendereten Layout abgeleitet (z.B. `canvas.offsetWidth`), entstehen Rundungsfehler und die Grafiken stimmen nicht mit den umgebenden Fieldsets überein. Mit festen Werten sind Canvas-Breite, Fieldset-Breite und Grid-Spaltenbreiten exakt aufeinander abgestimmt und die Fieldsets nebeneinander immer gleich breit.
+Die Rechnergruppen haben eine CSS-Basisbreite von 1180 Pixeln und `max-width: 100%`. Die vier Grunddiagramme berechnen ihre Canvasbreite aus dem verfügbaren Elternbereich; die internen Pixelmaße berücksichtigen zusätzlich `devicePixelRatio`. Der zusätzliche Raumvergleich verwendet dagegen eine feste CSS-Breite von 1146 Pixeln. Die Darstellung bleibt auf große Bildschirme ausgerichtet. Diese Beschreibung dokumentiert das vorhandene Verhalten, es werden keine JavaScript- oder CSS-Breiten geändert.
 
 Der Rechner ist für die Nutzung an einem großen Monitor ausgelegt. Idealerweise sind alle Gruppen und Kurven ohne Scrollen auf einem Blick sichtbar. Mobiler Einsatz ist nicht der Fokus; auf kleinen Bildschirmen scrollt die Seite horizontal.
 

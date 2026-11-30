@@ -15,6 +15,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Hinzugefügt
 
+- Addon: Gezielte lokale CGI-Fehlerseitentests für HTML-Escaping und einheitliche Zeichensatzangaben.
 - Protokollsicherung: Gezielte lokale Prüfungen der Shell-Argumente für konfigurierte Pfade, Präfixe und vorhandene Dateinamen mit Sonderzeichen.
 - Skript 2: Gezielte lokale Prüfungen der bereinigten Ressourcenzuordnungsmeldung und beibehaltenen Raumversätze.
 - Heizkalender-Testskript: Gezielte lokale Prüfungen der Status-, Schaltlisten- und VorzeitAus-Beschriftungen, der modusspezifischen Steuerobjekt-Diagnose sowie der weiteren Ausgabelabels und Bereinigungen.
@@ -24,6 +25,8 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Geändert
 
+- Git-Ignore: Den lokalen Ordner `Handbücher/` und die lokale `.gitleaks.toml` von der Versionierung ausnehmen.
+- Addon-Version auf 0.11.3 erhöht; Dokumentation der Rechnerbreiten an die vorhandene CSS-/Canvas-Berechnung angepasst.
 - ChurchTools-Skript: Fünf verbliebene Präfix-Stringverkettungen mit # statt + vereinheitlicht. Kalenderabruf und Debugausgaben bleiben unverändert.
 - Skript 2: Lokale Neustartprüfungen an die bereits vorhandenen vier Laufzeitvariablen angepasst und den isolierten Fake-Test vor jedem Fall vollständig zurückgesetzt. Keine Änderung der produktiven Neustartlogik.
 - Addon-Version für die Rechner-Fehlerpfadkorrektur auf 0.11.2 erhöht.
@@ -32,6 +35,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Behoben
 
+- Addon: ReGa-Fehlerseiten mit ISO-8859-1-Header, passendem Meta-Tag und HTML-geschütztem Fehlertext ausgeben. Ungenutzte aktuelle Außentemperaturabfrage im Rechner entfernt und veraltete USB-/Schwellenkommentare berichtigt. Normale Ansichten, JavaScript und CSS bleiben unverändert.
 - Protokollsicherung: Apostrophe auch bei Prüf-, Such-, Lese- und Löschaufrufen korrekt an die Shell übergeben, ungenutztes aktDateTime entfernen sowie Kommentare und die Dokumentation der Dateidatumsbildung präzisieren. Dateinamen, Loginhalt und Rotation bleiben unverändert.
 - Skript 2: Ungenutzte Aktorenlisten-Deklaration entfernt, fehlende Ressourcen-ID und das Überspringen ihres Schaltlisteneintrags korrekt melden sowie Kommentare zu festen S/V-Raumversätzen und die Variablenliste berichtigen. Berechnung und Fehlerbehandlung bleiben unverändert.
 - Kommunikations-Tool: Logging-Vorgabe und globale Kanalabruf-Budgets korrekt erläutert, CONFIG_PENDING als Statusabruf statt als Übertragung beschrieben und Stringverkettung mit # vereinheitlicht. Die Vorgabe 0 übernimmt HK-Logging; die beiden Fünfergrenzen zählen Kanalaufrufe, nicht Geräte. Statusabrufe, Grenzen und Auswahlstrategie bleiben unverändert.

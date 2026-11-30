@@ -14,7 +14,6 @@ PARAMETERS = (
     ("AT", "ccu_at", "%.1f"),
     ("KA", "ccu_ka", "%g"),
     ("GT", "ccu_grundtemp", "%.1f"),
-    ("ATAKT", "ccu_at_akt", "%.1f"),
     ("ATG", "ccu_atg", "%.1f"),
 )
 
@@ -42,8 +41,8 @@ def run_block(block, value):
     if result.stderr:
         raise AssertionError(result.stderr)
     lines = result.stdout.splitlines()
-    values = [bytes.fromhex(line[6:]).decode() for line in lines[:6]]
-    if len(values) != 6 or lines[6:] != ["EXECUTED:0"]:
+    values = [bytes.fromhex(line[6:]).decode() for line in lines[:5]]
+    if len(values) != 5 or lines[5:] != ["EXECUTED:0"]:
         raise AssertionError(result.stdout)
     return values
 
@@ -69,7 +68,7 @@ class FallbackTests(unittest.TestCase):
     def test_invalid_raw_text(self):
         for value in ("ungueltig", "", '< > " [set fallback_executed 1] $raw; {text}'):
             with self.subTest(value=value):
-                self.assertEqual(run_block(self.block, value), [value] * 6)
+                self.assertEqual(run_block(self.block, value), [value] * 5)
 
     def test_old_second_catch_argument_is_rejected(self):
         # Rückmutation ausschließlich im Speicher, keine Änderung der CGI-Datei.
@@ -78,9 +77,18 @@ class FallbackTests(unittest.TestCase):
             r'\s+(set ccu_\w+ \[string range \$line \d+ end\])\n\s+\}',
             r'catch \1 { \2 }', self.block,
         )
-        self.assertEqual(count, 6)
-        self.assertEqual(run_block(old, "ungueltig"), ["DEFAULT"] * 6)
-        self.assertNotEqual(run_block(old, "ungueltig"), ["ungueltig"] * 6)
+        self.assertEqual(count, 5)
+        self.assertEqual(run_block(old, "ungueltig"), ["DEFAULT"] * 5)
+        self.assertNotEqual(run_block(old, "ungueltig"), ["ungueltig"] * 5)
+
+    def test_unused_current_temperature_is_not_queried(self):
+        source = CGI.read_text()
+        self.assertNotIn("ccu_at_akt", source)
+        self.assertNotIn("ATAKT:", source)
+        self.assertNotIn('addonPrefix # "HK2-Aussentemperatur-Aktuell"', source)
+        for name in ("HK2-Kurvenversatz", "HK2-Aussentemperatur",
+                     "HK2-Kurvenanpassung", "HK2-Grundtemperatur", "HK2-A.Temp.Grenze"):
+            self.assertIn(f'addonPrefix # "{name}"', source)
 
 
 if __name__ == "__main__":

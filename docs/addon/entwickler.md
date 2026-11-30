@@ -173,27 +173,24 @@ Lokale Präfixprüfungen: `python3 Tests/Addon-Prefix/test_prefix.py`. Sie führ
 
 Verwendete Systemvariablen:
 
-- `HK1-Schaltliste`: Alle Heiztermine (`ResID;Ein;Aus;Kapazitaet;HSFlag;...`)
-- `HK1-R-Liste`: Ressourcen-Namenszuordnung (`ID=Name;...`), positionsbasiert
-- `HK2-HKG-Liste`: Zuordnung Ressource zu HKG-Raum-Variablen, positionsbasiert
+- `HK2-Schaltliste`: Raumbezogene berechnete Heiz-/Schaltvorgänge (`Raumvariable;Terminstart;Terminende;Sonderbefehl;Heizstart;Heizende;Außentemperatur;Isttemperatur#...`)
 - `HK2-Aussentemperatur`: Gleitender Außentemperatur-Durchschnitt für Vorheizzeitberechnung
 - `HK2-Aussentemperatur-Abrufzeit`: Optionale Zeichenkette mit lokalem Datum-/Zeittext `JJJJ-MM-TT HH:MM:SS` des letzten erfolgreichen Open-Meteo-Abrufs; manuelle Einrichtung, keine Schreibzugriffe des CGI
-- `HK2-Schaltzeiten`: Berechnete Vorlauf- und Schaltzeiten je Raum (optional; steuert ob Spalten „Vorlauf" und „Heizen ab" angezeigt werden)
 - `HKG-Raum-*`: Raumvariablen (Status, Modus, Wohlfühltemperatur, opt. Sensorkanal)
 
 Ablauf:
 
 1. `HKG-Raum-*` auslesen: Status, Modus, Wohlfühltemperatur, optionaler Sensorkanal.
-2. `HK2-HKG-Liste` + `HK1-R-Liste`: positionsbasiertes Mapping Variablenname zu ResID (identisch zum Vorgehen in Skript 1).
-3. `HK1-Schaltliste`: Alle Termine der zugeordneten Ressourcen sammeln und nach Terminbeginn aufsteigend anzeigen. Keine Bevorzugung laufender oder zukünftiger Termine und kein zusätzlicher Filter für abgelaufene Einträge.
-4. `HK2-Schaltzeiten` (optional): falls vorhanden, Vorlaufzeit und Einschaltzeitpunkt je Raumvariablenname nachschlagen und in den Spalten „Vorlauf" und „Heizen ab" anzeigen. Ist die Variable nicht vorhanden, entfallen diese beiden Spalten komplett.
-5. Sensorkanal (Feld 6 der Raumvariable, optional): Ist-Temperatur und Luftfeuchtigkeit direkt aus dem HomeMatic-Gerät lesen.
+2. `HK2-Schaltliste`: Die Einträge direkt anhand des vollständigen Raumvariablennamens zuordnen. Skript 2 hat Ressourcen-/Mehrraumzuordnungen bereits aufgelöst und gleiche Raumtermine mit gleichem Steuerungswert zusammengefasst. `index.cgi` benötigt weder `HK1-Schaltliste` noch `HK1-R-Liste`, `HK2-HKG-Liste` oder `HK2-Schaltzeiten`.
+3. Die ursprünglichen Terminzeiten aus den Feldern 1 und 2 nach Terminbeginn aufsteigend anzeigen. Keine Bevorzugung laufender oder zukünftiger Termine und kein zusätzlicher Filter für abgelaufene Einträge. Es erscheinen nur Einträge der berechneten Schaltliste, keine außerhalb dieser Liste vorhandenen Kalenderbuchungen.
+4. Vorlauf und „Heizen ab“ aus demselben ersten chronologischen Eintrag ableiten: Vorlauf in Minuten ist die Differenz zwischen ursprünglichem Terminbeginn (Feld 1) und berechnetem Heiz-/Schaltbeginn (Feld 4), auf ganze Minuten abgeschnitten; bei 0 Minuten bleibt die Vorlaufzelle leer. „Heizen ab“ zeigt Feld 4. Beide Spalten bleiben auch ohne Eintrag vorhanden, ihre Zellen bleiben dann leer. Fehlende oder leere `HK2-Schaltliste` lässt die Raumzeilen und verfügbaren Status-/Sensorwerte bestehen, ohne HK1-Ersatzanzeige.
+5. Sensorkanal (Feld 6 der Raumvariable, optional): Ist-Temperatur und Luftfeuchtigkeit direkt aus dem HomeMatic-Gerät lesen. Die gespeicherten Temperaturwerte in `HK2-Schaltliste` sind Berechnungswerte und ersetzen keine aktuellen Sensorwerte.
 
 Bei mehreren Terminen pro Raum erzeugt das CGI ein standardmäßig geöffnetes HTML-`details`-Element. Die chronologische Reihenfolge bleibt auch beim Auf- und Zuklappen unverändert. `index.js` ermöglicht das gemeinsame Öffnen oder Schließen ausschließlich dieser Termindetails, ohne erneuten Seitenabruf. Die Checkbox „Alle aufklappen“ im Spaltenkopf „Termin“ ist im HTML mit `checked` vorbelegt. Ihr `change`-Ereignis setzt den `open`-Zustand der Termindetails gemäß `checked`. Einzelne Listen bleiben über ihr `summary` bedienbar; deren `toggle`-Ereignisse gleichen die Checkbox ab: alle offen bedeutet angehakt, alle geschlossen bedeutet nicht angehakt. Bei gemischtem Zustand werden `checked=false` und `indeterminate=true` gesetzt, sodass der nächste Klick alle Listen öffnet.
 
-Ohne JavaScript bleiben die Listen beim Laden geöffnet und einzeln bedienbar. Nur das Label `#hk-termine-control` mit der Checkbox wird erst nach erfolgreicher JavaScript-Initialisierung sichtbar; der Titel „Termin“ bleibt immer lesbar. Ohne Mehrfachtermine wird keine Checkbox ausgegeben. Die vorbereitete Termin-Kopfzelle wird in beiden Tabellenvarianten mit und ohne Vorlaufspalten verwendet. Es werden weder Einstellungen gespeichert noch Systemvariablen geschrieben.
+Ohne JavaScript bleiben die Listen beim Laden geöffnet und einzeln bedienbar. Nur das Label `#hk-termine-control` mit der Checkbox wird erst nach erfolgreicher JavaScript-Initialisierung sichtbar; der Titel „Termin“ bleibt immer lesbar. Ohne Mehrfachtermine wird keine Checkbox ausgegeben. Die vorbereitete Termin-Kopfzelle bleibt Bestandteil der Raumtabelle. Es werden weder Einstellungen gespeichert noch Systemvariablen geschrieben.
 
-Die Temperaturinfo wird als eigener Absatz (`p.hk-hint`) vor der Tabelle ausgegeben. Der getrennte Hinweis zu Vorlauf und Heizbeginn (`div.hk-hint`) bleibt unterhalb der Tabelle, sofern `HK2-Schaltzeiten` vorhanden ist. Ohne Räume steht die Temperaturinfo vor der Leermeldung; der Vorlauf-Hinweis entfällt dann. Wetterwerte, Abrufwarnung und Datenabfragen bleiben unverändert. Es gibt weder ein separates Filter-Fieldset noch einen gemeinsamen Flex-Wrapper für Checkbox und Temperaturinfo.
+Die Temperaturinfo wird als eigener Absatz (`p.hk-hint`) vor der Tabelle ausgegeben. Der getrennte Hinweis zu Vorlauf und Heizbeginn (`div.hk-hint`) bleibt unterhalb der Tabelle. Ohne Räume steht die Temperaturinfo vor der Leermeldung; der Vorlauf-Hinweis entfällt dann. Wetterwerte und Abrufwarnung bleiben unverändert. Es gibt weder ein separates Filter-Fieldset noch einen gemeinsamen Flex-Wrapper für Checkbox und Temperaturinfo.
 
 Schaltlisten-Zeitstempel (`JJJJ-MM-TT HH:MM:SS`) werden mit einer eigenen `parse_ts`-Prozedur in Unix-Timestamps umgewandelt, da `clock scan` in Tcl 8.2 kein ISO-Datumsformat versteht (nur US-Format `MM/DD/JJJJ HH:MM:SS`).
 

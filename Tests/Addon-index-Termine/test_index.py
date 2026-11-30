@@ -47,23 +47,98 @@ class HTML(HTMLParser):
 
 
 class Termine(unittest.TestCase):
-    def render(self, counts, vlz, weather=True, abruf=True):
+    def render_body(self, body):
+        result = subprocess.run(
+            ["tclsh", "Tests/Addon-index-Termine/harness.tcl", "Addon/src/heizkalender/www/index.cgi"],
+            input=body, text=True, capture_output=True, env={**os.environ, "TZ": "UTC"}, check=True)
+        self.assertEqual(result.stderr, "")
+        return HTML(result.stdout).root
+
+    def test_hk2_rooms_and_current_values(self):
+        names = ["EG-Saal", "UG-Saal", "Foyer", "WC-D", "WC-H"]
+        rooms = ["HKG-Raum-" + n for n in names]
+        tail = ("5\t6\t-2\n===AT===\n" + "".join(
+            r + f"\t{i % 4};HS;IP;{20+i}/12;60;0;Sensor{i}\n" for i, r in enumerate(rooms))
+            + "===TEMPS===\n" + "".join(
+                r + f"\tT\t{16+i}.5\n" + r + f"\tH\t{40+i}\n" for i, r in enumerate(rooms))
+            + "\n===ABRUF===\n")
+        hk1 = "1;2026-11-25 23:00:00;2026-11-25 23:30:00;20;H;"
+        hk2 = "".join(
+            r + f";2026-11-25 {hour}:00:00;2026-11-25 {hour}:30:00;0;"
+            f"2026-11-25 {heat}:00:00;2026-11-25 {hour}:30:00;-99;-88#"
+            for r in rooms for hour, heat in [("18", "05"), ("08", "07"), ("11", "09")])
+        for source in [hk2, "", "???"]:
+            for calendar in [hk1, ""]:
+                with self.subTest(hk2=bool(source), hk1=bool(calendar)):
+                    root = self.render_body("===MOCK==" + "\x1e".join([calendar, source, tail]))
+                    rows = root.find("table")[0].find("tr")[1:]
+                    self.assertEqual(len(rows), 5)
+                    for i, name in enumerate(names):
+                        cells = next(row.find("td") for row in rows if row.find("td")[1].text() == name)
+                        self.assertIn(["Aus", "Ein", "Dauer-Aus", "Dauer-Ein"][i % 4], cells[0].text())
+                        self.assertEqual(cells[2].text(), f"{16+i}.5 °C")
+                        self.assertEqual(cells[3].text(), f"{40+i} %")
+                        self.assertEqual(cells[7].text(), f"{20+i}.0 °C")
+                        self.assertEqual(cells[8].text(), "Heizen+Schalten")
+                        if source == hk2:
+                            self.assertEqual(cells[4].text(), "60\u00a0min")
+                            self.assertEqual(cells[5].text(), "25.11.2026 07:00")
+                            self.assertEqual(re.findall(r"2026 (\d\d:\d\d)", cells[6].text())[::2],
+                                             ["08:00", "11:00", "18:00"])
+                        else:
+                            self.assertEqual([c.text() for c in cells[4:7]], ["", "", ""])
+                        self.assertNotIn("23:00", cells[6].text())
+                    self.assertIn("5.0 °C", root.text())
+                    self.assertNotIn("-99", root.text())
+                    self.assertNotIn("-88", root.find("table")[0].text())
+
+    def test_invalid_and_equal_termin_times(self):
+        room = "HKG-Raum-Test"
+        valid = room + ";2026-11-25 08:00:00;2026-11-25 10:00:00;0;"
+        tail = "\n===SL===\n\n===AT===\n" + room + "\t0;H;IP;20;60;0\n===TEMPS===\n"
+        records = (room + ";unvollstaendig#" + room + ";ungueltig;auch;0;auch;x;5;18#"
+                   + room + ";2026-02-30 08:00:00;2026-11-25 10:00:00;0;x;x;5;18#"
+                   + valid + "2026-11-25 07:00:00;2026-11-25 09:00:00;5;18#"
+                   + valid.replace(";0;", ";21;") + "2026-11-25 06:00:00;2026-11-25 09:30:00;6;19#")
+        root = self.render_body(records + tail)
+        details = root.find("details")
+        self.assertEqual(len(details), 1)
+        self.assertEqual(details[0].text().count("25.11.2026 08:00"), 2)
+        self.assertNotIn("1970", root.text())
+        root = self.render_body(valid + "ungueltig;x;5;18#" + tail)
+        cells = root.find("table")[0].find("tr")[1].find("td")
+        self.assertEqual([c.text() for c in cells[4:6]], ["", ""])
+        self.assertIn("25.11.2026 08:00", cells[6].text())
+
+    def test_whole_minutes_and_day_boundary(self):
+        room = "HKG-Raum-Test"
+        tail = "\n===SL===\n\n===AT===\n" + room + "\t0;H;IP;20;60;0\n===TEMPS===\n"
+        for heat, expected, display in [
+            ("2026-11-25 07:54:45", "155\u00a0min", "25.11.2026 07:54"),
+            ("2026-11-24 23:54:45", "635\u00a0min", "24.11.2026 23:54"),
+            ("2026-11-25 10:29:45", "", "25.11.2026 10:29"),
+        ]:
+            with self.subTest(heizbeginn=heat):
+                record = (room + ";2026-11-25 10:30:00;2026-11-25 12:00:00;0;"
+                          + heat + ";2026-11-25 12:00:00;5;18#")
+                root = self.render_body(record + tail)
+                cells = root.find("table")[0].find("tr")[1].find("td")
+                self.assertEqual(cells[4].text(), expected)
+                self.assertEqual(cells[5].text(), display)
+
+    def render(self, counts, weather=True, abruf=True):
         # Absichtlich Zukunft, Vergangenheit, aktiver Termin statt Sortierreihenfolge.
         starts = ["18:00", "08:00", "11:00"]
         ends = ["19:00", "10:00", "13:00"]
         sl = "".join(
-            f"{rid};2026-11-25 {starts[i]}:00;2026-11-25 {ends[i]}:00;20;H;"
+            f"HKG-Raum-Test{rid};2026-11-25 {starts[i]}:00;2026-11-25 {ends[i]}:00;0;"
+            f"2026-11-25 07:00:00;2026-11-25 {ends[i]}:00;5;17#"
             for rid, count in enumerate(counts, 1) for i in range(count)
         )
         names = [f"HKG-Raum-Test{rid}" for rid in range(1, len(counts) + 1)]
-        body = (sl + "\n===SL===\n" + ";".join(f"{i}=Test{i}" for i in range(1, len(counts)+1))
-                + "\n===RL===\n" + ("5" if weather else "") + "\n===AT===\n" + ";".join(names)
-                + "\n===HKG===\n" + "".join(n + "\t1;H;IP;20/12;60;0\n" for n in names)
+        body = (sl + "\n===SL===\n" + ("5" if weather else "") + "\n===AT===\n"
+                + "".join(n + "\t1;H;IP;20/12;60;0\n" for n in names)
                 + "\n===TEMPS===\n")
-        if vlz:
-            body += "\n===VLZ===\n" + "~".join(
-                n + ";60;2026-11-25 07:00:00;2026-11-25 08:00:00;2026-11-25 10:00:00;0"
-                for n in names)
         body += "\n===ABRUF===\n" + ("2026-11-25 12:00:00" if abruf else "")
         result = subprocess.run(
             ["tclsh", "Tests/Addon-index-Termine/harness.tcl", "Addon/src/heizkalender/www/index.cgi"],
@@ -71,7 +146,7 @@ class Termine(unittest.TestCase):
         self.assertEqual(result.stderr, "")
         return HTML(result.stdout).root
 
-    def assert_layout(self, root, counts, hint, vlz):
+    def assert_layout(self, root, counts, hint):
         self.assertEqual(root.find(id="hk-index-controls"), [])
         tables = root.find("table", "hk-termine-tabelle")
         self.assertEqual(len(tables), int(bool(counts)))
@@ -83,7 +158,7 @@ class Termine(unittest.TestCase):
         self.assertEqual(len(temperatures), int(hint))
         explanations = [div for div in root.find("div")
                         if "hk-hint" in div.attrs.get("class", "").split()]
-        self.assertEqual(len(explanations), int(bool(counts) and vlz))
+        self.assertEqual(len(explanations), int(bool(counts)))
         # Tiefensuche bewahrt Dokumentreihenfolge trotz Scrollhülle der Tabelle.
         document_nodes = root.find()
         preceding = (tables or empty)[0]
@@ -111,15 +186,15 @@ class Termine(unittest.TestCase):
             ((1,), True, True), ((), True, True), ((1,), False, True),
         ]:
             with self.subTest(counts=counts, weather=weather, abruf=abruf):
-                root = self.render(counts, False, weather=weather, abruf=abruf)
-                self.assert_layout(root, counts, weather or abruf, False)
+                root = self.render(counts, weather=weather, abruf=abruf)
+                self.assert_layout(root, counts, weather or abruf)
 
     def test_cgi_matrix(self):
         for counts in [(0,), (1,), (3,), (3, 2), (1, 1), ()]:
-            for vlz in [False, True]:
-                with self.subTest(counts=counts, schaltzeiten=vlz):
-                    root = self.render(counts, vlz)
-                    self.assert_layout(root, counts, True, vlz)
+            for weather in [False, True]:
+                with self.subTest(counts=counts, wetter=weather):
+                    root = self.render(counts, weather=weather)
+                    self.assert_layout(root, counts, True)
                     scripts = root.find("script")
                     self.assertEqual(len(scripts), 1)
                     self.assertEqual(scripts[0].attrs.get("src"), "index.js")
@@ -165,8 +240,8 @@ class Termine(unittest.TestCase):
                         self.assertNotIn("data-state", attrs)
                     if tables:
                         headers = [n.text() for n in tables[0].find("th")]
-                        self.assertEqual("Vorlauf" in headers, vlz)
-                        self.assertEqual("Heizen ab" in headers, vlz)
+                        self.assertIn("Vorlauf", headers)
+                        self.assertIn("Heizen ab", headers)
                         self.assertEqual(len(tables[0].find("tr")), len(counts) + 1)
                         if counts == (1,):
                             self.assertIn("25.11.2026 18:00", tables[0].text())

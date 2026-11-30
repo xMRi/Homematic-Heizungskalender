@@ -26,6 +26,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Geändert
 
+- Addon-Version auf 0.12.0 erhöht: Die Raumübersicht verwendet ausschließlich die berechneten Heiz-/Schaltvorgänge aus `HK2-Schaltliste`. Vorlauf und Heizbeginn stammen aus demselben chronologisch ersten Raumtermin. Die bisherigen Zugriffe auf HK1-Termine, Ressourcen-/Raumgruppenlisten und die optionale `HK2-Schaltzeiten` entfallen; aktuelle Sensorwerte und Raumstatus bleiben erhalten.
 - Wetter- und Init-Skripte: Stringverkettung mit # vereinheitlicht und Einrichtungshinweise zu ChurchTools-Zugangsvorgaben sowie zur Protokollarchivierung präzisiert. Abläufe, Variablendefinitionen und Standardwerte bleiben unverändert.
 - Dokumentation: Variablenliste von Skript 3 an die tatsächlichen Zugriffe angepasst und das optionale Tool für Aktionen nach dem CCU-Neustart ergänzt.
 - Git-Ignore: Den lokalen Ordner `Handbücher/` und die lokale `.gitleaks.toml` von der Versionierung ausnehmen.
@@ -53,10 +54,10 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [2026-11-26] Release
 
-### Geändert 
+### Geändert
 - HeizkalenderInstallation: Version 5.2.1
 
-### Behoben 
+### Behoben
 - HeizkalenderInstallation: Min/Max Werte waren zum Teil nicht korrekt definiert oder wirksam.
 
 ### Hinzugefügt
@@ -119,7 +120,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [2026-11-20]
 
-### Geändert 
+### Geändert
 - Docs: Erläuterung zu HK1-Vorlaufzeit verbessert.
 - HeizkalenderInstallation: Version 5.1.2
 
@@ -198,7 +199,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Heizkurvenkontrolle: RaumParameter-Verlust im bearbeiteteRaeume-Guard bei 3+
   überlappenden Einträgen behoben — verursachte falsches Heizbeginn alle 5 min.
 
-### Hinzugefügt 
+### Hinzugefügt
 
 - Heizkurvenkontrolle: Feld 3 (`ausTerminMax`) in RaumParameter — trackt das
   späteste Terminende bei überlappenden Buchungen. Terminende-Event und
@@ -292,7 +293,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [2026-11-07]
 
-### Geändert 
+### Geändert
 
 - HeizkalenderInstallation: Maximum und Minimum für Vor- und Nachlauf auf 16h erweitert.
 - HeizkalenderInstallation: Version 5.0.3
@@ -309,7 +310,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Skript3: Nachtschaltung berücksichtigt Dauer-Ein/Aus falsch.
 - Skripte: Code Hardening
 - Skripte: Diverse Fixes Aufgrund einer statischen Code-Analyse
-- Heizkurvenkontrolle: Terminende-Doppellog verhindert. 
+- Heizkurvenkontrolle: Terminende-Doppellog verhindert.
 - Skript2: SDFlag-Parsing in der Freeze-Wiederherstellung korrigiert.
 
 ## [2026-11-05]
@@ -325,7 +326,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Geändert
 
-- Skripte: Aufteilung Skript 2 (Berechnen-Schalten) in neu Skript 2 (Berechnen) und Skript 3 (Schalten) 
+- Skripte: Aufteilung Skript 2 (Berechnen-Schalten) in neu Skript 2 (Berechnen) und Skript 3 (Schalten)
 - Skripte: Neue Systemvariable HK3-Log, HK3-Logging, HK2-Schaltliste
 - Init-Skripte: Anpassung für neue Variablen
 - Doku: Anpassung der Doku an neues Skript 3

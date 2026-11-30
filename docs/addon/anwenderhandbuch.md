@@ -55,7 +55,7 @@ Die Heizkurvenkontrolle berücksichtigt den Präfix auch bei der Protokollquelle
 
 **Erreichbar unter:** `/addons/heizkalender/index.cgi`
 
-Die Raumübersicht zeigt für jeden konfigurierten Raum den aktuellen Heizstatus auf einen Blick.
+Die Raumübersicht zeigt für jeden konfigurierten Raum den aktuellen Heizstatus, die verfügbaren Sensorwerte und die von Skript 2 berechneten Heiz- und Schaltvorgänge. Sie ist keine Übersicht aller Kalenderbuchungen.
 
 ![Raumübersicht mit Heizstatus, Raumwerten und Terminen](images/raumuebersicht.png "Heizkalender: Raumübersicht")
 
@@ -66,14 +66,14 @@ Die Raumübersicht zeigt für jeden konfigurierten Raum den aktuellen Heizstatus
 | Modus | Heizmodus: Heizen, Schalten oder Heizen+Schalten |
 | Ist-Temp. | Aktuelle Raumtemperatur (wenn ein Sensor zugeordnet ist) |
 | Luftfeuchte | Aktuelle Luftfeuchtigkeit (wenn der Sensor diesen Wert liefert) |
-| Vorlauf | Berechnete Vorheizzeit in Minuten (nur wenn `HK2-Schaltzeiten` vorhanden) |
-| Heizen ab | Berechneter Einschaltzeitpunkt (nur wenn `HK2-Schaltzeiten` vorhanden) |
-| Termin | Beginn und Ende der Termine aus der Schaltliste, chronologisch nach Beginn; bei mehreren Terminen standardmäßig aufgeklappt |
+| Vorlauf | Zeit zwischen berechnetem Heiz-/Schaltbeginn und ursprünglichem Terminbeginn in Minuten |
+| Heizen ab | Berechneter Heiz-/Schaltbeginn aus `HK2-Schaltliste` |
+| Termin | Ursprünglicher Beginn und Ende der Termine aus `HK2-Schaltliste`, chronologisch nach Beginn; bei mehreren Terminen standardmäßig aufgeklappt |
 | Wohlfühltemperatur | Zieltemperatur für den Raum |
 
-Die Spalten **Vorlauf** und **Heizen ab** werden nur angezeigt, wenn die Systemvariable `HK2-Schaltzeiten` auf der CCU vorhanden ist. Ist sie nicht angelegt, entfallen diese beiden Spalten.
+Die Spalten **Vorlauf** und **Heizen ab** beziehen sich auf denselben ersten chronologischen Eintrag wie die Spalte **Termin**. Der Vorlauf wird auf ganze Minuten abgeschnitten; bei 0 Minuten bleibt das Feld wie bisher leer. Die Spalten sind nicht vom Vorhandensein der optionalen Systemvariable `HK2-Schaltzeiten` abhängig. Ohne Eintrag in `HK2-Schaltliste` bleiben die Termin- und Heizzeitfelder leer; der Raum und seine verfügbaren Status- und Sensorwerte bleiben sichtbar. Das gilt auch bei fehlender oder leerer Schaltliste. Es gibt keinen Rückgriff auf `HK1-Schaltliste`.
 
-**Statusermittlung:** Der Status wird direkt aus Feld 0 der jeweiligen `HKG-Raum-*`-Systemvariablen gelesen (0 = `Aus`, 1 = `Ein`, 2 = `Dauer-Aus`, 3 = `Dauer-Ein`). `Ein` und `Dauer-Ein` werden aktiv hervorgehoben. Andere Statuswerte erscheinen als `Unbekannt`. Die Spalte „Termin" zeigen die Zeiten aus der Schaltliste (`HK1-Schaltliste`).
+**Statusermittlung:** Der Status wird direkt aus Feld 0 der jeweiligen `HKG-Raum-*`-Systemvariablen gelesen (0 = `Aus`, 1 = `Ein`, 2 = `Dauer-Aus`, 3 = `Dauer-Ein`). `Ein` und `Dauer-Ein` werden aktiv hervorgehoben. Andere Statuswerte erscheinen als `Unbekannt`. Die Spalte „Termin“ zeigt die ursprünglichen Terminzeiten aus `HK2-Schaltliste`, nicht die vorgezogenen Heizzeiten. Ist-Temperatur und Luftfeuchte stammen weiterhin aus den zugeordneten Sensoren, nicht aus den gespeicherten Berechnungswerten der Schaltliste.
 
 Oberhalb der Raumtabelle steht, falls vorhanden, eine eigene Zeile mit der Außentemperatur und dem gleitenden Mittelwert für die Vorheizzeitberechnung. Der erklärende Hinweis zu den Spalten **Vorlauf** und **Heizen ab** bleibt als getrennte Zeile unterhalb der Tabelle erhalten.
 
@@ -81,11 +81,11 @@ Zusätzlich zeigt die Seite den Zeitpunkt des letzten erfolgreichen Wetterabrufs
 
 Die Variable wird über das manuell ausgeführte `HK-Init-Skript 2+3.hsc` oder direkt in der CCU-WebUI angelegt, nicht durch den Windows-Installer. Name: `HK2-Aussentemperatur-Abrufzeit`, Typ: **Zeichenkette**, Inhalt zunächst leer. Das aktualisierte Open-Meteo-Skript schreibt anschließend einen lesbaren lokalen Datum-/Zeittext im Format `JJJJ-MM-TT HH:MM:SS` hinein; die Seite stellt ihn als Datum und Uhrzeit dar und berechnet daraus das Alter. Numerische Unixsekunden werden nicht unterstützt. Ohne diese Variable bleiben die bisherigen Temperatur- und Raumdaten verfügbar. Bei einer anderen Temperaturquelle gilt die Wetterabrufzeit nicht automatisch als deren Messzeitpunkt. Einrichtung, Zeitzone und Bedeutung sind im [eigenen Variablenabschnitt](../skripte/readme.md#hk2-aussentemperatur-abrufzeit) beschrieben.
 
-**Mehrere Termine pro Raum:** Alle vorhandenen Termine werden nach Beginn aufsteigend angezeigt. Bei mehreren Terminen ist die Liste beim Laden der Seite aufgeklappt. Ein Klick auf den ersten Eintrag klappt die weiteren Termine dieses Raums zu oder wieder auf. Bereits abgelaufene Termine bleiben sichtbar, solange sie noch in der Schaltliste enthalten sind.
+**Mehrere Termine pro Raum:** Alle für den Raum in `HK2-Schaltliste` vorhandenen Termine werden nach Beginn aufsteigend angezeigt. Bei mehreren Terminen ist die Liste beim Laden der Seite aufgeklappt. Ein Klick auf den ersten Eintrag klappt die weiteren Termine dieses Raums zu oder wieder auf. Bereits abgelaufene Termine bleiben sichtbar, solange sie noch in der Schaltliste enthalten sind. Termine, die Skript 2 nicht in diese Liste übernimmt, etwa bei erreichter Außentemperaturgrenze, erscheinen nicht in der Raumübersicht.
 
 Im Spaltenkopf **Termin** steuert die Checkbox **Alle aufklappen** alle Terminlisten gemeinsam. Sie ist beim Laden angehakt. Entfernen des Häkchens klappt die Listen zu, Setzen des Häkchens öffnet sie wieder. Die Änderung wirkt mit JavaScript sofort, ohne zusätzlichen „Anzeigen“-Button oder erneuten Seitenabruf. Werden einzelne Listen von Hand umgeschaltet, zeigt die Checkbox bei teils offenen und teils geschlossenen Listen einen Mischzustand; der nächste Klick öffnet alle Listen. Ohne JavaScript bleiben alle Listen zunächst geöffnet und einzeln bedienbar; nur die Checkbox bleibt verborgen, die Spaltenüberschrift bleibt lesbar. Nach einem erneuten Seitenabruf sind die Listen wieder geöffnet.
 
-**Raum-Gruppen:** Ein Raum kann über `HK2-HKG-Liste` als Teil einer Gruppe konfiguriert sein, d.h. er wird bei der Buchung anderer Ressourcen mitgeheizt. In diesem Fall sammelt das Addon alle Ressourcen-IDs, für die der Raum zuständig ist (eigene Ressource und alle Gruppen, in denen er Mitglied ist), und zeigt sämtliche zugehörigen Termine in einer einzigen Zeile an. Der Raum erscheint also immer nur einmal in der Tabelle, egal wie viele Ressourcen ihn einschließen.
+**Raum-Gruppen:** Ein Raum kann über `HK2-HKG-Liste` als Teil einer Gruppe konfiguriert sein, d.h. er wird bei der Buchung anderer Ressourcen mitgeheizt. Skript 2 löst diese Gruppen auf und fasst für denselben Raum Einträge mit gleichen ursprünglichen Terminzeiten und gleichem Steuerungswert zusammen. Das Addon verwendet die bereits raumbezogenen Einträge aus `HK2-Schaltliste`. So erscheint ein gemeinsamer Termin beispielsweise für Foyer und WCs nicht doppelt, wenn beide Säle diese Räume zuschalten. Die beiden Säle behalten jeweils ihre eigene Raumzeile.
 
 **Hinweis:** Die Seite zeigt ausschließlich Heizdaten. Der ursprüngliche Terminname aus dem Kalender ist in der Schaltliste nicht enthalten.
 

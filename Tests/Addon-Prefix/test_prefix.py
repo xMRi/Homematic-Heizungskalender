@@ -61,10 +61,23 @@ class PrefixTests(unittest.TestCase):
                 self.assertIn("Ressource", out)
                 self.assertIn(f"<td>{room}</td>", unescape(out))
                 self.assertIn('name.StartsWith(addonPrefix # "HK2-")', query)
-                out, query = self.render("index.cgi", prefix, [metadata +
-                    f"\n===SL===\n1=Ressource\n===RL===\n5\n===AT===\n{room}\n===HKG===\n"
-                    f"{room}\t{value}\n===TEMPS===\n\n===ABRUF===\n"])
+                index_body = (f"===PREFIX==={prefix}\n" +
+                    f"{room};2026-11-25 08:00:00;2026-11-25 10:00:00;0;"
+                    "2026-11-25 07:00:00;2026-11-25 10:00:00;-99;-88#"
+                    f"\n===SL===\n5\n===AT===\n{room}\t{value}\n===TEMPS===\n"
+                    f"{room}\tT\t17.5\n\n===ABRUF===\n")
+                out, query = self.render("index.cgi", prefix, [index_body.replace("\n", newline)])
                 self.assertIn("<td>Saal-HKG-Raum-Ende</td>", out)
+                self.assertIn("60&nbsp;min", out)
+                self.assertIn("25.11.2026 07:00", out)
+                self.assertIn("25.11.2026 08:00", out)
+                self.assertIn("17.5 &deg;C", out)
+                self.assertIn('addonPrefix # "HK2-Schaltliste"', query)
+                for sensor in ('ch.DPByHssDP("ACTUAL_TEMPERATURE")', 'ch.DPByHssDP("TEMPERATURE")',
+                               'ch.DPByHssDP("HUMIDITY")', 'dpTemp.State()', 'dpHum.State()'):
+                    self.assertIn(sensor, query)
+                for unused in ("HK1-Schaltliste", "HK1-R-Liste", "HK2-HKG-Liste", "HK2-Schaltzeiten"):
+                    self.assertNotIn(unused, query)
                 out, query = self.render("hkkurve.cgi", prefix, [metadata + room + "\nZS:-45;-20;5;15\n"])
                 options = re.findall(r'<option[^>]*>(.*?)</option>', out, re.S)
                 self.assertIn("Saal-HKG-Raum-Ende", [unescape(o) for o in options])
@@ -94,14 +107,14 @@ class PrefixTests(unittest.TestCase):
         prefix = "A[.*]$"
         rooms = [prefix + "HKG-Raum-" + n for n in ("Saal", "Nebenraum", "Allein")]
         start, end = "2026-11-25 08:00:00", "2026-11-25 10:00:00"
-        body = (f"===PREFIX==={prefix}\n1;{start};{end};20;H;"
-                "2;2026-11-25 14:00:00;2026-11-25 15:00:00;20;H;"
-                "\n===SL===\n1=Gruppe;2=Einzeln\n===RL===\n5\n===AT===\n"
-                + "+".join(rooms[:2]) + ";" + rooms[2] + "\n===HKG===\n"
+        body = (f"===PREFIX==={prefix}\n" + "".join(
+                r + f";{start if i < 2 else '2026-11-25 14:00:00'};"
+                f"{end if i < 2 else '2026-11-25 15:00:00'};0;"
+                f"2026-11-25 07:0{i}:00;{end if i < 2 else '2026-11-25 15:00:00'};-99;-88#"
+                for i, r in enumerate(rooms))
+                + "\n===SL===\n5\n===AT===\n"
                 + "".join(r + "\t1;H;IP;20/12;60;0\n" for r in rooms)
                 + "===TEMPS===\n" + "".join(r + f"\tT\t{17+i}\n" for i, r in enumerate(rooms))
-                + "\n===VLZ===\n" + "~".join(
-                    r + f";{61+i};2026-11-25 07:0{i}:00;{start};{end};0" for i, r in enumerate(rooms))
                 + "\n===ABRUF===\n")
         out, _ = self.render("index.cgi", prefix, [body])
         rows = re.findall(r'<tr[^>]*>(.*?)</tr>', out, re.S)
@@ -109,7 +122,7 @@ class PrefixTests(unittest.TestCase):
             row = next(r for r in rows if f"<td>{label}</td>" in r)
             cells = re.findall(r'<td[^>]*>(.*?)</td>', row, re.S)
             self.assertIn(f"{17+i}.0", cells[2])
-            self.assertEqual(unescape(cells[4]), f"{61+i}\u00a0min")
+            self.assertEqual(unescape(cells[4]), f"{60-i if i < 2 else 418}\u00a0min")
             self.assertIn(f"07:0{i}", cells[5])
             expected, excluded = (("08:00", "14:00") if i < 2 else ("14:00", "08:00"))
             self.assertIn(expected, cells[6])

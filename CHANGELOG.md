@@ -13,6 +13,14 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-11-30]
+
+### Hinzugefügt
+
+- Doku: Probleme eingrenzen und melden ergänzt
+
+## [2026-11-29]
+
 ### Hinzugefügt
 
 - Addon: Optionale, manuell gepflegte Zeichenketten-Systemvariable `HK-Addon-Prefix` zur Auswahl einer Installation mit Namenspräfix. Fehlend oder leer bleibt der bisherige Betrieb ohne Präfix erhalten; Installer und Init-Skripte pflegen die Auswahlvariable nicht.

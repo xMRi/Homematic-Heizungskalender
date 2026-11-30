@@ -67,3 +67,4 @@ Ablauf im Detail:
 - Einrichtung der CCU: [CCU einrichten](heizkalender/ccu-einrichten.md)
 - Kalender verbinden: [Kalender einrichten](heizkalender/kalender-einrichten.md)
 - Installationsprogramm: [Heizkalender-Installation](heizkalender-installation/readme.md)
+- [Probleme eingrenzen und melden](heizkalender/probleme_eingrenzen_und_melden.md)

@@ -204,6 +204,10 @@ Die Nutzung erfolgt ausschließlich auf eigene Verantwortung.
 Vor jeder Änderung wird dringend empfohlen, ein vollständiges
 Backup der CCU-Konfiguration anzufertigen.
 
+## Probleme eingrenzen und melden
+
+Bitte füge jeder Problemmeldung das Systemprotokoll als Datei bei. Wie du es mit dem Heizkalender-Addon herunterlädst und welche Angaben wir brauchen, steht im Handbuch unter [Problem melden](https://xmri.github.io/Homematic-Heizungskalender/heizkalender/probleme_eingrenzen_und_melden/#problem-melden).
+
 ## Mitarbeit/Contribution
 
 Das ist ein offenes Projekt. Wir freuen uns über jegliche Mitarbeit. Information dazu findest in der [CONTRIBUTING.md](/CONTRIBUTING.md).

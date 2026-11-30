@@ -15,6 +15,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Hinzugefügt
 
+- Skript 2: Gezielte lokale Prüfungen der bereinigten Ressourcenzuordnungsmeldung und beibehaltenen Raumversätze.
 - Heizkalender-Testskript: Gezielte lokale Prüfungen der Status-, Schaltlisten- und VorzeitAus-Beschriftungen, der modusspezifischen Steuerobjekt-Diagnose sowie der weiteren Ausgabelabels und Bereinigungen.
 - Addon-Rechner: Gezielte lokale Fehlerpfadtests für Zahlenformatierung und Rohtext-Ersatzwerte aller sechs globalen Parameter.
 - Addon: Optionale, manuell gepflegte Zeichenketten-Systemvariable `HK-Addon-Prefix` zur Auswahl einer Installation mit Namenspräfix. Fehlend oder leer bleibt der bisherige Betrieb ohne Präfix erhalten; Installer und Init-Skripte pflegen die Auswahlvariable nicht.
@@ -22,12 +23,14 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Geändert
 
+- Skript 2: Lokale Neustartprüfungen an die bereits vorhandenen vier Laufzeitvariablen angepasst und den isolierten Fake-Test vor jedem Fall vollständig zurückgesetzt. Keine Änderung der produktiven Neustartlogik.
 - Addon-Version für die Rechner-Fehlerpfadkorrektur auf 0.11.2 erhöht.
 - Addon-Version auf 0.11.1 erhöht, einschließlich der CRLF-Korrektur nach 0.11.0.
 - Addon: Raumübersicht, Heizkurvenkontrolle, Rechner, Grundeinstellungen und Systemvariablen berücksichtigen den ausgewählten Präfix. Dokumentationslinks verwenden die Basisnamen, Listenreferenzen behalten vollständige CCU-Namen. Allgemeine Logansichten und Archivdateipfade bleiben unverändert.
 
 ### Behoben
 
+- Skript 2: Ungenutzte Aktorenlisten-Deklaration entfernt, fehlende Ressourcen-ID und das Überspringen ihres Schaltlisteneintrags korrekt melden sowie Kommentare zu festen S/V-Raumversätzen und die Variablenliste berichtigen. Berechnung und Fehlerbehandlung bleiben unverändert.
 - Kommunikations-Tool: Logging-Vorgabe und globale Kanalabruf-Budgets korrekt erläutert, CONFIG_PENDING als Statusabruf statt als Übertragung beschrieben und Stringverkettung mit # vereinheitlicht. Die Vorgabe 0 übernimmt HK-Logging; die beiden Fünfergrenzen zählen Kanalaufrufe, nicht Geräte. Statusabrufe, Grenzen und Auswahlstrategie bleiben unverändert.
 - Reboot-Tool: Ungenutzte Ausgabedeklarationen entfernt und den Kommentar zum verzögerten Neustart direkt dem Reboot-Befehl zugeordnet. Das ausführbare Verhalten bleibt unverändert.
 - Heizkalender-Testskript: Dauer-Aus und Dauer-Ein richtig benennen, Steuerungswerte von Temperaturwerten unterscheiden sowie Außentemperatur, Isttemperatur und VorzeitAus korrekt beschriften. HS-Temperaturquelle getrennt von Schaltaktoren benennen und bei der Steuerobjekt-Diagnose Solltemperatur, Schaltzustand beziehungsweise Variablenwert passend zum Modus auslesen. Weitere Ausgabelabels und Kommentare berichtigen, fünf ungenutzte Parameterdeklarationen entfernen und vor der Weitergabe unmaskierter Zugangsdaten warnen. Keine Schaltbefehle oder Maskierung ergänzen.

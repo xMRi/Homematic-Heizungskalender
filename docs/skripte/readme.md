@@ -223,8 +223,12 @@ Berechnung und Aktoransteuerung sind getrennt: Skript 2 berechnet aus `HK1-Schal
 
 Skript 2 berechnet die Heiz- und Schaltzeiten; es steuert die Aktoren nicht selbst. Die Übergabe an Skript 3 erfolgt über `HK2-Schaltliste`.
 
-Benötigte Variablen: `HK1-R-Liste`, `HK1-Schaltliste`, `HK2-Aussentemperatur`, `HK2-Grundtemperatur`, `HK2-HKG-Liste`, `HK2-Kurve`, `HK2-Kurvenversatz`, `HK2-Log`, `HK2-Logging`, `HK2-VorzeitAus`. Optional (wird beschrieben falls vorhanden): `HK2-Kurvenanpassung`, `HK2-Schaltzeiten`
+Benötigte Variablen: `HK1-R-Liste`, `HK1-Schaltliste`, `HK2-Schaltliste`, `HK2-A.Temp.Grenze`, `HK2-Aussentemperatur`, `HK2-Grundtemperatur`, `HK2-HKG-Liste`, `HK2-Kurve`, `HK2-Kurvenversatz`, `HK2-Log`, `HK2-Logging`, `HK2-VorzeitAus`. Optional: `HK2-Kurvenanpassung` (wird gelesen), `HK2-Schaltzeiten` (wird bei Bedarf aktualisiert), `HK1-Vorlaufzeit` (wird bei Bedarf erhöht).
 Sowie weitere Raum-Variablen `HKG-Raum-*`
+
+Ist die Ressourcen-ID eines Schaltlisteneintrags nicht in `HK1-R-Liste` enthalten, wird dieser Eintrag nach einer Meldung bei aktiviertem Logging beziehungsweise DEBUG übersprungen. Das Skript wird dadurch nicht vollständig abgebrochen. In den Modi `S` und `V` gelten die festen Raumverschiebungen aus den Feldern 4 und 5 weiterhin; nur die Heizkurvenberechnung und die globalen Heiz-Offsets werden nicht angewendet.
+
+Lokale Bereinigungsprüfungen: `python3 Tests/Skript2-Bereinigung/test_cleanup.py`. Die engen Quelltextprüfungen sichern die Ressourcenzuordnungsmeldung und die beibehaltenen Berechnungszweige ab; sie sind kein HSC-Interpreter oder CCU-Laufzeitnachweis.
 
 ## HK-Skript 3.hsc
 

@@ -1,6 +1,6 @@
-!// Skript 2 für das berechnen der Schaltzeiten
+!// Skript 2 zur Berechnung der Schaltzeiten
 !//================================================================================================
-!// Stand:    24.11.2026
+!// Stand:    30.11.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -14,7 +14,10 @@
 !//
 !// Skript sollte alle 5min laufen
 !//
-!// MRi: 2026-11-24 Doku zu Kernellaufzeit verbessert und COde verschlankt.
+!// TT:  2026-11-30 Ungenutzte Deklaration entfernt, Ressourcenzuordnungsfehler korrekt
+!//                 beschreiben und Kommentare zu festen S/V-Raumversätzen präzisieren.
+!//                 Berechnung und Behandlung fehlerhafter Einträge unverändert lassen.
+!// MRi: 2026-11-24 Doku zu Kernellaufzeit verbessert und Code verschlankt.
 !// TT:  2026-11-23 Kernellaufzeit direkt aus dem vorhandenen ersten Feld konvertieren; Zeichenprüfung zur Vereinfachung entfernt
 !// TT:  2026-11-22 Integration: Neustartlogik und automatische Erhöhung der HK1-Vorlaufzeit erhalten
 !// TT:  2026-11-21 Bei 0°C alte Planung erhalten; ohne Planung nach einer Stunde Kernellaufzeit mit GT.Max(AT) rechnen, bei unlesbarer Laufzeit weiter warten
@@ -53,7 +56,7 @@ string vrp="";
 boolean DEBUG=0;
 
 !// Logging in "Log" mit 1 zwingend einschalten oder mit -1 zwingend Ausschalten
-!// Mit 0 wird die Einstellunge aus der HKx-Logging übernommen
+!// Mit 0 wird die Einstellung aus HK2-Logging mit dem konfigurierten Präfix übernommen
 integer log=0;
 
 !// Kurvenanpassung an eine logarithmische Sättigungskurve.
@@ -82,7 +85,6 @@ real AT=dom.GetObject(vrp # "HK2-Aussentemperatur").State().ToFloat();
 real GTStandard=dom.GetObject(vrp # "HK2-Grundtemperatur").State().ToFloat();
 real GT=GTStandard;
 string AktAktor;
-string AktorenListe;
 object objAktor;
 object objDP;
 string HK2VLZListe="";
@@ -173,7 +175,7 @@ foreach(TLEintrag,TerminListe){
 
   !// Nun suchen wir über die Ressource Id den Raum Index und den Namen. Leider hat dieser auch einen
   !// Raumname optional, das gestaltet die Suche etwas schwieriger
-  !// Wenn Variable nicht gefunden innerer Schleife für diesen Durchgang beenden
+  !// Fehlt die Ressourcen-ID in HK1-R-Liste, wird dieser Schaltlisteneintrag unten übersprungen.
   boolean bGefunden = false;
   integer raumIndex = 0;
   string AktSRName="";
@@ -211,7 +213,7 @@ foreach(TLEintrag,TerminListe){
     if(DEBUG)  {WriteLine("---Schaltlisteneintrag für Ressource " # AktSRName # "(" # AktSR # ") " # strTemp # EIN.ToTime().Format("%X").Substr(0,5) # " / " #
                                             AUS.ToTime().Format("%X").Substr(0,5) # "  Parameter " # cap);}
   }else{
-    !// SCHALTEN / VARIABLE kennt kein Offset
+    !// SCHALTEN / VARIABLE: Originaltermin protokollieren; feste Raumversätze folgen später.
     string strTemp = "Schalten: ";
     if (HSFlag=="V"){
       strTemp = "Variable setzen: ";
@@ -223,9 +225,9 @@ foreach(TLEintrag,TerminListe){
   }
 
   if (!bGefunden){
-    !//Wird keine Raumvariable gefunden wir brechen das Script komplett ab
-    if(log) {logObj.State(AktSR # " Raumvariable nicht gefunden, Abbruch Skript !!");}
-    if(DEBUG)  {WriteLine(AktSR # " Raumvariable nicht gefunden, Abbruch Skript !!");}
+    !// Fehlende Ressourcen-ID melden und nur diesen Schaltlisteneintrag überspringen.
+    if(log) {logObj.State(AktSR # " Ressourcen-ID nicht in HK1-R-Liste gefunden; Schaltlisteneintrag wird übersprungen.");}
+    if(DEBUG)  {WriteLine(AktSR # " Ressourcen-ID nicht in HK1-R-Liste gefunden; Schaltlisteneintrag wird übersprungen.");}
     continue;
   }
 
@@ -365,7 +367,7 @@ foreach(TLEintrag,TerminListe){
       offsetRaumAn = 0-(RVI.StrValueByIndex(";",4).StrValueByIndex("*",0).ToInteger()*60);
       offsetRaumAus = 0-(RVI.StrValueByIndex(";",5).ToInteger()*60);
 
-      !// Wir berücksichtigen die Offset Zeiten nur, bei normalen Heizvorgängen.
+      !// Globale Heiz-Offsets nur bei normalen H-/HS-Vorgängen zusätzlich berücksichtigen.
       if((HSFlag=="H") || (HSFlag=="HS")){
         offsetRaumAn = offsetRaumAn-(GrundOffsetRaumEin*60);
         offsetRaumAus = offsetRaumAus-(GrundOffsetRaumAus*60);
@@ -620,7 +622,7 @@ foreach(TLEintrag,TerminListe){
         if(log) {logObj.State(logText);}
         if(DEBUG)  {WriteLine(logText);}
       }else{
-        !// SCHALTEN / VARIABLE kennt keine Vorheizzeiten
+        !// SCHALTEN / VARIABLE: feste Raumversätze, keine Heizkurve oder globalen Heiz-Offsets.
         string strTemp = " - Schalten - ";
         if (HSFlag=="V"){
           strTemp = " - Variable setzen - ";

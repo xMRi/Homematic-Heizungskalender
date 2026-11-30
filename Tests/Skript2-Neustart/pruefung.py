@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Statische Pruefung und explizites Referenzmodell, kein HSC-Interpreter."""
 from pathlib import Path
+from datetime import datetime
 import re
 import unittest
 
@@ -10,8 +11,13 @@ SOURCE = ROOT / "Skripte/HK-Skript 2.hsc"
 
 def source_parts():
     source = SOURCE.read_text()
-    declarations = "boolean kernelLaufzeitGelesen=false;\n"
-    assert source.count(declarations.rstrip()) == 1
+    declarations = ""
+    for pattern in (r"boolean\s+kernelLaufzeitGelesen\s*=\s*false\s*;",
+                    r"real\s+kernelLaufzeitSekunden\s*=\s*0\.0\s*;"):
+        matches = list(re.finditer(pattern, source))
+        assert len(matches) == 1
+        assert matches[0].start() < source.index("foreach(TLEintrag,TerminListe)")
+        declarations += matches[0].group() + "\n"
     branch = source.split("        if (ISTTemperatur==0){", 1)[1].split(
         "        !// Luftfeuchte optional", 1)[0]
     return source, declarations, "        if (ISTTemperatur==0){" + branch
@@ -101,7 +107,9 @@ class Decisions(unittest.TestCase):
 class StaticSource(unittest.TestCase):
     def test_header_und_deklarationen(self):
         source, declarations, branch = source_parts()
-        self.assertIn("!// Stand:    23.11.2026", source)
+        dates = re.findall(r"^!// Stand:\s*(\d{2}\.\d{2}\.\d{4})\s*$", source, re.M)
+        self.assertEqual(len(dates), 1)
+        datetime.strptime(dates[0], "%d.%m.%Y")
         self.assertEqual(source.count("!// TT:  2026-11-23"), 1)
         self.assertLess(source.index("!// TT:  2026-11-23"), source.index("!// TT:  2026-11-22"))
         self.assertEqual(source.count("!// TT:  2026-11-22"), 1)
@@ -109,26 +117,29 @@ class StaticSource(unittest.TestCase):
         self.assertIn("!// MRi: 2026-11-19 HK1-Vorlaufzeit automatisch erhöhen", source)
         self.assertLess(source.index("!// TT:  2026-11-22"), source.index("!// TT:  2026-11-21"))
         self.assertLess(source.index("!// TT:  2026-11-21"), source.index("!// MRi: 2026-11-19"))
-        names = re.findall(r"(?:boolean|string|integer|real) (kernelLaufzeit\w+)", declarations + branch)
-        self.assertEqual(len(names), 6)
+        declaration_pattern = r"(?:boolean|string|integer|real)\s+(kernelLaufzeit\w+)\b"
+        names = re.findall(declaration_pattern, declarations + branch)
+        self.assertEqual(set(names), {"kernelLaufzeitGelesen", "kernelLaufzeitSekunden",
+                                     "kernelLaufzeitAusgabe", "kernelLaufzeitFehler"})
+        self.assertEqual(len(names), 4)
         self.assertEqual(len(names), len(set(names)))
         for name in names:
-            self.assertEqual(len(re.findall(r"(?:boolean|string|integer|real) " + name + r"\b", source)), 1)
-        before_read, read = branch.split("if (!kernelLaufzeitGelesen){", 1)
-        read_prefix = read.split("kernelLaufzeitGelesen=true;", 1)[0]
-        helper_names = re.findall(r"(?:boolean|string|integer|real) (kernelLaufzeit\w+)", read_prefix)
-        self.assertEqual(len(helper_names), 5)
+            self.assertEqual(len(re.findall(r"(?:boolean|string|integer|real)\s+" + name + r"\b", source)), 1)
+        self.assertEqual(re.findall(declaration_pattern, source), names)
+        before_read, read = re.split(r"if\s*\(\s*!kernelLaufzeitGelesen\s*\)\s*\{", branch, maxsplit=1)
+        read_prefix = read.split("if (kernelLaufzeitSekunden<=0.0)", 1)[0]
+        helper_names = re.findall(declaration_pattern, read_prefix)
+        self.assertEqual(set(helper_names), {"kernelLaufzeitAusgabe", "kernelLaufzeitFehler"})
+        self.assertEqual(len(helper_names), 2)
         for name in helper_names:
             self.assertNotIn(name, before_read)
             self.assertNotIn(name, source.split("if (ISTTemperatur==0){", 1)[0])
             self.assertNotIn(name, source.split("!// Luftfeuchte optional", 1)[1])
-        self.assertIn("boolean kernelLaufzeitGueltig=false;", read_prefix)
-        for name in ("Ausgabe", "Fehler", "Text"):
-            self.assertIn('string kernelLaufzeit' + name + '="";', read_prefix)
-        self.assertIn("real kernelLaufzeitSekunden=0.0;", read_prefix)
-        for removed in ("Dezimalpunkt", "Zeichen", "Ziffern", "Index"):
+        for name in ("Ausgabe", "Fehler"):
+            self.assertRegex(read_prefix, r'string\s+kernelLaufzeit' + name + r'\s*=\s*""\s*;')
+        for removed in ("Dezimalpunkt", "Zeichen", "Ziffern", "Index", "Gueltig", "Text"):
             self.assertNotIn("kernelLaufzeit" + removed, source)
-        self.assertLess(source.index(declarations.rstrip()), source.index("foreach(TLEintrag,TerminListe)"))
+        self.assertNotRegex(branch, r"(?:boolean|real)\s+kernelLaufzeit(?:Gelesen|Sekunden)\b")
 
     def test_zweig_reihenfolge_und_fortsetzung(self):
         source, _, branch = source_parts()
@@ -136,16 +147,21 @@ class StaticSource(unittest.TestCase):
         old, rest = branch.split("if (!kernelLaufzeitGelesen)", 1)
         self.assertIn('SchaltListeNeu = SchaltListeNeu # strAlterListenEintrag # "#";', old)
         self.assertIn("continue;", old)
-        self.assertIn("kernelLaufzeitGelesen=true;", rest)
+        self.assertEqual(len(re.findall(r"kernelLaufzeitGelesen\s*=\s*true\s*;", rest)), 1)
+        self.assertLess(re.search(r"kernelLaufzeitGelesen\s*=\s*true\s*;", rest).start(),
+                        rest.index("system.Exec"))
         self.assertIn('kernelLaufzeitAusgabe.StrValueByIndex(" ",0)', rest)
         self.assertIn('(kernelLaufzeitFehler=="")', rest)
         self.assertNotIn("while (", rest)
-        self.assertIn('if ((kernelLaufzeitFehler=="") && (kernelLaufzeitText!="")){\n'
-                      '              kernelLaufzeitSekunden=kernelLaufzeitText.ToFloat();\n'
-                      '              kernelLaufzeitGueltig=(kernelLaufzeitSekunden>0.0);\n'
-                      '            }', rest)
+        self.assertRegex(rest, r'if\s*\(\(kernelLaufzeitFehler==""\)\s*&&\s*'
+                         r'\(kernelLaufzeitAusgabe!=""\)\)\s*\{\s*'
+                         r'kernelLaufzeitSekunden\s*=\s*kernelLaufzeitAusgabe\.ToFloat\(\);\s*\}')
         self.assertEqual(rest.count(".ToFloat()"), 1)
         self.assertIn("if (kernelLaufzeitSekunden<3600.0)", rest)
+        invalid, hour = rest.split("if (kernelLaufzeitSekunden<3600.0)", 1)
+        self.assertIn("if (kernelLaufzeitSekunden<=0.0)", invalid)
+        self.assertIn("continue;", invalid)
+        self.assertIn("continue;", hour.split("ISTTemperatur=GT.Max(AT);", 1)[0])
         estimate = rest.split("ISTTemperatur=GT.Max(AT);", 1)[1]
         self.assertNotIn("continue;", estimate)
         self.assertNotIn("dom.GetObject", branch)

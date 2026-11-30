@@ -1,6 +1,7 @@
 """Lokale CGI-/Query-Vertragsprüfung, kein ReGa-Interpreter oder CCU-Test."""
 from pathlib import Path
 import re
+import json
 from html import unescape
 import subprocess
 import tempfile
@@ -17,27 +18,34 @@ class PrefixTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=ROOT / "build", prefix="addon-prefix-") as temp:
             fixture = Path(temp) / "fixture"
             fixture.write_text("\x1e".join(bodies))
+            # Tcl liest sonst CRLF automatisch als LF und verdeckt den Parserfehler.
+            harness = Path(temp) / "harness.tcl"
+            harness.write_text((HERE / "harness.tcl").read_text().replace(
+                'set f [open $fixture r]',
+                'set f [open $fixture r]\nfconfigure $f -translation binary') +
+                '\nif {[info exists hkk_src]} { puts "===HKK_SRC===$hkk_src" }\n')
             querylog = Path(temp) / "queries"
-            result = subprocess.run(["tclsh", str(HERE / "harness.tcl"), str(WWW / page),
-                                     str(fixture), str(querylog)], capture_output=True, text=True,
-                                    cwd=temp, timeout=10)
+            result = subprocess.run(["tclsh", str(harness), str(WWW / page),
+                                     str(fixture), str(querylog)], capture_output=True,
+                                     cwd=temp, timeout=10)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stderr, "")
+            self.assertEqual(result.stderr, b"")
             query = querylog.read_text()
             self.assertNotIn(prefix, query) if prefix else None
             self.assertIn('addonPrefix = addonSelection.Value()', query)
             self.assertNotRegex(query, r'\.(State|Value)\([^)]')
-            return result.stdout, query
+            return result.stdout.decode(), query
 
     def test_pages(self):
         # Die aktuelle Query emittiert auch bei fehlender Auswahl leere Metadaten.
-        for selection in (None, "", "Test-", 'A[.*]$&"{x}'):
+        for selection, newline in ((s, n) for s in (None, "", "Test-", 'A[.*]$&"{x}')
+                                   for n in ("\n", "\r\n")):
             prefix = selection or ""
-            metadata = f"===PREFIX==={prefix}\n"
+            metadata = f"===PREFIX==={prefix}{newline}"
             global_row = "" if selection is None else f"HK-Addon-Prefix\t{prefix}\tAuswahl\n"
             room = prefix + "HKG-Raum-Saal-HKG-Raum-Ende"
             value = "1;H;IP;20/12;60;0"
-            with self.subTest(selection=selection):
+            with self.subTest(selection=selection, newline=repr(newline)):
                 out, query = self.render("sysvars.cgi", prefix, [metadata +
                     global_row + f"{prefix}HK2-Aussentemperatur\t5\tWetter\n"
                     f"{prefix}HK2-VorzeitAus\t30\tZeit\n{prefix}HK1-CT-Token\tGEHEIM\tToken\n"
@@ -51,23 +59,28 @@ class PrefixTests(unittest.TestCase):
                 else:
                     self.assertIn("#hk-addon-prefix", out)
                 self.assertIn("Ressource", out)
+                self.assertIn(f"<td>{room}</td>", unescape(out))
                 self.assertIn('name.StartsWith(addonPrefix # "HK2-")', query)
                 out, query = self.render("index.cgi", prefix, [metadata +
                     f"\n===SL===\n1=Ressource\n===RL===\n5\n===AT===\n{room}\n===HKG===\n"
                     f"{room}\t{value}\n===TEMPS===\n\n===ABRUF===\n"])
-                self.assertIn("Saal-HKG-Raum-Ende", out)
+                self.assertIn("<td>Saal-HKG-Raum-Ende</td>", out)
                 out, query = self.render("hkkurve.cgi", prefix, [metadata + room + "\nZS:-45;-20;5;15\n"])
-                self.assertIn("Saal-HKG-Raum-Ende", out)
+                options = re.findall(r'<option[^>]*>(.*?)</option>', out, re.S)
+                self.assertIn("Saal-HKG-Raum-Ende", [unescape(o) for o in options])
+                self.assertIn(f"===HKK_SRC==={prefix}HK-LogHeizkurvenkontrolle\n", out)
+                self.assertNotIn("\r", out)
                 out, query = self.render("hkrechner.cgi", prefix, ["AT:5\nGT:12\n", metadata +
                     f"{room}={value}\n===TEMPS===\n"])
-                self.assertIn('"name":"Saal-HKG-Raum-Ende"', out)
+                names = re.findall(r'"name":("(?:[^"\\]|\\.)*")', out)
+                self.assertIn("Saal-HKG-Raum-Ende", [json.loads(n) for n in names])
                 out, query = self.render("hkconfig.cgi", prefix, [metadata +
                     "KAL\tHK1-CT-Gemeindename\tGemeinde\n===KAL===\n"
                     "EINST\tHK2-VorzeitAus\t30\n===EINST===\n"
                     f"PROG\t{prefix}HK-Skript 2\t1\n===PROG===\nRAUM\t{room}\t{value}\n"
                     f"===RAUM===\nRLISTE\t1=Ressource\nHKGLISTE\t{room}\n===KALZUO===\n"])
                 self.assertIn("Gemeinde", out)
-                self.assertIn("Saal-HKG-Raum-Ende", out)
+                self.assertIn("<td>Saal-HKG-Raum-Ende</td>", out)
                 self.assertIn('pname.StartsWith(addonPrefix # "Tool-")', query)
 
     def test_log_and_javascript_contract(self):

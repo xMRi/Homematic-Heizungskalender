@@ -1,6 +1,6 @@
-!// Alle Heizgruppen auf Auto Modus zu setzen
+!// Ausgewählte Heizgruppen auf Manuell oder Auto setzen
 !//================================================================================================
-!// Stand:    05.10.2026
+!// Stand:    30.11.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -16,6 +16,9 @@
 !//   https://github.com/jollyjinx/homematic/blob/master/ThermostatModeSwitch.hms
 !//   https://homematic-forum.de/forum/viewtopic.php?f=26&t=86909
 !//
+!// TT:  2026-11-30 Konfiguration für Auto und Manuell erhalten; Urlaubsmodus durch
+!//                 direkten Ist-/Zielmodusvergleich zuverlässig auf den
+!//                 konfigurierten Zielmodus korrigieren
 !// TT:  2026-10-05 Sonderfall eTRV-Direktsteuerung in eigenes Skript ausgelagert
 !//                 (Tool-Heizgruppen eTRV Modus setzen.hsc); Tippfehler und
 !//                 englische Debug-Ausgaben korrigiert
@@ -24,24 +27,26 @@
 
 string vrp="";
 
-!// RaumListe Syntax: "Heizgruppe=0/1;..", ist diese Liste leer wird die Systemvariable
-!// Tool-Heizgruppen-Modus-Zurücksetzen verwendet.
+!// RaumListe Syntax: "Heizgruppe=0/1;..", auch "*=0/1" als Wildcard möglich.
+!// 0 bedeutet Manuell, 1 (wie jeder Wert ungleich 0) bedeutet Auto.
+!// Ein konkreter Heizgruppen-Eintrag hat Vorrang vor dem Wildcard.
+!// Ist diese Liste leer, wird die Systemvariable Tool-Heizgruppen-Modus-Zurücksetzen
+!// verwendet. Bleibt die Liste leer, gilt automode für alle passenden Heizgruppen.
 string RaumListe                = "";
-!// Ist keine RaumListe über die Variable oder als Vorgabe definiert setzen wir alle
-!// Thermostate pauschal auf true (Automodus), false (Manuell)
+!// Vorgabe ohne RaumListe: true = Auto, false = Manuell
 boolean automode                = false;
 !// Debug Ausgabe ein oder aus
 boolean debug                   = false;
 
 !// Logging in "Log" mit 1 zwingend einschalten oder mit -1 zwingend Ausschalten
-!// Mit 0 wird die Einstellung aus der HKx-Logging übernommen
+!// Mit 0 wird die Einstellung aus HK-Logging mit dem konfigurierten Präfix übernommen
 integer log=0;
 
 !//#######---Ende Variabler Bereich---#############################################################
 !//Im Folgenden Hier keine Veränderungen vornehmen!
 
-var logObj=dom.GetObject(vrp+"HK-Log");
-var loggingObj=dom.GetObject(vrp+"HK-Logging");
+var logObj=dom.GetObject(vrp#"HK-Log");
+var loggingObj=dom.GetObject(vrp#"HK-Logging");
 
 !// Prüfe ob logging erwartet wird
 if (log<0) {
@@ -62,10 +67,9 @@ if (!logObj){
   log = false;
 }
 
-!// Wenn es keine Vorgabe gibt, dann benutzen wir die RaumListe. Gibt es die auch nicht, benutzen wir
-!// die automode Vorgabe.
+!// Ohne feste RaumListe die optionale Systemvariable lesen; bleibt sie leer, gilt automode.
 if (RaumListe==""){
-  var objVar=dom.GetObject(vrp+"Tool-Heizgruppen-Modus-Zurücksetzen");
+  var objVar=dom.GetObject(vrp#"Tool-Heizgruppen-Modus-Zurücksetzen");
   if (objVar){
     RaumListe=objVar.State();
   }
@@ -85,7 +89,7 @@ foreach(deviceid, dom.GetObject(ID_DEVICES).EnumUsedIDs())
   var device  = dom.GetObject(deviceid);
   if(debug){WriteLine("Device:"#device#" HssType="#device.HssType()#" (id:"#deviceid#")");}
 
-  !// Prüfen ob welchen Modus wir wollen
+  !// Gewünschten Modus aus Vorgabe oder RaumListe bestimmen.
   boolean newMode = automode;
   boolean skip = false;
   !// Haben wir einen RaumListen-Eintrag
@@ -99,12 +103,11 @@ foreach(deviceid, dom.GetObject(ID_DEVICES).EnumUsedIDs())
         !// Auch kein Wildcard, also stop
         skip=true;
       } else {
-        !// Lade den Eintrag für den Wildcard.
-        newMode = RaumListe.Substr(iPos+3,5).ToInteger()!=0;
+        newMode = (RaumListe.Substr((iPos+3),5).ToInteger()!=0);
         if(debug){WriteLine("\t Neuer Modus aus RaumListe="#newMode);}
       }
     }else{
-      newMode = RaumListe.Substr(iPos+1+device.Name().Length()+1,5).ToInteger()!=0;
+      newMode = (RaumListe.Substr((((iPos+1)+device.Name().Length())+1),5).ToInteger()!=0);
       if(debug){WriteLine("\t Neuer Modus aus RaumListe="#newMode);}
     }
   }
@@ -113,7 +116,7 @@ foreach(deviceid, dom.GetObject(ID_DEVICES).EnumUsedIDs())
     if(debug){WriteLine("\t Name ist nicht in der Raumliste und wird übersprungen");}
   }
 
-  !// MRi: Nur meine Heizgruppen
+  !// Nur Heizgruppen vom Gerätetyp HmIP-HEATING berücksichtigen
   if(("HmIP-HEATING" == device.HssType()) && (!skip))
   {
     string channelid;
@@ -122,7 +125,7 @@ foreach(deviceid, dom.GetObject(ID_DEVICES).EnumUsedIDs())
       var channel = dom.GetObject(channelid);
       if(debug){WriteLine("\t Channel:"#channel#" (id:"#channelid#")");}
 
-      !// MRi: Meine Channels
+      !// Nur Kanäle vom Typ HEATING_CLIMATECONTROL_TRANSCEIVER berücksichtigen
       !WriteLine(channel.HssType());
       if("HEATING_CLIMATECONTROL_TRANSCEIVER" == channel.HssType())
       {
@@ -132,28 +135,19 @@ foreach(deviceid, dom.GetObject(ID_DEVICES).EnumUsedIDs())
         integer currentstate=   dom.GetObject(datapoint#".SET_POINT_MODE").Value();
         if(debug){WriteLine("\t Zustand vorher: "#currentstate);}
 
-        !//modes:  0 = auto, 1 = manu, 2 = Urlaub
-        boolean thermostatinautomode = false;
-        if( 0==currentstate)
+        !// Modi: 0 = Auto, 1 = Manuell, 2 = Urlaub. Nur Abweichungen korrigieren.
+        integer zielModus = 1;
+        string zielName = "Manuell";
+        if(newMode)
         {
-          thermostatinautomode = true;
+          zielModus = 0;
+          zielName = "Auto";
         }
-
-
-        if( newMode != thermostatinautomode )
+        if( currentstate != zielModus )
         {
-          if(debug){WriteLine("\t Gerät nicht im gewünschten Modus. Neuer Modus="#newMode);}
-          if( 0!=currentstate)
-          {
-            dom.GetObject(datapoint#".CONTROL_MODE").State(0);
-            if(debug){WriteLine("\t Setze auf Auto");}
-            if(log){logObj.State("Moduskorrektur für Heizgruppe:" # device # " auf \"Auto\" setzen!");}
-          } elseif( 1!=currentstate )
-          {
-            dom.GetObject(datapoint#".CONTROL_MODE").State(1);
-            if(debug){WriteLine("\t Setze auf Manuell");}
-            if(log){logObj.State("Moduskorrektur für Heizgruppe:" # device # " auf \"Manuell\" setzen!");}
-          }
+          dom.GetObject(datapoint#".CONTROL_MODE").State(zielModus);
+          if(debug){WriteLine("\t Setze auf "#zielName);}
+          if(log){logObj.State("Moduskorrektur für Heizgruppe:" # device # " auf \"" # zielName # "\" setzen!");}
         }
         !// Wir können aufhören weiter zu suchen, es gibt nur einen Heating Device Channel
         break;

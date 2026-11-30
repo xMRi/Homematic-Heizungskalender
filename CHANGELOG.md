@@ -25,6 +25,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Behoben
 
+- Heizgruppen-Tool: Den Istmodus direkt mit dem konfigurierten Zielmodus vergleichen, damit auch Urlaub auf Manuell zurückgesetzt wird. Auto-/Manuell-Vorgaben, Raumlisten, Wildcards und die optionale Systemvariable bleiben erhalten; bereits passende Gruppen erhalten keinen erneuten Modusbefehl.
 - Addon: Abschließendes CR in den Präfixmetadaten entfernen. Bei CRLF-Zeilenenden wurde es als Teil des Installationspräfixes übernommen, wodurch Raumnamen ihren ersten Buchstaben verloren und weitere Präfixauswertungen fehlschlugen.
 - Reboot-Tools: Ungenutzte Logging-Vorgaben entfernt und irreführende Kommentare sowie den Titel des Tools für Aktionen nach dem Neustart berichtigt. Das ausführbare Verhalten bleibt unverändert.
 

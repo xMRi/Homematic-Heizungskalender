@@ -11,10 +11,29 @@ Diese Skripte können als eigenes Programm in der CCU installiert werden.
 | Skript | Zweck |
 | :--- | :--- |
 | `Tool-CloudMatic Diagramm Daten sichern` | Mit diesem Skript lassen sich aufgezeichnete CloudMatic Daten in entsprechenden Textdateien für eine spätere Auswertung archivieren.<br>Nutzung macht nur Sinn, wenn CloudMatic Diagramm Daten über einen längeren Zeitpunkt ausgewertet werden sollen. |
-| `Tool-Heizgruppen Modus zurücksetzen` | Setzt den Modus aller `HmIP-HEATING`-Heizgruppen auf Manuell oder Auto. Die Heizgruppe überträgt den Modus automatisch auf die zugehörigen Thermostate. Dieses Programm dient speziell dazu das versehentliche Umschalten von Thermostaten in einen anderen Modus rückgängig zu machen. Hier können auch spezielle Ausnahmen definiert werden.<br>Das Programm sollte Nachts einmal laufen. |
+| `Tool-Heizgruppen Modus zurücksetzen` | Setzt ausgewählte `HmIP-HEATING`-Heizgruppen auf den konfigurierten Modus Manuell (`CONTROL_MODE=1`) oder Auto (`CONTROL_MODE=0`). Auch der Urlaubsmodus wird auf den gewünschten Zielmodus zurückgesetzt. Ist der Zielmodus bereits aktiv, wird kein erneuter Modusbefehl gesendet. Die Heizgruppe überträgt den Modus auf die zugehörigen Thermostate.<br>Das Programm sollte nachts einmal laufen. |
 | `Tool-Gestörte Kommunikation beheben` | Behebt Kommunikationsstörungen (UNREACH) und überträgt ausstehende Konfigurationsdaten (CONFIG_PENDING) an Geräte. Eignet sich als nächtliches Wartungsprogramm.<br>Das Programm sollte stündlich einmal laufen. |
 | `Tool-Servicemeldungen automatisch bestätigen` | Bestätigt Servicemeldungen der CCU automatisch. Eignet sich als automatisches Wartungsprogramm.<br>Für die Installation des Programmes sollte folgender Trigger verwendet werden:<br>Wenn "Systemzustand" "Servicemeldungen" im Wertebereich "größer als" 0 bei Aktualisierung auslösen |
 | `Tool-Uptime loggen` | Protokolliert die Laufzeit der CCU.<br>Das Programm sollte alle 3h einmal laufen. |
+
+Beim Tool `Tool-Heizgruppen Modus zurücksetzen` legt `RaumListe` die
+Gruppenauswahl und den gewünschten Modus je Gruppe fest. Ist die feste Vorgabe
+im Skript leer, wird die optionale Zeichenketten-Systemvariable
+`Tool-Heizgruppen-Modus-Zurücksetzen` mit dem konfigurierten Namenspräfix gelesen.
+Sie kann bei Bedarf manuell angelegt werden; die Init-Skripte legen sie nicht an.
+Das Format lautet beispielsweise `Heizgruppe-Saal=0;Heizgruppe-Büro=1;*=0`.
+
+Die Werte der Liste sind boolesche Vorgaben, keine direkten Gerätemoduswerte:
+`Heizgruppe=0` bedeutet Manuell (`CONTROL_MODE=1`), `Heizgruppe=1` bedeutet Auto
+(`CONTROL_MODE=0`). Ein konkreter Gruppeneintrag hat Vorrang vor der Wildcard.
+`*=0` setzt alle übrigen Gruppen auf Manuell, `*=1` auf Auto. Ohne passenden
+Eintrag oder Wildcard bleibt eine Gruppe unverändert.
+
+Sind die feste Liste und die optionale Systemvariable leer beziehungsweise fehlt
+die Variable, werden alle passenden Heizgruppen nach `automode` im Skript
+behandelt: `false` bedeutet Manuell (Standard), `true` bedeutet Auto.
+Für vom Heizkalender gesteuerte Gruppen ist Manuell vorgesehen, damit kein
+thermostateigenes Wochenprogramm die Solltemperaturvorgaben übersteuert.
 
 Im Dateikopf der Programme finden sich weitere Informationen und Hinweise.
 

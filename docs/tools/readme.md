@@ -12,7 +12,7 @@ Diese Skripte können als eigenes Programm in der CCU installiert werden.
 | :--- | :--- |
 | `Tool-CloudMatic Diagramm Daten sichern` | Mit diesem Skript lassen sich aufgezeichnete CloudMatic Daten in entsprechenden Textdateien für eine spätere Auswertung archivieren.<br>Nutzung macht nur Sinn, wenn CloudMatic Diagramm Daten über einen längeren Zeitpunkt ausgewertet werden sollen. |
 | `Tool-Heizgruppen Modus zurücksetzen` | Setzt ausgewählte `HmIP-HEATING`-Heizgruppen auf den konfigurierten Modus Manuell (`CONTROL_MODE=1`) oder Auto (`CONTROL_MODE=0`). Auch der Urlaubsmodus wird auf den gewünschten Zielmodus zurückgesetzt. Ist der Zielmodus bereits aktiv, wird kein erneuter Modusbefehl gesendet. Die Heizgruppe überträgt den Modus auf die zugehörigen Thermostate.<br>Das Programm sollte nachts einmal laufen. |
-| `Tool-Gestörte Kommunikation beheben` | Behebt Kommunikationsstörungen (UNREACH) und überträgt ausstehende Konfigurationsdaten (CONFIG_PENDING) an Geräte. Eignet sich als nächtliches Wartungsprogramm.<br>Das Programm sollte stündlich einmal laufen. |
+| `Tool-Gestörte Kommunikation beheben` | Versucht, Geräte mit UNREACH oder CONFIG_PENDING durch erneute Statusabrufe anzusprechen. Eine erfolgreiche Kommunikation oder Konfigurationsübertragung wird dabei nicht bestätigt.<br>Das Programm sollte stündlich einmal laufen. |
 | `Tool-Servicemeldungen automatisch bestätigen` | Bestätigt Servicemeldungen der CCU automatisch. Eignet sich als automatisches Wartungsprogramm.<br>Für die Installation des Programmes sollte folgender Trigger verwendet werden:<br>Wenn "Systemzustand" "Servicemeldungen" im Wertebereich "größer als" 0 bei Aktualisierung auslösen |
 | `Tool-Uptime loggen` | Protokolliert die Laufzeit der CCU.<br>Das Programm sollte alle 3h einmal laufen. |
 
@@ -34,6 +34,22 @@ die Variable, werden alle passenden Heizgruppen nach `automode` im Skript
 behandelt: `false` bedeutet Manuell (Standard), `true` bedeutet Auto.
 Für vom Heizkalender gesteuerte Gruppen ist Manuell vorgesehen, damit kein
 thermostateigenes Wochenprogramm die Solltemperaturvorgaben übersteuert.
+
+Beim Tool `Tool-Gestörte Kommunikation beheben` erzwingt die lokale Vorgabe
+`log=1` das Logging. Mit `log=0` wird die Einstellung aus `HK-Logging` übernommen,
+das Logging also nicht zwingend abgeschaltet. Fehlt `HK-Log`, wird nicht
+protokolliert. Die beiden Systemvariablennamen erhalten den konfigurierten Präfix.
+
+Das Kommunikations-Tool begrenzt die Kanal-Statusabrufe pro Skriptlauf getrennt
+auf fünf bei `UNREACH` (`max=5`) und fünf bei `CONFIG_PENDING` (`maxCfg=5`). Gezählt
+werden Kanalaufrufe, nicht Geräte; ein Gerät mit mehreren Kanälen kann das gesamte
+Budget eines Zweigs verbrauchen. Die [verlinkte Originalanleitung](https://www.christian-luetgens.de/homematic/hardware/funkstoerungen/servicemeldungen/Servicemeldungen.htm)
+begründet die Fünfergrenze für `UNREACH` mit dem Schutz vor erneuter Duty-Cycle-Belastung. Es
+handelt sich nicht um eine feste CCU- oder Gerätebeschränkung. Ein stündlicher
+Folgelauf setzt nicht hinter dem zuletzt geprüften Kanal fort. Dauerhaft gestörte
+Geräte können das Budget erneut verbrauchen; eine schrittweise Prüfung aller
+Geräte ist deshalb nicht garantiert. Grenzen und Auswahlstrategie bleiben
+unverändert.
 
 Im Dateikopf der Programme finden sich weitere Informationen und Hinweise.
 

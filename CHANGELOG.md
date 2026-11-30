@@ -24,6 +24,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Geändert
 
+- ChurchTools-Skript: Fünf verbliebene Präfix-Stringverkettungen mit # statt + vereinheitlicht. Kalenderabruf und Debugausgaben bleiben unverändert.
 - Skript 2: Lokale Neustartprüfungen an die bereits vorhandenen vier Laufzeitvariablen angepasst und den isolierten Fake-Test vor jedem Fall vollständig zurückgesetzt. Keine Änderung der produktiven Neustartlogik.
 - Addon-Version für die Rechner-Fehlerpfadkorrektur auf 0.11.2 erhöht.
 - Addon-Version auf 0.11.1 erhöht, einschließlich der CRLF-Korrektur nach 0.11.0.

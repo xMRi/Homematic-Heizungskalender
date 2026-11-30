@@ -15,6 +15,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Hinzugefügt
 
+- Wetter- und Init-Skripte: Gezielte Quelltextprüfungen für sieben Stringverkettungen und die unveränderten, indexgleichen Initialisierungsarrays.
 - Addon: Gezielte lokale CGI-Fehlerseitentests für HTML-Escaping und einheitliche Zeichensatzangaben.
 - Protokollsicherung: Gezielte lokale Prüfungen der Shell-Argumente für konfigurierte Pfade, Präfixe und vorhandene Dateinamen mit Sonderzeichen.
 - Skript 2: Gezielte lokale Prüfungen der bereinigten Ressourcenzuordnungsmeldung und beibehaltenen Raumversätze.
@@ -25,6 +26,8 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Geändert
 
+- Wetter- und Init-Skripte: Stringverkettung mit # vereinheitlicht und Einrichtungshinweise zu ChurchTools-Zugangsvorgaben sowie zur Protokollarchivierung präzisiert. Abläufe, Variablendefinitionen und Standardwerte bleiben unverändert.
+- Dokumentation: Variablenliste von Skript 3 an die tatsächlichen Zugriffe angepasst und das optionale Tool für Aktionen nach dem CCU-Neustart ergänzt.
 - Git-Ignore: Den lokalen Ordner `Handbücher/` und die lokale `.gitleaks.toml` von der Versionierung ausnehmen.
 - Addon-Version auf 0.11.3 erhöht; Dokumentation der Rechnerbreiten an die vorhandene CSS-/Canvas-Berechnung angepasst.
 - ChurchTools-Skript: Fünf verbliebene Präfix-Stringverkettungen mit # statt + vereinheitlicht. Kalenderabruf und Debugausgaben bleiben unverändert.

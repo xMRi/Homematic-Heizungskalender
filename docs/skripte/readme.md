@@ -64,7 +64,9 @@ Dieses Skript dient zum Anlegen aller Systemvariablen um Termine aus den Ressour
 | HK1-CT-Gemeindename | Name der Gemeinde im ChurchTools URL. `xyz`.church.tools |
 | HK1-CT-Token | Login Token für einen Benutzer in ChurchTools. Dieses Login-Token muss einmalig ermittelt werden. Der Benutzer benötigt ausschließlich lesenden Zugriff auf die Kalender und Ressourcen. |
 
-Werden diese beiden Variablen im Init-Skript korrekt ausgefüllt ermittelt das Skript alle Ressourcen vom Typ `Raum`, die in ChurchTools angelegt wurden. Es werden dann entsprechende Raum-Systemvariablen erzeugt.
+Die lokalen Zugangsvorgaben im Init-Skript heißen `gemeindeName` (Subdomain, beispielsweise `xyz`) und `loginToken`. Bereits gefüllte Systemvariablen für Gemeindename und Token haben Vorrang; lokale Vorgaben befüllen nur leere Zugangsdatenvariablen. Mit vollständigen Zugangsdaten kann das Skript eine noch leere `HK1-R-Liste` aus den ChurchTools-Ressourcen aufbauen und fehlende Raum-Systemvariablen anlegen. Ist `HK1-R-Liste` bereits gefüllt, wird dieser Ressourcenabruf übersprungen. Die Einrichtung muss dafür nicht erneut durchgeführt werden, nur weil ein Skriptkommentar oder Verkettungsoperator bereinigt wurde.
+
+Lokale Bereinigungsprüfungen für Wetter- und Init-Skripte: `python3 Tests/Wetter-Init-Bereinigung/test_cleanup.py`. Sie prüfen die Stringverkettungen und die unveränderten Initialisierungsarrays, ohne Skripte auf der CCU oder API-Aufrufe auszuführen.
 
 ### HK-Init-Skript 1_Google.hsc
 
@@ -111,6 +113,7 @@ Dieses Skript legt alle Systemvariablen an, die für das Berechnungs- und das Sc
 ### HK-Init-Variablen Logging.hsc
 
 Dieses Skript legt alle Systemvariablen an, die für die Protokollierung über das Systemprotokoll benötigt werden.
+Das Programm `HK-Systemprotokoll sichern` archiviert die Protokolle auf dem USB-Stick; dieser Programmname bezeichnet keine zusätzlich anzulegende Systemvariable.
 Die Protokollierung erfolgt über die nachfolgenden Kategorien:
 
 - Allgemeines Log. Einträge tragen den Namen _HK-Log_.
@@ -236,8 +239,10 @@ Das Skript 3 ist ein Hauptskript um die Thermostate zu schalten.
 
 Temperatur-Sondervorgaben aus `HK2-Schaltliste` werden mit Nachkommastellen übernommen und an die Thermostate weitergegeben, beispielsweise 21,5 °C statt 21 °C.
 
-Benötigte Variablen: `HK2-Schaltliste`, `HK2-A.Temp.Grenze`, `HK2-Aussentemperatur`, `HK2-Grundtemperatur`, `HK2-HKG-Liste`, `HK2-Hand-Grundtemp`, `HK2-Hand-Temp`, `HK3-Log`, `HK3-Logging`. Optional (wird beschrieben falls vorhanden): `HK2-Schaltzeiten`
+Benötigte Variablen: `HK2-Schaltliste`, `HK2-Grundtemperatur`, `HK2-HKG-Liste`, `HK2-Hand-Grundtemp`, `HK2-Hand-Temp`, `HK3-Log`, `HK3-Logging`.
 Sowie weitere Raum-Variablen `HKG-Raum-*`
+
+Außentemperatur und Außentemperaturgrenze werden von Skript 2 bei der Berechnung berücksichtigt. Skript 3 liest die daraus entstandene Schaltliste. Die optionale Anzeigevariable `HK2-Schaltzeiten` wird von Skript 2 geschrieben, nicht von Skript 3.
 
 ### Nachtschaltung
 

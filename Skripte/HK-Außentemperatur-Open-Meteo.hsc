@@ -1,6 +1,6 @@
 !// Bestimmen der Außentemperatur für den Heizkalender
 !//================================================================================================
-!// Stand:    23.11.2026
+!// Stand:    30.11.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -22,6 +22,7 @@
 !//
 !// Das Skript sollte jede volle Stunde laufen
 
+!// TT: 2026-11-30 Namenspräfix mit # verketten, entsprechend der HomeMatic-Stringsyntax.
 !// TT: 2026-11-23 Abrufzeit als lesbares lokales CCU-Datum mit Uhrzeit speichern.
 !// TT: 2026-11-21 Optionale Abrufzeit nach Schreiben der Durchschnittstemperatur speichern;
 !//                fehlende Temperatur-Zielvariable mit Hinweis abfangen.
@@ -69,8 +70,8 @@ integer log=0;
 !//Im Folgenden Hier keine Veränderungen vornehmen!
 
 !// Logging vorbereiten
-var logObj=dom.GetObject(vrp+"HK-Log");
-var loggingObj=dom.GetObject(vrp+"HK-Logging");
+var logObj=dom.GetObject(vrp#"HK-Log");
+var loggingObj=dom.GetObject(vrp#"HK-Logging");
 
 !// Prüfe ob logging erwartet wird
 if (log<0) {
@@ -244,7 +245,7 @@ if (lat=="" || lon=="" || lat.ToFloat()==0.0 || lon.ToFloat()==0.0){
         if (DEBUG) { WriteLine("Open-Meteo: Optionale HK2-Aussentemperatur-Abrufzeit fehlt, kein Abrufzeitstempel gespeichert."); }
       }
       !// Optionale Variable: aktuelle Temperatur (wird nur geschrieben wenn sie existiert)
-      var svAkt = dom.GetObject(vrp+"HK2-Aussentemperatur-Aktuell");
+      var svAkt = dom.GetObject(vrp#"HK2-Aussentemperatur-Aktuell");
       if (svAkt) { svAkt.State(aktuellerWert.ToString(1)); }
       break;
     } else {

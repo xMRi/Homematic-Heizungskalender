@@ -1,6 +1,6 @@
 !// Skript zum Anlegen der Systemvariablen für Skript 1 (Churchtools)
 !//================================================================================================
-!// Stand:    18.11.2026
+!// Stand:    30.11.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -20,10 +20,14 @@
 !//
 
 !// Dieses Skript erstellt die nötigen Systemvariablen des Heizkalender für Skript 1 Churchtools
-!// Hinweis: Ein erneutes Ausführen dieses Programms ändert bestehende Variablen und ihren Inhalt nicht
-!// Tipp: Sie sollten unbedingt die Variablen organizationId und apiToken vorbelegen, weil dann
-!// automatisch alle benötigten Variablen automatisch erzeugt.
+!// Hinweis: Vorhandene Variablendefinitionen bleiben erhalten. Nichtleere gespeicherte Zugangswerte
+!// haben Vorrang; lokale Vorgaben füllen nur leere Token- und Gemeindename-Variablen.
+!// Bei leerer HK1-R-Liste kann der Ressourcenaufbau Raumlisten und HKG-Zuordnungen befüllen.
+!// Eine nichtleere HK1-R-Liste überspringt den API-Ressourcenaufbau.
+!// Tipp: loginToken und gemeindeName (ChurchTools-Subdomain) vorbelegen, damit bei leerer
+!// HK1-R-Liste die Ressourcen und zugehörigen Raumvariablen automatisch eingerichtet werden.
 
+!// TT:  2026-11-30 Namenspräfix und HKG-Liste mit # gemäß Stringsyntax verketten; Zugangsvorgaben und Bestandsschutz präzisiert.
 !// TT:  2026-11-18 HK1-CT-Token: Archivierung deaktiviert (Zugangsdaten nicht ins Systemprotokoll)
 !// MRi: 2026-11-03 Aufteilung Skript2 Termine vorbereiten, Skript 3 Schalten
 !// TT:  2026-10-18 HK1-Vorlaufzeit: neue optionale Systemvariable (Integer, Default 720 min)
@@ -44,7 +48,7 @@ string vrp="";
 !// in den Variablen angelegt wird dieses verwendet
 string loginToken="";
 
-!// Vorgegebene Organisations ID
+!// Vorgegebener Gemeindename (ChurchTools-Subdomain)
 string gemeindeName = "";
 
 !// Weitere einzurichtende Räume, für die keine Ressourcen vorhanden sind- Für diese werden auch
@@ -128,7 +132,7 @@ while(true){
   if (nm.StrValueByIndex(";",i)==""){
     break;
   }
-  string name=vrp+nm.StrValueByIndex(";",i);
+  string name=vrp#nm.StrValueByIndex(";",i);
   object  svObj  = dom.GetObject(name);
   if (!svObj){
     !// Variable existiert nicht
@@ -348,7 +352,7 @@ if (loginToken && gemeindeName){
               if (hkgListe){
                 hkgListe = hkgListe # ";";
               }
-              hkgListe = hkgListe+name;
+              hkgListe = hkgListe#name;
             }
             iRaeume = iRaeume+1;
 

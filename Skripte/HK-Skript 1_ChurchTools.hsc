@@ -1,6 +1,6 @@
 !// Skript 1 um die Termine aus ChurchTools auszulesen (API)
 !//================================================================================================
-!// Stand:    07.11.2026
+!// Stand:    30.11.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -22,6 +22,8 @@
 !// Skript sollte alle 30min laufen
 !//
 
+!// TT:  2026-11-30 Verbliebene Präfix-Stringverkettungen gemäß Projektregel mit # statt + schreiben;
+!//                 Kalenderabruf und Debugausgaben unverändert lassen.
 !// MRi: 2026-11-07 Schaltliste bis 30 Minuten nach dem spätesten raumbezogenen Ausschaltzeitpunkt halten.
 !// MRi: 2026-11-07 Alte Changelogs entfernt
 !// MRi: 2026-10-19 Neuen Modus "V" für das setzen einer Variable eingebaut
@@ -67,8 +69,8 @@ integer log=0;
 !//######------Skript Variablen und Skript Arbeitsteil. Vom Benutzer nicht zu verändern------######
 
 !// Logging vorbereiten
-var logObj=dom.GetObject(vrp+"HK1-Log");
-var loggingObj=dom.GetObject(vrp+"HK1-Logging");
+var logObj=dom.GetObject(vrp#"HK1-Log");
+var loggingObj=dom.GetObject(vrp#"HK1-Logging");
 
 !// Prüfe ob logging erwartet wird
 if (log<0) {
@@ -329,7 +331,7 @@ if (stdout.Contains("\"meta\":{\"count\":0}")){
           cap = "-3";
         }elseif((strTemp=="GT")){
           !// Grundtemperatur GT
-          cap = dom.GetObject(vrp+"HK2-Grundtemperatur").State().ToFloat().ToString(1);
+          cap = dom.GetObject(vrp#"HK2-Grundtemperatur").State().ToFloat().ToString(1);
         }elseif((strTemp=="NH") || (strTemp=="NS")){
           !// Nicht schalten/heizen (Es wird kein Listeneintrag erzeugt)
           cap = "";
@@ -395,8 +397,8 @@ if(DEBUG){
   WriteLine("SLT=" # SLT);
 }
 
-if (dom.GetObject(vrp+"HK1-Schaltliste").State()!=SLT){
-  dom.GetObject(vrp+"HK1-Schaltliste").State(SLT);
+if (dom.GetObject(vrp#"HK1-Schaltliste").State()!=SLT){
+  dom.GetObject(vrp#"HK1-Schaltliste").State(SLT);
   if (SLT==""){
     if (log){ logObj.State("Neue Schaltliste: Keine Termine"); }
   }else{

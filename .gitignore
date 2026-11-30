@@ -6,7 +6,7 @@
 /HeizkalenderInstallation/x64
 /HeizkalenderInstallation/Bin
 /HeizkalenderInstallation/enc_temp_folder
-Homematic-Handbuch/
+Handbücher/
 .DS_Store
 .vscode/
 logs/
@@ -19,3 +19,4 @@ AGENTS.md
 __pycache__/
 *.pyc
 *.pyo
+.gitleaks.toml

@@ -1,6 +1,6 @@
 !// Script zum Erzeugen der Systemvariablen des Heizkalenders für Skript 2+3
 !//================================================================================================
-!// Stand:    23.11.2026
+!// Stand:    30.11.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -18,6 +18,7 @@
 !// Ich (MRi) habe diesen Code dann erweitert, korrigiert und verbessert um sie an die Nutzung in
 !// meiner Gemeinde anzupassen.
 !//
+!// TT:  2026-11-30 Namenspräfix mit # verketten, entsprechend der HomeMatic-Stringsyntax.
 !// TT:  2026-11-23 Beschreibung der Abrufzeit an lesbaren lokalen Datum-/Zeittext angepasst.
 !// TT:  2026-11-21 Optionale HK2-Aussentemperatur-Abrufzeit als Zeichenkette mit leerem Startwert ergaenzt.
 !// TT:  2026-11-13 HK2-Aussentemperatur-Aktuell ergaenzt
@@ -160,7 +161,7 @@ while(true){
   if (nm.StrValueByIndex(";",i)==""){
     break;
   }
-  string name=vrp+nm.StrValueByIndex(";",i);
+  string name=vrp#nm.StrValueByIndex(";",i);
   object  svObj  = dom.GetObject(name);
   if (!svObj){
     !// Variable existiert nicht

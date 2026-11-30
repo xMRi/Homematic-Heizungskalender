@@ -40,7 +40,7 @@ string TestWiederholung;
 ''' + declarations
 for name, measured, old, gt, at, stdout, stderr in cases:
     text += f'''\nWriteLine("FALL {name}");
-kernelLaufzeitGelesen=false; FakeReads=0; SchaltListeNeu="";
+kernelLaufzeitGelesen=false; kernelLaufzeitSekunden=0.0; FakeReads=0; SchaltListeNeu="";
 FakeUptime="{stdout}"; FakeErr="{stderr}";
 strAlterListenEintrag="{old}"; GT={gt}.0; AT={at}.0;
 foreach(TestWiederholung,"1;2".Split(";")){{

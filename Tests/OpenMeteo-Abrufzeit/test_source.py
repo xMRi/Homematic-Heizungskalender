@@ -1,4 +1,5 @@
 """Fokussierte Quelltextprüfung, kein HSC-Interpreter oder CCU-Laufzeittest."""
+from datetime import datetime
 from pathlib import Path
 import re
 import unittest
@@ -23,7 +24,9 @@ def block_after(marker):
 
 class SourceContract(unittest.TestCase):
     def test_header(self):
-        self.assertIn("!// Stand:    23.11.2026", SOURCE)
+        dates = re.findall(r"^!// Stand:\s+([0-9]{2}\.[0-9]{2}\.[0-9]{4})$", SOURCE, re.MULTILINE)
+        self.assertEqual(len(dates), 1)
+        datetime.strptime(dates[0], "%d.%m.%Y")
         self.assertEqual(SOURCE.count("!// TT: 2026-11-23"), 1)
 
     def test_success_write_order_and_optional_guard(self):

@@ -1,27 +1,27 @@
 !// Skript zum Erstellen der Systemvariablen des Heizkalender für das Logging
 !//================================================================================================
-!// Stand:    15.11.2026
+!// Stand:    30.11.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
 !// Copyright (C) 2026 Martin Richter (xMRi-Software)
-!// Dieser Teil des Heizkalenders ist freie Software und wird unter der GNU General Public License 
+!// Dieser Teil des Heizkalenders ist freie Software und wird unter der GNU General Public License
 !// Version 3 (GPLv3) oder neuer veröffentlicht.
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
 
-!// Die Variablen HK1-Logging;HK1-Log;HK2-Logging;HK2-Log werden für das interne Logging in Skript1 und
-!// Skript2 verwenden in der MRI.
-!// HK-SystemProtokollSichern wird verwendet um das System Protokoll regelmässig auf einen
-!// USB Stick zu speichern.
+!// Dieses Skript richtet das allgemeine Logging sowie das Logging für Skript 1, 2 und 3
+!// und die Heizkurvenkontrolle einschließlich ihrer Raumdaten ein.
+!// Das Programm "HK-Systemprotokoll sichern" archiviert das Systemprotokoll regelmäßig
+!// auf einem USB-Stick; es ist keine hier angelegte Systemvariable.
 !//
 !// Code stammt von:
 !//   https://www.blogging-it.com/code-snippet-homematic-systemvariablen-ueber-ein-script-automatisch-erzeugen/hausautomatisierung-smart-home/homematic-ip/homematic-script.html
-!// 
+!//
+!// TT:  2026-11-30 Namenspräfix mit # gemäß Stringsyntax verketten; Loggingumfang und Archivierungsprogramm klargestellt.
 !// TT:  2026-11-15 vu-Array auf 11 leere Eintraege gesetzt (konsistent mit anderen Arrays);
 !// MRi:  2026-11-03 Neue Variable für Skript3, HK3-Log...
-!//  
-
+!//
 
 !//Eingabe eines Namens Präfix
 !//Dies ist nur erforderlich wenn die Namensvorgabe abgeändert werden soll.
@@ -134,7 +134,7 @@ while(true){
   if (nm.StrValueByIndex(";",i)==""){
     break;
   }
-  string name=vrp+nm.StrValueByIndex(";",i);
+  string name=vrp#nm.StrValueByIndex(";",i);
   object  svObj  = dom.GetObject(name);
   if (!svObj){
     !// Variable existiert nicht

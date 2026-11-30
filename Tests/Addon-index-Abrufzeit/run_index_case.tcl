@@ -16,7 +16,7 @@ proc clock {args} {
 }
 proc rega_script {s} {
     global at az
-    set body "\n===SL===\n\n===RL===\n$at\n===AT===\n\n===HKG===\n\n===TEMPS===\n"
+    set body "\n===SL===\n$at\n===AT===\n\n===TEMPS===\n"
     if {![string equal $az "-absent"]} { append body "\n===ABRUF===\n$az" }
     return "xx STDOUT \{$body\n\} yy"
 }

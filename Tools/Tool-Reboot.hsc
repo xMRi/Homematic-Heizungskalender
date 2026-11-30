@@ -1,6 +1,6 @@
 !// Reboot der HomeMatic CCU3 mit sichern des Systemprotokolls
 !//================================================================================================
-!// Stand:    29.11.2026
+!// Stand:    30.11.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -13,6 +13,8 @@
 !// Quelle für Reboot Code auf der CCU3:
 !//   https://www.christian-luetgens.de/homematic/programmierung/tools/neustart/Neustart.htm
 !//
+!// TT:  2026-11-30 Ungenutzte Ausgabedeklarationen entfernt und den Kommentar zum
+!//                 verzögerten Neustart direkt dem Reboot-Befehl zugeordnet.
 !// TT:  2026-11-29 Ungenutzte Logging-Vorgabe samt Kommentar entfernt,
 !//                 da das Logging ausschließlich die Systemvariablen auswertet.
 
@@ -65,12 +67,8 @@ foreach(programm,listeProgramme.Split(";")){
   }
 }
 
-!// Jetzt der Reboot verzögert um 60sec.
-string stdout;
-string stderr;
-
 !// System auf festplatte sichern
 system.Save();
 
-!// Wir warten bis der Befehl ausgeführt wird
+!// Jetzt der Reboot verzögert um 60sec.
 system.Exec ("/sbin/reboot -d 60&");

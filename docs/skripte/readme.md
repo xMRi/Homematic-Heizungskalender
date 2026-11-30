@@ -2,8 +2,8 @@
 
 Dieser Ordner enthält alle Hauptkomponenten für den Heizkalender. Ein Teil der Skripte dient nur der Initialisierung. Diese haben das Kürzel _Init_ im Namen.
 
-Skripte mit dem Namenskürzel _Skript 1_ beschreiben die verschiedenen Methoden Termine für den Heizkalender auszulesen.  
-Das _Skript 2_ ist das Hauptskript zum Berechnen der Schaltzeiten.  
+Skripte mit dem Namenskürzel _Skript 1_ beschreiben die verschiedenen Methoden Termine für den Heizkalender auszulesen.
+Das _Skript 2_ ist das Hauptskript zum Berechnen der Schaltzeiten.
 Das _Skript 3_ ist das Hauptskript zum Schalten der Heizung.
 
 ## HeizkalenderInstallation.exe
@@ -64,7 +64,9 @@ Dieses Skript dient zum Anlegen aller Systemvariablen um Termine aus den Ressour
 | HK1-CT-Gemeindename | Name der Gemeinde im ChurchTools URL. `xyz`.church.tools |
 | HK1-CT-Token | Login Token für einen Benutzer in ChurchTools. Dieses Login-Token muss einmalig ermittelt werden. Der Benutzer benötigt ausschließlich lesenden Zugriff auf die Kalender und Ressourcen. |
 
-Werden diese beiden Variablen im Init-Skript korrekt ausgefüllt ermittelt das Skript alle Ressourcen vom Typ `Raum`, die in ChurchTools angelegt wurden. Es werden dann entsprechende Raum-Systemvariablen erzeugt.
+Die lokalen Zugangsvorgaben im Init-Skript heißen `gemeindeName` (Subdomain, beispielsweise `xyz`) und `loginToken`. Bereits gefüllte Systemvariablen für Gemeindename und Token haben Vorrang; lokale Vorgaben befüllen nur leere Zugangsdatenvariablen. Mit vollständigen Zugangsdaten kann das Skript eine noch leere `HK1-R-Liste` aus den ChurchTools-Ressourcen aufbauen und fehlende Raum-Systemvariablen anlegen. Ist `HK1-R-Liste` bereits gefüllt, wird dieser Ressourcenabruf übersprungen. Die Einrichtung muss dafür nicht erneut durchgeführt werden, nur weil ein Skriptkommentar oder Verkettungsoperator bereinigt wurde.
+
+Lokale Bereinigungsprüfungen für Wetter- und Init-Skripte: `python3 Tests/Wetter-Init-Bereinigung/test_cleanup.py`. Sie prüfen die Stringverkettungen und die unveränderten Initialisierungsarrays, ohne Skripte auf der CCU oder API-Aufrufe auszuführen.
 
 ### HK-Init-Skript 1_Google.hsc
 
@@ -105,12 +107,13 @@ Dieses Skript legt alle Systemvariablen an, die für das Berechnungs- und das Sc
 | HK2-Kurvenversatz | Globale Grundoffsetzeit in Minuten, um die vor Terminbeginn eingeschaltet wird. Wird nur bei Heizvorgängen angewendet, nicht bei reinem Schalten. Gegenstück zu HK2-VorzeitAus (Ausschalt-Offset). Default: 0 |
 | HK2-Kurve | Heizkurve: 8 Vorlaufzeiten in Minuten zu den Außentemperatur-Stützpunkten −10, −5, 0, 8, 10, 12, 15, 17,5 °C (semikolongetrennt). Zwischen den Stützpunkten interpoliert `HK-Skript 2` linear; der höchste Wert (bei tiefster Außentemperatur) ist die längste Vorheizzeit. Installation-Default (konservativ): `162;130;100;59;50;41;30;20` (max. 162 min ≈ 2,7 h). Als Orientierungshilfe sind drei Beispielkurven bekannt (konservativ / mittel / großzügig); Details und eine vollständige Vergleichstabelle siehe [Anwenderhandbuch](../heizkalender/anwenderhandbuch.md) und [../heizkalender/heizsteuerung-vorheizzeit.md](../heizkalender/heizsteuerung-vorheizzeit.md). |
 | HK2-Kurvenanpassung | Optional. Faktor k für das Zwei-Geraden-Modell der Vorheizzeit-Berechnung (0.3..1.0). Steuert die Stärke der Reduzierung der Vorlaufzeit bei bereits vorgeheizten Räumen: 1.0 = lineare Gerade (maximale Reduzierung), 0.8 = Sicherheitskurve (Vorgabe), 0.6 = empfohlen für Brennwertkessel mit schwerer Bausubstanz und schwachen Heizkörpern. Fehlt die Variable, wird automatisch 0.8 verwendet. Werte außerhalb 0.3..1.0 werden auf diesen Bereich begrenzt. |
-| HK2-Schaltliste |  Hier werden von `HK-Skript 2` errechneten Schaltzeiten eingetragen, die von dann vom Schaltskript `HK-Skript 3` verwendet werden |
-| HK2-Schaltzeiten | Wird von `HK-Skript 2` am Ende jedes Laufs geschrieben (optional, nur wenn die Variable vorhanden ist). Enthält die berechneten Schaltzeiten aller Räume des letzten Skriptlaufs. Format: `RaumVarName;VorlaufMin;HeizenAb;TerminAb;TerminBis;NachlaufMin~...` (Einträge durch `~` getrennt). Bei Multi-Raum-Zuordnungen ein Eintrag pro Raum mit individueller Vorheizzeit. Dient zur Anzeige im Addon. Nicht manuell setzen. |
+| HK2-Schaltliste | Hier werden von `HK-Skript 2` errechneten Schaltzeiten eingetragen, die von dann vom Schaltskript `HK-Skript 3` verwendet werden |
+| HK2-Schaltzeiten | Wird von `HK-Skript 2` am Ende jedes Laufs geschrieben (optional, nur wenn die Variable vorhanden ist). Enthält die berechneten Schaltzeiten aller Räume des letzten Skriptlaufs. Format: `RaumVarName;VorlaufMin;HeizenAb;TerminAb;TerminBis;NachlaufMin~...` (Einträge durch `~` getrennt). Bei Multi-Raum-Zuordnungen ein Eintrag pro Raum mit individueller Vorheizzeit. Im Addon über die Systemvariablenansicht einsehbar; die Raumübersicht verwendet stattdessen direkt `HK2-Schaltliste`. Nicht manuell setzen. |
 
 ### HK-Init-Variablen Logging.hsc
 
 Dieses Skript legt alle Systemvariablen an, die für die Protokollierung über das Systemprotokoll benötigt werden.
+Das Programm `HK-Systemprotokoll sichern` archiviert die Protokolle auf dem USB-Stick; dieser Programmname bezeichnet keine zusätzlich anzulegende Systemvariable.
 Die Protokollierung erfolgt über die nachfolgenden Kategorien:
 
 - Allgemeines Log. Einträge tragen den Namen _HK-Log_.
@@ -208,7 +211,7 @@ Verwenden Sie positive Wiederholungsintervalle und nur die beschriebenen einfach
 
 Bei MONTHLY ohne Positions-BYDAY sowie YEARLY bleiben die bestehenden Einschränkungen bei nicht vorhandenen Monatstagen und Schaltjahren erhalten. Es wird nicht zugesagt, dass eine Serie vom 31. eines Monats oder vom 29. Februar vollständig RFC-gemäß fortgesetzt wird. Auch Ausnahmen (`EXDATE`), zusätzliche Vorkommen (`RDATE`), verschobene Einzeltermine (`RECURRENCE-ID`) und gefaltete Zeilen sind nicht vollständig abgedeckt. Die Dauer bleibt eine feste Sekundenzahl; pro Event und Lauf wird nur das erste passende Vorkommen ausgegeben.
 
-**Prüfstand:** Der kleinere Korrekturumfang wird anhand gezielter lokaler Quell- und Referenzprüfungen unter `Tests/Skript1_iCal-Wiederholungen/` geprüft. Die früheren zehn isolierten CCU-Fälle gehörten zur inzwischen zurückgenommenen größeren Engine und sind kein Laufzeitnachweis dieser kleineren Fassung. Eine vollständige CCU-, Kalender- oder RFC-Abnahme wird nicht behauptet. Mehrdeutige beziehungsweise nicht existierende lokale Uhrzeiten während der Zeitumstellung bleiben ungeprüft.
+__Prüfstand:__ Der kleinere Korrekturumfang wird anhand gezielter lokaler Quell- und Referenzprüfungen unter `Tests/Skript1_iCal-Wiederholungen/` geprüft. Die früheren zehn isolierten CCU-Fälle gehörten zur inzwischen zurückgenommenen größeren Engine und sind kein Laufzeitnachweis dieser kleineren Fassung. Eine vollständige CCU-, Kalender- oder RFC-Abnahme wird nicht behauptet. Mehrdeutige beziehungsweise nicht existierende lokale Uhrzeiten während der Zeitumstellung bleiben ungeprüft.
 
 ## Schaltskript
 
@@ -223,8 +226,12 @@ Berechnung und Aktoransteuerung sind getrennt: Skript 2 berechnet aus `HK1-Schal
 
 Skript 2 berechnet die Heiz- und Schaltzeiten; es steuert die Aktoren nicht selbst. Die Übergabe an Skript 3 erfolgt über `HK2-Schaltliste`.
 
-Benötigte Variablen: `HK1-R-Liste`, `HK1-Schaltliste`, `HK2-Aussentemperatur`, `HK2-Grundtemperatur`, `HK2-HKG-Liste`, `HK2-Kurve`, `HK2-Kurvenversatz`, `HK2-Log`, `HK2-Logging`, `HK2-VorzeitAus`. Optional (wird beschrieben falls vorhanden): `HK2-Kurvenanpassung`, `HK2-Schaltzeiten`
+Benötigte Variablen: `HK1-R-Liste`, `HK1-Schaltliste`, `HK2-Schaltliste`, `HK2-A.Temp.Grenze`, `HK2-Aussentemperatur`, `HK2-Grundtemperatur`, `HK2-HKG-Liste`, `HK2-Kurve`, `HK2-Kurvenversatz`, `HK2-Log`, `HK2-Logging`, `HK2-VorzeitAus`. Optional: `HK2-Kurvenanpassung` (wird gelesen), `HK2-Schaltzeiten` (wird bei Bedarf aktualisiert), `HK1-Vorlaufzeit` (wird bei Bedarf erhöht).
 Sowie weitere Raum-Variablen `HKG-Raum-*`
+
+Ist die Ressourcen-ID eines Schaltlisteneintrags nicht in `HK1-R-Liste` enthalten, wird dieser Eintrag nach einer Meldung bei aktiviertem Logging beziehungsweise DEBUG übersprungen. Das Skript wird dadurch nicht vollständig abgebrochen. In den Modi `S` und `V` gelten die festen Raumverschiebungen aus den Feldern 4 und 5 weiterhin; nur die Heizkurvenberechnung und die globalen Heiz-Offsets werden nicht angewendet.
+
+Lokale Bereinigungsprüfungen: `python3 Tests/Skript2-Bereinigung/test_cleanup.py`. Die engen Quelltextprüfungen sichern die Ressourcenzuordnungsmeldung und die beibehaltenen Berechnungszweige ab; sie sind kein HSC-Interpreter oder CCU-Laufzeitnachweis.
 
 ## HK-Skript 3.hsc
 
@@ -232,8 +239,10 @@ Das Skript 3 ist ein Hauptskript um die Thermostate zu schalten.
 
 Temperatur-Sondervorgaben aus `HK2-Schaltliste` werden mit Nachkommastellen übernommen und an die Thermostate weitergegeben, beispielsweise 21,5 °C statt 21 °C.
 
-Benötigte Variablen: `HK2-Schaltliste`, `HK2-A.Temp.Grenze`, `HK2-Aussentemperatur`, `HK2-Grundtemperatur`, `HK2-HKG-Liste`, `HK2-Hand-Grundtemp`, `HK2-Hand-Temp`, `HK3-Log`, `HK3-Logging`. Optional (wird beschrieben falls vorhanden): `HK2-Schaltzeiten`
+Benötigte Variablen: `HK2-Schaltliste`, `HK2-Grundtemperatur`, `HK2-HKG-Liste`, `HK2-Hand-Grundtemp`, `HK2-Hand-Temp`, `HK3-Log`, `HK3-Logging`.
 Sowie weitere Raum-Variablen `HKG-Raum-*`
+
+Außentemperatur und Außentemperaturgrenze werden von Skript 2 bei der Berechnung berücksichtigt. Skript 3 liest die daraus entstandene Schaltliste. Die optionale Anzeigevariable `HK2-Schaltzeiten` wird von Skript 2 geschrieben, nicht von Skript 3.
 
 ### Nachtschaltung
 
@@ -285,9 +294,9 @@ Das Skript schreibt folgende Variablen:
 
 #### HK2-Aussentemperatur-Abrufzeit
 
-Die optionale Variable hat den Typ **Zeichenkette** und einen leeren Startwert; die Archivierung ist standardmäßig ausgeschaltet. Sie ist in `Skripte/HK-Init-Skript 2+3.hsc` enthalten. Das Init-Skript legt sie bei manueller Ausführung an, sofern sie noch fehlt, und lässt bereits vorhandene Variablen unverändert. Der Windows-Installer bleibt unverändert; die Anpassung muss mit der Installerpflege abgestimmt werden.
+Die optionale Variable hat den Typ __Zeichenkette__ und einen leeren Startwert; die Archivierung ist standardmäßig ausgeschaltet. Sie ist in `Skripte/HK-Init-Skript 2+3.hsc` enthalten. Das Init-Skript legt sie bei manueller Ausführung an, sofern sie noch fehlt, und lässt bereits vorhandene Variablen unverändert. Der Windows-Installer bleibt unverändert; die Anpassung muss mit der Installerpflege abgestimmt werden.
 
-Alternativ kann die Variable in der CCU-WebUI unter **Einstellungen > Systemvariable** mit dem Namen `HK2-Aussentemperatur-Abrufzeit`, dem Typ **Zeichenkette** und zunächst leerem Inhalt angelegt werden. Bei einem konfigurierten Skriptpräfix dieses dem Namen voranstellen.
+Alternativ kann die Variable in der CCU-WebUI unter __Einstellungen > Systemvariable__ mit dem Namen `HK2-Aussentemperatur-Abrufzeit`, dem Typ __Zeichenkette__ und zunächst leerem Inhalt angelegt werden. Bei einem konfigurierten Skriptpräfix dieses dem Namen voranstellen.
 
 Nach erfolgreicher Berechnung und Schreiben von `HK2-Aussentemperatur` setzt das Open-Meteo-Skript die Abrufzeit mit `system.Date().ToTime().ToString()` auf den aktuellen lokalen Datum-/Zeittext `JJJJ-MM-TT HH:MM:SS`, auch wenn sich die Temperatur nicht geändert hat. Fehlerhafte Abrufe verändern die Abrufzeit nicht. Sie bezeichnet den erfolgreichen Abruf, nicht den Erstellungszeitpunkt der Wetterprognose. Bei einer alternativen Temperaturquelle ist der Zeitstempel keine Aktualitätsaussage für deren Messwerte.
 
@@ -311,7 +320,7 @@ Protokolliert werden die effektive Außentemperatur (beim Start), aktuelle Raumt
 
 Ist die optionale Systemvariable `HK2-Aussentemperatur-Aktuell` vorhanden, wird die AT im erweiterten Format geloggt:
 
-```
+```txt
 AT: 4.1 (akt=8.8)
 ```
 
@@ -326,12 +335,26 @@ Um über einen längeren Zeitraum die Systemprotokolle und damit auch die Heizku
 Das Speichern des Protokolls erfolgt wochenweise. Üblicherweise werden maximal 30 Protokolle gespeichert bevor das älteste Protokoll gelöscht wird.
 Dieses Skript sollte jeweils alle 23-87min laufen.
 
+Im Wochenmodus (`bWoechentlicheLogs=true`) verwendet das Skript den Montag der protokollierten Kalenderwoche als Datum im Dateinamen. Bei regelmäßigem Betrieb wird die neue Datei normalerweise auch an diesem Montag angelegt, sodass dies dem Erstellungsdatum entspricht. Im Tagesmodus (`bWoechentlicheLogs=false`) wird das Datum der Logeinträge verwendet. Die tatsächliche Zeitabdeckung ist anhand der Logeinträge zu bestimmen, nicht allein anhand des Dateinamens.
+
 Bei einem Schreibfehler gibt das Skript den betroffenen Dateinamen und die Fehlerausgabe aus und bricht sofort ab. Bereits teilweise geschriebene Daten werden dabei nicht zurückgesetzt. Fehlermeldungen werden zusätzlich per `logger` als `user.err` ins syslog (`/var/log/messages`) geschrieben. Der erfolgreiche Abschluss erscheint dort als `user.info`-Eintrag (`HK-Protokollsicherung: Alles fertig`).
 
 Sonderzeichen in Dateinamen und Fehlerausgaben werden für den Syslog-Aufruf maskiert, damit insbesondere Apostrophe die Übertragung der Fehlermeldung nicht verhindern.
+
+Die Pfad-, Präfix- und Dateinamenargumente der Prüf-, Such-, Lese- und Löschbefehle werden ebenfalls gegen Apostrophe geschützt. Das betrifft nur ihre Übergabe an die Shell, nicht die tatsächlichen Dateinamen oder den Loginhalt. Dateiauswahl, Löschlimit und Wochen-/Tageszuordnung bleiben unverändert.
+
+Lokale Pfadprüfungen: `python3 Tests/Protokollsicherung-Pfade/test_paths.py`. Die Tests lesen die tatsächlichen Befehlsausdrücke und prüfen die Shell-Argumente mit temporären Testdateien. `ls`, `tail` und `rm` werden dabei durch Argumentprotokollierer ersetzt. Das ist kein ReGa-/HSC- oder CCU-Laufzeitnachweis.
 
 Beachten Sie, dass ein Neustart oder Stromausfall zum Verlust der Einträge im Systemprotokoll führen kann, die in diesem Zeitraum noch nicht wieder gespeichert wurden.
 
 ### HK-Test-Skript.hsc
 
-Dies ist ein einfaches Testskript, das die aktuellen Einstellungen des Heizkalenders teilweise prüft und alle Daten ausgibt. Dieses Protokoll kann für den Support oder das eigene Archiv genutzt werden.
+Dies ist ein einfaches Testskript, das die aktuellen Einstellungen des Heizkalenders teilweise prüft und die Konfiguration ausgibt. Die vollständige Variablenausgabe bleibt bewusst unmaskiert, damit die Werte ausgelesen werden können. Sie kann Zugangsdaten wie Token, API-Schlüssel oder URLs mit eingebetteten Zugangsdaten enthalten. Vor einer Weitergabe an den Support oder einer Ablage in einem gemeinsam zugänglichen Archiv müssen solche Einträge entfernt werden. Für das Optimierungsformular nur den benötigten Parameterteil übernehmen, keine vollständige Testausgabe.
+
+Die Diagnose beschreibt Status 2 als Dauer-Aus und Status 3 als Dauer-Ein. Der Steuerungswert in beiden Schaltlisten kann normale Steuerung, Sonderbefehle oder eine Temperaturvorgabe enthalten. In `HK2-Schaltliste` werden Außentemperatur (Feld 6) und Isttemperatur (Feld 7) getrennt bezeichnet. Das Raumfeld `VorzeitAus` beschreibt bei positiven Werten das Ausschalten vor Terminende, bei negativen Werten nach Terminende. Die Beschriftungskorrekturen ändern die gespeicherten Werte nicht.
+
+Die Ausgabe der Steuerobjekte richtet sich nach dem Raummodus: `H` liest den Solltemperatur-Datenpunkt des Heiztyps, `S` und `HS` den Schaltzustand `STATE`, `V` den Wert des Variablenobjekts direkt. Die Bezeichnung „Steuerobjekte“ umfasst damit sowohl Aktoren als auch Variablen. Bei `HS` wird die Temperaturquelle aus Feld 6 separat benannt; die Aktorenliste beginnt erst ab Feld 7. Es wird keine zusätzliche Temperaturabfrage des Sensors ausgeführt. Die Zustandsabfragen verwenden `State()` ohne Argument; das Skript sendet keine Schaltbefehle.
+
+Die aus `HK2-HKG-Liste` abgeleiteten Raumnamen werden unter „HK2-HKG-Liste Raumnamen“ ausgegeben; die Kalenderressourcen stammen aus `HK1-R-Liste`. Bei der Logprüfung bezeichnet `HK-LogHeizkurvenkontrolle` den Protokollpuffer, nicht das Logging-Flag `HK-LoggingHeizkurvenkontrolle`. Überflüssige lokale Parameterdeklarationen werden für diese Diagnose nicht benötigt.
+
+Lokale Diagnoseprüfungen: `python3 -m unittest discover -s Tests/HK-Test-Diagnose -p 'test_*.py' -v`. Die engen Quelltext-/Mocktests prüfen die tatsächlichen Ausgabetexte, Feldzuordnungen und modusspezifischen Zustandsabfragen; sie sind kein allgemeiner HSC-Interpreter oder CCU-Laufzeitnachweis.

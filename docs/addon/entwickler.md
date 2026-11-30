@@ -155,6 +155,8 @@ set addons($id) "... CONFIG_DESCRIPTION {de {$tooltip} en {$tooltip}} ..."
 
 Alle CGI-Scripte sind in Tcl geschrieben und laufen unter `/bin/tclsh` (Tcl 8.2.3 auf CCU3-Originalfirmware 3.89.11).
 
+Die ReGa-Fehlerseiten von `index.cgi`, `hkconfig.cgi`, `sysvars.cgi` und `hkkurve.cgi` verwenden wie die normalen HTML-Seiten ISO-8859-1 im Content-Type und im Meta-Tag. Fehlertexte werden vor der HTML-Ausgabe mit `htmlquote` geschützt. Lokale Prüfungen: `python3 Tests/Addon-Fehlerseiten/test_error_pages.py`. Diese Tests führen die echten CGIs mit simulierten ReGa-Fehlern im lokalen Tcl aus; sie sind kein Tcl-8.2- oder CCU-Laufzeitnachweis.
+
 ### Auswahl der Installation mit HK-Addon-Prefix
 
 Die optional und manuell angelegte Zeichenketten-Systemvariable `HK-Addon-Prefix` ist die globale Installationsauswahl des Addons. Ihr eigener Name ist immer unpräfigiert. Fehlt sie oder enthält sie eine leere Zeichenkette, bleibt der bisherige Zugriff ohne Installationspräfix erhalten. Der Windows-Installer und die manuellen Init-Skripte pflegen sie bewusst nicht. Einrichtung und Beispiele stehen im [Anwenderhandbuch](anwenderhandbuch.md#hk-addon-prefix).
@@ -171,27 +173,24 @@ Lokale Präfixprüfungen: `python3 Tests/Addon-Prefix/test_prefix.py`. Sie führ
 
 Verwendete Systemvariablen:
 
-- `HK1-Schaltliste`: Alle Heiztermine (`ResID;Ein;Aus;Kapazitaet;HSFlag;...`)
-- `HK1-R-Liste`: Ressourcen-Namenszuordnung (`ID=Name;...`), positionsbasiert
-- `HK2-HKG-Liste`: Zuordnung Ressource zu HKG-Raum-Variablen, positionsbasiert
+- `HK2-Schaltliste`: Raumbezogene berechnete Heiz-/Schaltvorgänge (`Raumvariable;Terminstart;Terminende;Sonderbefehl;Heizstart;Heizende;Außentemperatur;Isttemperatur#...`)
 - `HK2-Aussentemperatur`: Gleitender Außentemperatur-Durchschnitt für Vorheizzeitberechnung
 - `HK2-Aussentemperatur-Abrufzeit`: Optionale Zeichenkette mit lokalem Datum-/Zeittext `JJJJ-MM-TT HH:MM:SS` des letzten erfolgreichen Open-Meteo-Abrufs; manuelle Einrichtung, keine Schreibzugriffe des CGI
-- `HK2-Schaltzeiten`: Berechnete Vorlauf- und Schaltzeiten je Raum (optional; steuert ob Spalten „Vorlauf" und „Heizen ab" angezeigt werden)
 - `HKG-Raum-*`: Raumvariablen (Status, Modus, Wohlfühltemperatur, opt. Sensorkanal)
 
 Ablauf:
 
 1. `HKG-Raum-*` auslesen: Status, Modus, Wohlfühltemperatur, optionaler Sensorkanal.
-2. `HK2-HKG-Liste` + `HK1-R-Liste`: positionsbasiertes Mapping Variablenname zu ResID (identisch zum Vorgehen in Skript 1).
-3. `HK1-Schaltliste`: Alle Termine der zugeordneten Ressourcen sammeln und nach Terminbeginn aufsteigend anzeigen. Keine Bevorzugung laufender oder zukünftiger Termine und kein zusätzlicher Filter für abgelaufene Einträge.
-4. `HK2-Schaltzeiten` (optional): falls vorhanden, Vorlaufzeit und Einschaltzeitpunkt je Raumvariablenname nachschlagen und in den Spalten „Vorlauf" und „Heizen ab" anzeigen. Ist die Variable nicht vorhanden, entfallen diese beiden Spalten komplett.
-5. Sensorkanal (Feld 6 der Raumvariable, optional): Ist-Temperatur und Luftfeuchtigkeit direkt aus dem HomeMatic-Gerät lesen.
+2. `HK2-Schaltliste`: Die Einträge direkt anhand des vollständigen Raumvariablennamens zuordnen. Skript 2 hat Ressourcen-/Mehrraumzuordnungen bereits aufgelöst und gleiche Raumtermine mit gleichem Steuerungswert zusammengefasst. `index.cgi` benötigt weder `HK1-Schaltliste` noch `HK1-R-Liste`, `HK2-HKG-Liste` oder `HK2-Schaltzeiten`.
+3. Die ursprünglichen Terminzeiten aus den Feldern 1 und 2 nach Terminbeginn aufsteigend anzeigen. Keine Bevorzugung laufender oder zukünftiger Termine und kein zusätzlicher Filter für abgelaufene Einträge. Es erscheinen nur Einträge der berechneten Schaltliste, keine außerhalb dieser Liste vorhandenen Kalenderbuchungen.
+4. Vorlauf und „Heizen ab“ aus demselben ersten chronologischen Eintrag ableiten: Vorlauf in Minuten ist die Differenz zwischen ursprünglichem Terminbeginn (Feld 1) und berechnetem Heiz-/Schaltbeginn (Feld 4), auf ganze Minuten abgeschnitten; bei 0 Minuten bleibt die Vorlaufzelle leer. „Heizen ab“ zeigt Feld 4. Beide Spalten bleiben auch ohne Eintrag vorhanden, ihre Zellen bleiben dann leer. Fehlende oder leere `HK2-Schaltliste` lässt die Raumzeilen und verfügbaren Status-/Sensorwerte bestehen, ohne HK1-Ersatzanzeige.
+5. Sensorkanal (Feld 6 der Raumvariable, optional): Ist-Temperatur und Luftfeuchtigkeit direkt aus dem HomeMatic-Gerät lesen. Die gespeicherten Temperaturwerte in `HK2-Schaltliste` sind Berechnungswerte und ersetzen keine aktuellen Sensorwerte.
 
 Bei mehreren Terminen pro Raum erzeugt das CGI ein standardmäßig geöffnetes HTML-`details`-Element. Die chronologische Reihenfolge bleibt auch beim Auf- und Zuklappen unverändert. `index.js` ermöglicht das gemeinsame Öffnen oder Schließen ausschließlich dieser Termindetails, ohne erneuten Seitenabruf. Die Checkbox „Alle aufklappen“ im Spaltenkopf „Termin“ ist im HTML mit `checked` vorbelegt. Ihr `change`-Ereignis setzt den `open`-Zustand der Termindetails gemäß `checked`. Einzelne Listen bleiben über ihr `summary` bedienbar; deren `toggle`-Ereignisse gleichen die Checkbox ab: alle offen bedeutet angehakt, alle geschlossen bedeutet nicht angehakt. Bei gemischtem Zustand werden `checked=false` und `indeterminate=true` gesetzt, sodass der nächste Klick alle Listen öffnet.
 
-Ohne JavaScript bleiben die Listen beim Laden geöffnet und einzeln bedienbar. Nur das Label `#hk-termine-control` mit der Checkbox wird erst nach erfolgreicher JavaScript-Initialisierung sichtbar; der Titel „Termin“ bleibt immer lesbar. Ohne Mehrfachtermine wird keine Checkbox ausgegeben. Die vorbereitete Termin-Kopfzelle wird in beiden Tabellenvarianten mit und ohne Vorlaufspalten verwendet. Es werden weder Einstellungen gespeichert noch Systemvariablen geschrieben.
+Ohne JavaScript bleiben die Listen beim Laden geöffnet und einzeln bedienbar. Nur das Label `#hk-termine-control` mit der Checkbox wird erst nach erfolgreicher JavaScript-Initialisierung sichtbar; der Titel „Termin“ bleibt immer lesbar. Ohne Mehrfachtermine wird keine Checkbox ausgegeben. Die vorbereitete Termin-Kopfzelle bleibt Bestandteil der Raumtabelle. Es werden weder Einstellungen gespeichert noch Systemvariablen geschrieben.
 
-Die Temperaturinfo wird als eigener Absatz (`p.hk-hint`) vor der Tabelle ausgegeben. Der getrennte Hinweis zu Vorlauf und Heizbeginn (`div.hk-hint`) bleibt unterhalb der Tabelle, sofern `HK2-Schaltzeiten` vorhanden ist. Ohne Räume steht die Temperaturinfo vor der Leermeldung; der Vorlauf-Hinweis entfällt dann. Wetterwerte, Abrufwarnung und Datenabfragen bleiben unverändert. Es gibt weder ein separates Filter-Fieldset noch einen gemeinsamen Flex-Wrapper für Checkbox und Temperaturinfo.
+Die Temperaturinfo wird als eigener Absatz (`p.hk-hint`) vor der Tabelle ausgegeben. Der getrennte Hinweis zu Vorlauf und Heizbeginn (`div.hk-hint`) bleibt unterhalb der Tabelle. Ohne Räume steht die Temperaturinfo vor der Leermeldung; der Vorlauf-Hinweis entfällt dann. Wetterwerte und Abrufwarnung bleiben unverändert. Es gibt weder ein separates Filter-Fieldset noch einen gemeinsamen Flex-Wrapper für Checkbox und Temperaturinfo.
 
 Schaltlisten-Zeitstempel (`JJJJ-MM-TT HH:MM:SS`) werden mit einer eigenen `parse_ts`-Prozedur in Unix-Timestamps umgewandelt, da `clock scan` in Tcl 8.2 kein ISO-Datumsformat versteht (nur US-Format `MM/DD/JJJJ HH:MM:SS`).
 
@@ -254,7 +253,7 @@ Das Dropdown wird direkt aus den vorhandenen `HKG-Raum-*`-Systemvariablen aufgeb
 
 ### hkrechner.cgi: Vorheizzeit-Rechner
 
-Interaktive Simulationsseite für die Vorheizzeit-Berechnung. Das Tcl-CGI lädt beim Seitenaufruf folgende Systemvariablen von der CCU als Vorbelegung und gibt eine statische HTML-Seite mit vorausgefüllten Formularfeldern zurück. Fehler beim CCU-Zugriff werden abgefangen; die Felder bleiben dann leer.
+Interaktive Simulationsseite für die Vorheizzeit-Berechnung. Das Tcl-CGI lädt beim Seitenaufruf folgende Systemvariablen von der CCU als Vorbelegung und gibt eine statische HTML-Seite mit vorausgefüllten Formularfeldern zurück. Fehler beim CCU-Zugriff werden abgefangen; ohne gelieferte Werte bleiben die vorhandenen Vorbelegungen erhalten, unter anderem 0,8 für die Kurvenanpassung und 10 für die Grundtemperatur.
 
 | Variable | Verwendung |
 | -------- | ---------- |
@@ -265,6 +264,10 @@ Interaktive Simulationsseite für die Vorheizzeit-Berechnung. Das Tcl-CGI lädt 
 | `HK2-Grundtemperatur` | Globale Grundtemperatur; Fallback für Räume ohne raumindividuelle Abweichung |
 | `HK2-A.Temp.Grenze` | Außentemperatur-Grenze; wird als rote Linie im Heizkurven-Verlauf angezeigt |
 | `HKG-Raum-*` | Befüllt das Raum-Dropdown; Räume mit Modus `V` werden herausgefiltert; Feld 6 (Sensor-Kanal) wird für die Ist-Temperatur-Vorbelegung ausgelesen |
+
+Die fünf globalen Zahlenwerte werden vor der Formularausgabe formatiert: Kurvenversatz und Kurvenanpassung mit `%g`, Außentemperatur, Grundtemperatur und Außentemperaturgrenze mit einer Nachkommastelle. Die ungenutzte aktuelle Außentemperatur wird im Rechner nicht zusätzlich abgefragt; die Systemvariable bleibt für andere Skripte und Ansichten bestehen. Scheitert die Formatierung eines gelieferten Wertes, übernimmt der Rechner dessen ursprünglichen Text als Ersatzwert. Dieser Ersatzpfad macht einen ungültigen Text nicht zu einer gültigen Zahl; die bestehende clientseitige Eingabeprüfung bleibt erforderlich. HTML- und JavaScript-Ausgaben verwenden weiterhin die vorhandenen Escape-Funktionen.
+
+Lokale Fehlerpfadtests: `python3 Tests/Addon-Rechner-Fehlerbehandlung/test_fallbacks.py`. Sie führen den tatsächlichen Einleseblock mit synthetischen Werten im lokalen Tcl aus und prüfen gültige Zahlen sowie Rohtext-Ersatzwerte für alle fünf Parameter. Das ist kein ReGa-, Tcl-8.2- oder CCU-Laufzeitnachweis.
 
 **Gruppeneinträge in `HK2-HKG-Liste`:** Ein Eintrag kann mehrere Raumvariablen mit `+` verbunden enthalten, z.B. `HKG-Raum-EG-Eltern-Kind-Raum+HKG-Raum-EG-Eltern-Kind-Raum-Schalten`. Der Rechner liest die Räume direkt aus `HKG-Raum-*`-Systemvariablen (nicht aus `HK2-HKG-Liste`). Feld 6 des Raumwertes enthält optional den Sensor-Kanal für die Ist-Temperatur-Vorbelegung.
 
@@ -278,9 +281,9 @@ Die gesamte Berechnungslogik (Zwei-Geraden-Modell für faktor2HeizBedarf, linear
 - **Temperaturverlauf:** Zeigt den modellierten Temperaturanstieg vom Start bis zur Wohlfühltemperatur über die berechnete Vorheizzeit (inverses Zwei-Geraden-Modell); eingetragen sind Grundtemperatur (blaugrau), Wohlfühltemperatur (grau gestrichelt) und IST-Punkt (roter Marker).
 - **Raumvergleich:** Wird bei gültiger Berechnung und mehr als einem verfügbaren Rechnerraum eingeblendet. Er verwendet die gemeinsame Ist-Temperatur aus dem Eingabefeld sowie raumindividuelle Ziel-, Grund- und Vorheizparameter. Die Mindestvorlaufwirkung und die Außentemperaturgrenze werden getrennt angezeigt. Das ist eine Simulation, keine neue Messung jedes Raums.
 
-#### Layout-Ansatz: feste Pixelbreiten
+#### Layout-Ansatz: Basisbreiten und dynamische Canvasgrößen
 
-Der Rechner arbeitet bewusst mit festen CSS-Breiten (1180 px für Gruppen, 1140 px für Canvas-Elemente) statt mit prozentualen oder fluid-Layouts. Der Grund: Die Canvas-API erfordert konkrete Pixelwerte für Breite und Höhe. Werden diese aus dem gerendereten Layout abgeleitet (z.B. `canvas.offsetWidth`), entstehen Rundungsfehler und die Grafiken stimmen nicht mit den umgebenden Fieldsets überein. Mit festen Werten sind Canvas-Breite, Fieldset-Breite und Grid-Spaltenbreiten exakt aufeinander abgestimmt und die Fieldsets nebeneinander immer gleich breit.
+Die Rechnergruppen haben eine CSS-Basisbreite von 1180 Pixeln und `max-width: 100%`. Die vier Grunddiagramme berechnen ihre Canvasbreite aus dem verfügbaren Elternbereich; die internen Pixelmaße berücksichtigen zusätzlich `devicePixelRatio`. Der zusätzliche Raumvergleich verwendet dagegen eine feste CSS-Breite von 1146 Pixeln. Die Darstellung bleibt auf große Bildschirme ausgerichtet. Diese Beschreibung dokumentiert das vorhandene Verhalten, es werden keine JavaScript- oder CSS-Breiten geändert.
 
 Der Rechner ist für die Nutzung an einem großen Monitor ausgelegt. Idealerweise sind alle Gruppen und Kurven ohne Scrollen auf einem Blick sichtbar. Mobiler Einsatz ist nicht der Fokus; auf kleinen Bildschirmen scrollt die Seite horizontal.
 

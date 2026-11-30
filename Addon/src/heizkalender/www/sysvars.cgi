@@ -5,6 +5,11 @@
 
 load tclrega.so
 
+proc htmlquote {s} {
+    set s [string map {& &amp; < &lt; > &gt; \" &quot;} $s]
+    return $s
+}
+
 # ---------------------------------------------------------------------------
 # ReGa-Script: alle Systemvariablen mit HK-Präfix abfragen
 # ---------------------------------------------------------------------------
@@ -36,8 +41,8 @@ set rega_script {
 # und dem zugehörigen abschließenden "}" extrahieren.
 set rega_raw ""
 if {[catch {set rega_raw [rega_script $rega_script]} err]} {
-    puts "Content-Type: text/html; charset=utf-8\r\n\r\n"
-    puts "<html><body><p>Fehler: ReGa nicht erreichbar. ($err)</p></body></html>"
+    puts "Content-Type: text/html; charset=iso-8859-1\r\n\r\n"
+    puts "<html><head><meta charset=\"iso-8859-1\"></head><body><p>Fehler: ReGa nicht erreichbar. ([htmlquote $err])</p></body></html>"
     return
 }
 set raw ""
@@ -247,11 +252,6 @@ proc translate {val mapvar} {
 # ---------------------------------------------------------------------------
 # Hilfsprozeduren
 # ---------------------------------------------------------------------------
-
-proc htmlquote {s} {
-    set s [string map {& &amp; < &lt; > &gt; \" &quot;} $s]
-    return $s
-}
 
 # Variablennamen, die sensible Zugangsdaten enthalten, werden maskiert.
 # Betrifft: *-Token, *-Key, *-Password, *-Passwort

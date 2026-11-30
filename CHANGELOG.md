@@ -23,16 +23,38 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Hinzugefügt
 
+- Wetter- und Init-Skripte: Gezielte Quelltextprüfungen für sieben Stringverkettungen und die unveränderten, indexgleichen Initialisierungsarrays.
+- Addon: Gezielte lokale CGI-Fehlerseitentests für HTML-Escaping und einheitliche Zeichensatzangaben.
+- Protokollsicherung: Gezielte lokale Prüfungen der Shell-Argumente für konfigurierte Pfade, Präfixe und vorhandene Dateinamen mit Sonderzeichen.
+- Skript 2: Gezielte lokale Prüfungen der bereinigten Ressourcenzuordnungsmeldung und beibehaltenen Raumversätze.
+- Heizkalender-Testskript: Gezielte lokale Prüfungen der Status-, Schaltlisten- und VorzeitAus-Beschriftungen, der modusspezifischen Steuerobjekt-Diagnose sowie der weiteren Ausgabelabels und Bereinigungen.
+- Addon-Rechner: Gezielte lokale Fehlerpfadtests für Zahlenformatierung und Rohtext-Ersatzwerte aller sechs globalen Parameter.
 - Addon: Optionale, manuell gepflegte Zeichenketten-Systemvariable `HK-Addon-Prefix` zur Auswahl einer Installation mit Namenspräfix. Fehlend oder leer bleibt der bisherige Betrieb ohne Präfix erhalten; Installer und Init-Skripte pflegen die Auswahlvariable nicht.
 - Addon: Lokale CGI-Mocktests für die Präfixauswahl, Raumzuordnungen, Sonderdarstellungen und Heizkurven-Protokollquelle.
 
 ### Geändert
 
+- Addon-Version auf 0.12.0 erhöht: Die Raumübersicht verwendet ausschließlich die berechneten Heiz-/Schaltvorgänge aus `HK2-Schaltliste`. Vorlauf und Heizbeginn stammen aus demselben chronologisch ersten Raumtermin. Die bisherigen Zugriffe auf HK1-Termine, Ressourcen-/Raumgruppenlisten und die optionale `HK2-Schaltzeiten` entfallen; aktuelle Sensorwerte und Raumstatus bleiben erhalten.
+- Wetter- und Init-Skripte: Stringverkettung mit # vereinheitlicht und Einrichtungshinweise zu ChurchTools-Zugangsvorgaben sowie zur Protokollarchivierung präzisiert. Abläufe, Variablendefinitionen und Standardwerte bleiben unverändert.
+- Dokumentation: Variablenliste von Skript 3 an die tatsächlichen Zugriffe angepasst und das optionale Tool für Aktionen nach dem CCU-Neustart ergänzt.
+- Git-Ignore: Den lokalen Ordner `Handbücher/` und die lokale `.gitleaks.toml` von der Versionierung ausnehmen.
+- Addon-Version auf 0.11.3 erhöht; Dokumentation der Rechnerbreiten an die vorhandene CSS-/Canvas-Berechnung angepasst.
+- ChurchTools-Skript: Fünf verbliebene Präfix-Stringverkettungen mit # statt + vereinheitlicht. Kalenderabruf und Debugausgaben bleiben unverändert.
+- Skript 2: Lokale Neustartprüfungen an die bereits vorhandenen vier Laufzeitvariablen angepasst und den isolierten Fake-Test vor jedem Fall vollständig zurückgesetzt. Keine Änderung der produktiven Neustartlogik.
+- Addon-Version für die Rechner-Fehlerpfadkorrektur auf 0.11.2 erhöht.
 - Addon-Version auf 0.11.1 erhöht, einschließlich der CRLF-Korrektur nach 0.11.0.
 - Addon: Raumübersicht, Heizkurvenkontrolle, Rechner, Grundeinstellungen und Systemvariablen berücksichtigen den ausgewählten Präfix. Dokumentationslinks verwenden die Basisnamen, Listenreferenzen behalten vollständige CCU-Namen. Allgemeine Logansichten und Archivdateipfade bleiben unverändert.
 
 ### Behoben
 
+- Addon: ReGa-Fehlerseiten mit ISO-8859-1-Header, passendem Meta-Tag und HTML-geschütztem Fehlertext ausgeben. Ungenutzte aktuelle Außentemperaturabfrage im Rechner entfernt und veraltete USB-/Schwellenkommentare berichtigt. Normale Ansichten, JavaScript und CSS bleiben unverändert.
+- Protokollsicherung: Apostrophe auch bei Prüf-, Such-, Lese- und Löschaufrufen korrekt an die Shell übergeben, ungenutztes aktDateTime entfernen sowie Kommentare und die Dokumentation der Dateidatumsbildung präzisieren. Dateinamen, Loginhalt und Rotation bleiben unverändert.
+- Skript 2: Ungenutzte Aktorenlisten-Deklaration entfernt, fehlende Ressourcen-ID und das Überspringen ihres Schaltlisteneintrags korrekt melden sowie Kommentare zu festen S/V-Raumversätzen und die Variablenliste berichtigen. Berechnung und Fehlerbehandlung bleiben unverändert.
+- Kommunikations-Tool: Logging-Vorgabe und globale Kanalabruf-Budgets korrekt erläutert, CONFIG_PENDING als Statusabruf statt als Übertragung beschrieben und Stringverkettung mit # vereinheitlicht. Die Vorgabe 0 übernimmt HK-Logging; die beiden Fünfergrenzen zählen Kanalaufrufe, nicht Geräte. Statusabrufe, Grenzen und Auswahlstrategie bleiben unverändert.
+- Reboot-Tool: Ungenutzte Ausgabedeklarationen entfernt und den Kommentar zum verzögerten Neustart direkt dem Reboot-Befehl zugeordnet. Das ausführbare Verhalten bleibt unverändert.
+- Heizkalender-Testskript: Dauer-Aus und Dauer-Ein richtig benennen, Steuerungswerte von Temperaturwerten unterscheiden sowie Außentemperatur, Isttemperatur und VorzeitAus korrekt beschriften. HS-Temperaturquelle getrennt von Schaltaktoren benennen und bei der Steuerobjekt-Diagnose Solltemperatur, Schaltzustand beziehungsweise Variablenwert passend zum Modus auslesen. Weitere Ausgabelabels und Kommentare berichtigen, fünf ungenutzte Parameterdeklarationen entfernen und vor der Weitergabe unmaskierter Zugangsdaten warnen. Keine Schaltbefehle oder Maskierung ergänzen.
+- Addon-Rechner: Bei fehlgeschlagener Zahlenformatierung den vorgesehenen Rohtext-Ersatzwert übernehmen. Das bisherige zweite `catch`-Argument wurde als Variablenname statt als Fehlerbehandlung interpretiert.
+- Heizgruppen-Tool: Den Istmodus direkt mit dem konfigurierten Zielmodus vergleichen, damit auch Urlaub auf Manuell zurückgesetzt wird. Auto-/Manuell-Vorgaben, Raumlisten, Wildcards und die optionale Systemvariable bleiben erhalten; bereits passende Gruppen erhalten keinen erneuten Modusbefehl.
 - Addon: Abschließendes CR in den Präfixmetadaten entfernen. Bei CRLF-Zeilenenden wurde es als Teil des Installationspräfixes übernommen, wodurch Raumnamen ihren ersten Buchstaben verloren und weitere Präfixauswertungen fehlschlugen.
 - Reboot-Tools: Ungenutzte Logging-Vorgaben entfernt und irreführende Kommentare sowie den Titel des Tools für Aktionen nach dem Neustart berichtigt. Das ausführbare Verhalten bleibt unverändert.
 
@@ -40,10 +62,10 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [2026-11-26] Release
 
-### Geändert 
+### Geändert
 - HeizkalenderInstallation: Version 5.2.1
 
-### Behoben 
+### Behoben
 - HeizkalenderInstallation: Min/Max Werte waren zum Teil nicht korrekt definiert oder wirksam.
 
 ### Hinzugefügt
@@ -106,7 +128,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [2026-11-20]
 
-### Geändert 
+### Geändert
 - Docs: Erläuterung zu HK1-Vorlaufzeit verbessert.
 - HeizkalenderInstallation: Version 5.1.2
 
@@ -185,7 +207,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Heizkurvenkontrolle: RaumParameter-Verlust im bearbeiteteRaeume-Guard bei 3+
   überlappenden Einträgen behoben — verursachte falsches Heizbeginn alle 5 min.
 
-### Hinzugefügt 
+### Hinzugefügt
 
 - Heizkurvenkontrolle: Feld 3 (`ausTerminMax`) in RaumParameter — trackt das
   späteste Terminende bei überlappenden Buchungen. Terminende-Event und
@@ -279,7 +301,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [2026-11-07]
 
-### Geändert 
+### Geändert
 
 - HeizkalenderInstallation: Maximum und Minimum für Vor- und Nachlauf auf 16h erweitert.
 - HeizkalenderInstallation: Version 5.0.3
@@ -296,7 +318,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Skript3: Nachtschaltung berücksichtigt Dauer-Ein/Aus falsch.
 - Skripte: Code Hardening
 - Skripte: Diverse Fixes Aufgrund einer statischen Code-Analyse
-- Heizkurvenkontrolle: Terminende-Doppellog verhindert. 
+- Heizkurvenkontrolle: Terminende-Doppellog verhindert.
 - Skript2: SDFlag-Parsing in der Freeze-Wiederherstellung korrigiert.
 
 ## [2026-11-05]
@@ -312,7 +334,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Geändert
 
-- Skripte: Aufteilung Skript 2 (Berechnen-Schalten) in neu Skript 2 (Berechnen) und Skript 3 (Schalten) 
+- Skripte: Aufteilung Skript 2 (Berechnen-Schalten) in neu Skript 2 (Berechnen) und Skript 3 (Schalten)
 - Skripte: Neue Systemvariable HK3-Log, HK3-Logging, HK2-Schaltliste
 - Init-Skripte: Anpassung für neue Variablen
 - Doku: Anpassung der Doku an neues Skript 3

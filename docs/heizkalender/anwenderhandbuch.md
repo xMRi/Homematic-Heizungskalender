@@ -829,6 +829,11 @@ entscheidet `HK-Skript 1`, dass dieser Termin nicht in die Schaltliste kommt.
 >
 > **Das gilt auch für Temperatur Befehle. #21# setzt die Raumtemperatur von 21 Grad für alle Räume auch wenn unterschiedliche Grund- und Wohlfühltemperaturen für diese Räume definiert sind.**
 
+### Temperaturvorgaben bei überlappenden Heizphasen
+
+Bei mehreren Terminen für denselben Raum bestimmt der Heizvorgang, der zuerst startet, die Solltemperatur für die gesamte zusammenhängende Heizphase. Maßgeblich sind der berechnete Heizbeginn und das Heizende jedes Termins. Durch das Vorheizen können sich die Heizphasen auch dann überschneiden, wenn die Termine im Kalender zeitlich getrennt sind.
+
+Läuft die Heizung bereits mit der üblichen Wohlfühltemperatur, bleibt diese eingestellt, auch wenn für einen hinzukommenden Termin beispielsweise `#22#` eingetragen ist. Startet dagegen der Heizvorgang für den Termin mit `#22#` zuerst, bleiben 22 °C auch für die nachfolgenden überlappenden Heizphasen eingestellt. Das gilt auch dann, wenn der Termin mit der Temperaturvorgabe bereits beendet ist und ein weiterer Termin den Raum noch in seiner Heizphase hält.
 
 ## Laufende Schaltlistenprüfung
 

@@ -1,6 +1,6 @@
 !// Skript zum Anlegen der Systemvariablen für Skript 1 (Churchtools)
 !//================================================================================================
-!// Stand:    30.11.2026
+!// Stand:    01.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -27,6 +27,7 @@
 !// Tipp: loginToken und gemeindeName (ChurchTools-Subdomain) vorbelegen, damit bei leerer
 !// HK1-R-Liste die Ressourcen und zugehörigen Raumvariablen automatisch eingerichtet werden.
 
+!// TT:  2026-12-01 Sonderbefehlsperre für neue Einrichtungen aktivieren, damit Kalendertexte normale Buchungen bleiben.
 !// TT:  2026-11-30 Namenspräfix und HKG-Liste mit # gemäß Stringsyntax verketten; Zugangsvorgaben und Bestandsschutz präzisiert.
 !// TT:  2026-11-18 HK1-CT-Token: Archivierung deaktiviert (Zugangsdaten nicht ins Systemprotokoll)
 !// MRi: 2026-11-03 Aufteilung Skript2 Termine vorbereiten, Skript 3 Schalten
@@ -71,7 +72,8 @@ string nm=  "HK1-CT-Gemeindename;" #
             "HK1-R-Liste;" #
             "HK1-CT-Token;" #
             "HK2-HKG-Liste;" #
-            "HK1-Vorlaufzeit";
+            "HK1-Vorlaufzeit;" #
+            "HK1-Sonderbefehle-Sperren";
 
 !// Beschreibungstexte
 string be=  "Name der Gemeinde in Churchtools;" #
@@ -79,7 +81,8 @@ string be=  "Name der Gemeinde in Churchtools;" #
             "Zuordnung der Räume aus der Ressourcenverwaltung;" #
             "Sicherheitstoken für ChurchTools (keine Protokollierung);" #
             "Liste der HK-Raum-Variablen;" #
-            "Zeithorizont fuer Terminabfrage in Minuten (Default 720, max. 1380)";
+            "Zeithorizont fuer Terminabfrage in Minuten (Default 720, max. 1380);" #
+            "Sperrt die Auswertung von Kalender-Sonderbefehlen. Bei aktiver Sperre werden alle Termine als normale Buchungen behandelt.";
 
 !// Typen
 string tp=  "string;" #
@@ -87,7 +90,8 @@ string tp=  "string;" #
             "string;" #
             "string;" #
             "string;" #
-            "integer";
+            "integer;" #
+            "boolean";
 
 !// Vorgabe Werte
 string vl=  ";" #
@@ -95,7 +99,8 @@ string vl=  ";" #
             ";" #
             ";" #
             ";" #
-            "720";
+            "720;" #
+            "1";
 
 !// Einheit (z.B. °C)
 string vu=  ";" #
@@ -103,7 +108,8 @@ string vu=  ";" #
             ";" #
             ";" #
             ";" #
-            "min";
+            "min;" #
+            "";
 
 !// Zusätzliche Info Texte für
 !//   - Boolean   - Werte für eine Variable durch + getrennt
@@ -113,13 +119,15 @@ string wr=  ";" #
             ";" #
             ";" #
             ";" #
-            "0+1380";
+            "0+1380;" #
+            "Erlaubt+Gesperrt";
 
 !// Protokollierungs Flags
 string pr=  "1;" #
             "1;" #
             "1;" #
             "0;" #
+            "1;" #
             "1;" #
             "1";
 

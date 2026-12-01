@@ -76,13 +76,13 @@ Der Heizkalender wurde ursprünglich für die zeitgesteuerte Steuerung von Heizu
 
 Dafür stehen vier Betriebsmodi zur Verfügung:
 
-- **Heizen**  
+- **Heizen**
     Dies ist der Standardmodus für die Beheizung von Räumen. Anhand der Außentemperatur, der aktuellen Raumtemperatur, der individuellen Vorheizzeiten und der eingestellten Heizkurve berechnet der Heizkalender, wann mit dem Heizen begonnen werden muss, damit die gewünschte Wohlfühltemperatur zu den Nutzungszeiten erreicht wird.
-  
-    Außerhalb der Nutzungszeiten wird die Temperatur auf eine individuell einstellbare Grundtemperatur abgesenkt.  
-    Typische Anwendungsfälle sind die Steuerung von Heizgruppen oder Thermostaten.  
-	
-- **Heizen und Schalten**  
+
+    Außerhalb der Nutzungszeiten wird die Temperatur auf eine individuell einstellbare Grundtemperatur abgesenkt.
+    Typische Anwendungsfälle sind die Steuerung von Heizgruppen oder Thermostaten.
+
+- **Heizen und Schalten**
   Dieser Modus dient ebenfalls der zeitgesteuerten Beheizung von Räumen. Wie im Modus *Heizen* berücksichtigt der Heizkalender die Außentemperatur, die aktuelle Raumtemperatur, die individuellen Vorheizzeiten und die eingestellte Heizkurve, um die gewünschte Wohlfühltemperatur zu den Nutzungszeiten zu erreichen.
 
     Der Unterschied zum Modus *Heizen* liegt in der Art der Heizungssteuerung: Ein Thermostat dient ausschließlich zur Erfassung der aktuellen Raumtemperatur. Das Ein- und Ausschalten der Heizung erfolgt über separate Schaltaktoren.
@@ -91,14 +91,14 @@ Dafür stehen vier Betriebsmodi zur Verfügung:
 
     Typische Komponenten sind Thermostate zur Temperaturmessung und Schaltaktoren zur Steuerung der Heizung.
 
-- **Schalten**  
+- **Schalten**
     Dieser Modus dient zum zeitgesteuerten Ein- und Ausschalten beliebiger Geräte. Für jedes Gerät lassen sich individuelle Vor- und Nachlaufzeiten festlegen. Dadurch können Geräte bereits vor Beginn einer Nutzung eingeschaltet und nach deren Ende wieder ausgeschaltet werden.
 
     Während der vorgesehenen Nutzungszeit bleibt das Gerät eingeschaltet. Außerhalb der Nutzungszeit wird es ausgeschaltet. Die Schaltzeiten sind unabhängig von der Temperatur
 
     Typische Anwendungsfälle sind die Steuerung von Außenbeleuchtungen oder Belüftungsanlagen. Angesteuert werden in der Regel Schaltaktoren.
 
-- **Variable setzen**  
+- **Variable setzen**
     Dieser Modus ähnelt dem Modus *Schalten*, steuert jedoch keine Geräte direkt, sondern eine interne Systemvariable. Auch hier können individuelle Vor- und Nachlaufzeiten festgelegt werden.
 
     Beim Einschalten wird die Systemvariable auf `true`, beim Ausschalten auf `false` gesetzt. Eigene Skripte können den Wert dieser Variable auswerten und daraufhin weitere komplexe Aktionen ausführen.
@@ -211,7 +211,7 @@ ergänzende Bedienoberfläche für die CCU sind folgende Apps geeignet:
 
 Die `HeizkalenderInstallation.exe` ist das zentrale Werkzeug für die Installation und Verwaltung des Heizkalenders. Mit ihr lassen sich alle erforderlichen Skripte und Systemvariablen auf der CCU einrichten sowie die Verbindung zum verwendeten Kalendersystem konfigurieren.
 
-Auch spätere Änderungen an der Konfiguration können bequem über das Programm vorgenommen werden. Stehen Updates zur Verfügung, unterstützt die Anwendung zudem die Aktualisierung des Heizkalenders.  
+Auch spätere Änderungen an der Konfiguration können bequem über das Programm vorgenommen werden. Stehen Updates zur Verfügung, unterstützt die Anwendung zudem die Aktualisierung des Heizkalenders.
 [Weitere Informationen zu Programm-Updates finden sich hier](updates.md).
 
 **Die Bedienung ist bewusst einfach gehalten:** Im Normalfall sind nur wenige manuelle Schritte über die Web-Oberfläche der CCU und deren Bordmittel erforderlich. Dadurch können auch technisch interessierte Anwender ohne tiefgehende Homematic-Kenntnisse die Installation, Konfiguration und Aktualisierung selbst durchführen.
@@ -254,7 +254,7 @@ Die Raumvariable enthält die Konfigurationsdaten für den jeweiligen Raum. Dazu
 - der Betriebsmodus und der Gerätetyp des verwendeten Aktors,
 - die gewünschte Wohlfühltemperatur,
 - eine gegebenenfalls abweichende Grundtemperatur,
-- individuelle Vorheizzeiten 
+- individuelle Vorheizzeiten
 - minimale Heizzeit (default 15min)
 - Korrekturfaktoren für die Heizkurve
 - der Zeitpunkt, zu dem die Heizung vor dem Ende eines Termins abgeschaltet werden soll,
@@ -266,7 +266,7 @@ Das genaue Format und die Bedeutung der einzelnen Felder sind in der [Entwickler
 
 ### Beispiel einer Raumvariablen
 
-`0;H;IP;21/16;60*1.5*45;30;Heizgruppe-xyz`  
+`0;H;IP;21/16;60*1.5*45;30;Heizgruppe-xyz`
     wie oben, aber 21 °C Wohlfühltemperatur, 16 °C Grundtemperatur, 60 min Vorheizzeit mit Faktor 1,5, die Vorheizzeit beträgt mindestens 45min
 
 Dieser Beispielwert beschreibt folgende Konfiguration:
@@ -370,7 +370,7 @@ kälter es draußen und je kühler der Raum, desto früher wird eingeschaltet.
 > sondern einen gleitenden Mittelwert über die letzten 18 Stunden und die nächsten 6 Stunden. Das Skript
 > `HK-Außentemperatur-Open-Meteo` bezieht diese Daten vom Deutschen Wetterdienst über die [Open-Meteo DWD-API](https://open-meteo.com/en/docs/dwd-api) (Modell: ICON-D2, 2,2 km Auflösung, Zentraleuropa). Verwendet werden die
 > Geodaten der CCU. Das Ergebnis dieser Berechnung schreibt das Skript in die Systemvariable `HK2-Aussentemperatur`
-> zur späteren Verwendung. Dadurch wirkt sich die Trägheit des Gebäudes realistischer aus, als es ein kurzfristiger 
+> zur späteren Verwendung. Dadurch wirkt sich die Trägheit des Gebäudes realistischer aus, als es ein kurzfristiger
 > Temperatursprung tun würde. Alternativ kann die Variable auch von einem eigenen Außentemperatursensor gesetzt
 > werden.
 >
@@ -541,7 +541,7 @@ Das [`Heizkalender Addon`](#heizkalender-addon)(siehe unten) erleichtert den Zug
 
 Das Systemprotokoll ist allerdings vom Volumen begrenzt. Je nach Anzahl der Räume und Aktoren kann es sein, dass nicht mal die Aktivitäten für einen ganzen Tag im Systemprotokoll sichtbar bleiben. Gleichfalls geht das Systemprotokoll verloren, wenn die CCU neu gestartet wird oder abstürzt.
 
-Wird ein USB Stick eingesteckt sorgt das Programm `HK-Systemprotokoll sichern` dafür, dass das Systemprotokoll Wochenweise auf dem USB Stick gespeichert wird. Die Anzahl der Log-Dateien ist durch das Skript auf 30 beschränkt. Ab dem 31 Log wird die älteste Datei gelöscht.  
+Wird ein USB Stick eingesteckt sorgt das Programm `HK-Systemprotokoll sichern` dafür, dass das Systemprotokoll Wochenweise auf dem USB Stick gespeichert wird. Die Anzahl der Log-Dateien ist durch das Skript auf 30 beschränkt. Ab dem 31 Log wird die älteste Datei gelöscht.
 Dieses kleine Programm speichert das aktuelle Systemprotokoll alle 29min in eine Log Datei auf dem USB-Stick.
 
 Ist kein USB Stick installiert, dann führt das Programm `HK-Systemprotokoll sichern` auch keine Operationen aus.
@@ -585,11 +585,11 @@ Beim Beginn einer getrennten neuen Heizphase werden die Ereignismerker und die M
 Die Einträge enthalten folgende Ereignisarten und Zusatzinformationen:
 
 - Ereignisart
-    - Heizbeginn 
-    - Terminbeginn 
+    - Heizbeginn
+    - Terminbeginn
     - Zieltemperatur erreicht
-    - Heizende 
-    - Terminende 
+    - Heizende
+    - Terminende
     - Raumtemperatur (ungefähr stündlich)
 - Zeit relativ zum Terminbeginn
 - Außentemperatur bei Heizbeginn
@@ -617,19 +617,19 @@ Sich im reinen Textprotokoll einen Überblick über einzelne Räume und mehrere 
 
 Die fünf Einträge zeigen beispielhaft den Ablauf eines Heizvorgangs:
 
-- **Zeile 1: Heizbeginn**  
+- **Zeile 1: Heizbeginn**
   Bei einer effektiven Außentemperatur von 8,9 °C und einer aktuellen Raumtemperatur von 19,2 °C beginnt das Heizen 64 Minuten vor dem Termin. Die Zieltemperatur beträgt 20 °C. In Klammern wird — sofern die optionale Systemvariable vorhanden ist — der aktuelle Momentanwert (`akt`) angezeigt.
 
-- **Zeile 2: Zieltemperatur**  
+- **Zeile 2: Zieltemperatur**
   Die Zieltemperatur wird 29 Minuten vor Terminbeginn erreicht. Die Vorheizzeit war damit ausreichend. Ob sie auch optimal war, lässt sich besser anhand mehrerer Termine beurteilen.
 
-- **Zeile 3: Terminbeginn**  
+- **Zeile 3: Terminbeginn**
   Zum Terminbeginn beträgt die Raumtemperatur 20,7 °C. Die Temperatur liegt somit 0,7 °C über dem Zielwert. Das zeigt, dass die Raumtemperatur nach Erreichen der Zieltemperatur noch weiter angestiegen ist.
 
-- **Zeile 4: Heizende**  
+- **Zeile 4: Heizende**
   Das Heizen endet 60 Minuten nach Terminbeginn, also 30 Minuten vor dem geplanten Terminende. Die bisher erreichte maximale Raumtemperatur beträgt weiterhin 20,7 °C.
 
-- **Zeile 5: Terminende**  
+- **Zeile 5: Terminende**
   Zum Terminende beträgt die Raumtemperatur noch 21,1 °C und liegt damit weiterhin über der gewünschten Wohlfühltemperatur von 20 °C. Das kann auf die Wärmespeicherung des Raums oder des Heizsystems zurückzuführen sein.
 
 > [!WARNING]
@@ -661,7 +661,7 @@ Die Heizkurvenkontrolle ist damit kein einmaliger Vorgang, sondern ein Werkzeug 
 ## Globale Einstellungen (Systemvariablen für `HK-Skript 2`)
 
 Diese Systemvariablen gelten global für alle Räume und werden bei der Installation
-angelegt. 
+angelegt.
 
 **Alle diese Werte lassen sich im Programm `HeizkalenderInstallation.exe` einfach anpassen.**
 
@@ -715,7 +715,7 @@ zusammengefasst werden. Der Heizkalender steuert dann nur die Heizgruppe: ein
 Schreibzugriff auf den Datenpunkt `SET_POINT_TEMPERATURE` der Gruppe wird von der CCU
 automatisch an alle Thermostate in der Gruppe weitergeleitet.
 
-**Es wird dringend empfohlen Heizgruppen zu nutzen, wenn mehrere Thermostate in einem Raum vorhanden sind. Oft empfiehlt es sich auch einen zusätzlichen Temperatursensor in der Gruppe zu nutzen.** 
+**Es wird dringend empfohlen Heizgruppen zu nutzen, wenn mehrere Thermostate in einem Raum vorhanden sind. Oft empfiehlt es sich auch einen zusätzlichen Temperatursensor in der Gruppe zu nutzen.**
 
 Die reine Steuerung von Thermostaten ist möglich, aber ungenau, weil die Isttemperatur am Thermostat (nahe des Heizkörpers) gemessen wird und nicht an einer Heizkörper abgewendeten Stelle. Zusätzlich steuer ein Temperatursensor in einer Heizgruppe alle Thermostate eines Raumes auf einmal an. Das erleichtert auch die manuelle Bedienung.
 
@@ -744,7 +744,7 @@ den Zustand. Danach genügt wieder das normale Tool für den Regelbetrieb.
 
 #### Konfiguration im Heizkalender
 
-Anmerkung: Die `HeizkalenderInstallation.exe`erlaubt eine einfache Zuordnung von Raum und zugehöriger Heizgruppe oder Thermostat. 
+Anmerkung: Die `HeizkalenderInstallation.exe`erlaubt eine einfache Zuordnung von Raum und zugehöriger Heizgruppe oder Thermostat.
 
 Die Zuordnung erfolgt in der Raum-Systemvariablen. Die Heizgruppe als Aktor eingetragen, mit Heiztyp `IP` und
 Kanal 1:
@@ -756,7 +756,7 @@ Kanal 1:
 ```
 
 Die Adresse der Heizgruppe (`INT0000001` o.ä.) lässt sich in der CCU-WebUI unter den
-Geräteeigenschaften der Heizgruppe ablesen. 
+Geräteeigenschaften der Heizgruppe ablesen.
 
 Die `HeizkalenderInstallation.exe` übernimmt die Adresse, wenn der Raum dort entsprechend konfiguriert wird.
 
@@ -792,12 +792,29 @@ Das abschließende Semikolon nach dem Modus gehört zu jedem Eintrag und trennt 
 
 ## Sonderbefehle in Terminen
 
-Um eine größere Flexibilität bei der Planung und Nutzung von Heizung/Schaltung zu ermöglichen können 
+Um eine größere Flexibilität bei der Planung und Nutzung von Heizung/Schaltung zu ermöglichen können
 über Sonderbefehle im Termintext spezielle Vorgaben gemacht werden.
 
 So lässt sich das Heizverhalten eines einzelnen Termins individuell steuern. Die entsprechenden Befehle werden in `#...#` eingeschlossen. Groß- und Kleinschreibung spielt keine Rolle.
 
 Diese Sonderbefehle können eine Heizung dauerhaft ein oder dauerhaft ausschalten (Urlaubsbetrieb). Es ist auch möglich einen Termin zu planen, also den Raum zu reservieren ohne die Heizung oder Schaltung zu aktivieren. (siehe unten)
+
+!!! info "ChurchTools: Sonderbefehle optional sperren"
+
+    Mit der optionalen Logik-Systemvariable
+    [`HK1-Sonderbefehle-Sperren`](entwickler.md#hk1-sonderbefehle-sperren) lässt
+    sich die gesamte Auswertung für das ChurchTools-Abrufskript deaktivieren.
+    Wahr bedeutet „Gesperrt“; Falsch oder eine fehlende Variable lassen das
+    bisherige Verhalten unverändert. Ein vorhandener Installationspräfix gehört
+    auch vor diesen Variablennamen.
+
+    Bei aktiver Sperre werden alle Termine als normale Buchungen behandelt.
+    Auch `#NH#` und `#NS#` verhindern dann keine Beheizung mehr. Die Sperre hebt
+    bereits bestehende Dauerzustände nicht auf und verändert keine Zugriffsrechte.
+
+    Das manuelle ChurchTools-Init-Skript legt die Variable mit Wahr an; vorhandene
+    Werte bleiben erhalten. Der Windows-Installer legt sie nicht an. Die anderen
+    Kalenderabrufskripte werden durch diese Variable nicht verändert.
 
 | Befehl | Wirkung |
 | :--- | :--- |
@@ -820,10 +837,13 @@ entscheidet `HK-Skript 1`, dass dieser Termin nicht in die Schaltliste kommt.
 
 - **ChurchDesk:** in den „Internen Notizen" des Termins (nicht in der öffentlichen
   Beschreibung, sonst wären sie für alle sichtbar).
-- **ChurchTools (iCal), iCal, Google:** Hier werden Sonderbefehle in der
+- **ChurchTools-API:** Titel, Untertitel und Beschreibung des Termins; die
+  optionale Sperrvariable muss fehlen oder Falsch sein, damit die Auswertung
+  erfolgt.
+- **iCal, Google:** Hier werden Sonderbefehle in der
   Terminbeschreibung bzw. im Titel ausgewertet, abhängig von der jeweiligen
   Skript-1-Variante.
-  
+
 > [!WARNING]
 > **Wird mit einem Termineintrag eine Gruppe von Räumen geschaltet (Saal, Foyer, WCS) dann gilt ein Sonderbefehl für diese gesamte Gruppe. `#AUS#` und `#EIN#` deaktivieren oder aktivieren alle  zugeordneten Räume.**
 >
@@ -834,14 +854,14 @@ entscheidet `HK-Skript 1`, dass dieser Termin nicht in die Schaltliste kommt.
 
 Unabhängig von der Nachtschaltung prüft `HK-Skript 3` bei jedem Lauf die Räume aus `HK2-HKG-Liste`. Für Räume im normalen Schaltzustand Ein (Status 1) wird geprüft, ob ein passender aktiver Listeneintrag vorhanden war. Fehlt er, etwa nach Terminlöschung oder verpasstem Ausschaltzeitpunkt, setzt die Auffanglogik den Raum auf Aus und steuert die Aktoren entsprechend an.
 
-Die Schaltlistenprüfung ist das Gegenstück zur Nachtschaltung: sie greift sofort im laufenden Betrieb, während die 
+Die Schaltlistenprüfung ist das Gegenstück zur Nachtschaltung: sie greift sofort im laufenden Betrieb, während die
 Nachtschaltung als nächtliche Generalabsicherung dient.
 
 Dauer-Aus und Dauer-Ein (Status 2 beziehungsweise 3) werden durch diese normale Auffangbedingung nicht wie Status 1 behandelt. Ein verpasstes RESET wird dadurch nicht automatisch nachgeholt.
 
 ## Nachtschaltung
 
-Eine optionale Nachtschaltung soll verhindern, dass Heizungen manuell eingeschaltet werden und eingeschaltet bleiben. 
+Eine optionale Nachtschaltung soll verhindern, dass Heizungen manuell eingeschaltet werden und eingeschaltet bleiben.
 
 Würde eine Heizung manuell eingeschaltet werden und der Nutzer vergisst das Ausschalten, dann hätte dies zur Folge, das die Heizung bis zum nächsten programmierten Schalttermin angeschaltet bleibt.
 
@@ -853,7 +873,7 @@ Ist `HK2-Hand-Grundtemp` auf `true` gesetzt, führt Skript 3 im Zeitfenster um 0
 - Im Modus HS wird nur der Schaltaktor angesteuert, nicht die Temperaturquelle.
 
 Die Prüfung und das Schalten erfolgen direkt am Aktor auf der CCU, nicht nur in
-der Systemvariablen. 
+der Systemvariablen.
 
 Die Nachtschaltung gleicht die Aktoren mit diesen Zuständen ab. Sie ist keine Garantie gegen jedes dauerhafte Heizen, etwa nach einem verpassten RESET oder einem nicht erreichbaren Aktor.
 
@@ -866,7 +886,7 @@ Die Nachtschaltung gleicht die Aktoren mit diesen Zuständen ab. Sie ist keine G
 ## Heizkalender Addon
 
 Das Heizkalender Addon stellt eine Weboberfläche auf der CCU bereit, über die der
-laufende Betrieb beobachtet und konfiguriert werden kann (Raumübersicht, Heizkurvenkontrolle, 
+laufende Betrieb beobachtet und konfiguriert werden kann (Raumübersicht, Heizkurvenkontrolle,
 Einstellungen, HK-Log, Sysog, Systemvariablen).
 
 Das Addon wird wie andere Zusatzsoftware auf der CCU über die *Einstellungen -> Systemsteurung -> Zusatzsoftware* installiert.

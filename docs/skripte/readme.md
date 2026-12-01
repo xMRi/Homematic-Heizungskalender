@@ -63,10 +63,22 @@ Dieses Skript dient zum Anlegen aller Systemvariablen um Termine aus den Ressour
 | :--------------- | :--------- |
 | HK1-CT-Gemeindename | Name der Gemeinde im ChurchTools URL. `xyz`.church.tools |
 | HK1-CT-Token | Login Token für einen Benutzer in ChurchTools. Dieses Login-Token muss einmalig ermittelt werden. Der Benutzer benötigt ausschließlich lesenden Zugriff auf die Kalender und Ressourcen. |
+| HK1-Sonderbefehle-Sperren | Optionale Logikvariable: Wahr sperrt sämtliche Kalender-Sonderbefehle; Falsch oder fehlend erhält die bisherige Auswertung. Bei Neuanlage durch dieses Init-Skript: Wahr. |
 
 Die lokalen Zugangsvorgaben im Init-Skript heißen `gemeindeName` (Subdomain, beispielsweise `xyz`) und `loginToken`. Bereits gefüllte Systemvariablen für Gemeindename und Token haben Vorrang; lokale Vorgaben befüllen nur leere Zugangsdatenvariablen. Mit vollständigen Zugangsdaten kann das Skript eine noch leere `HK1-R-Liste` aus den ChurchTools-Ressourcen aufbauen und fehlende Raum-Systemvariablen anlegen. Ist `HK1-R-Liste` bereits gefüllt, wird dieser Ressourcenabruf übersprungen. Die Einrichtung muss dafür nicht erneut durchgeführt werden, nur weil ein Skriptkommentar oder Verkettungsoperator bereinigt wurde.
 
-Lokale Bereinigungsprüfungen für Wetter- und Init-Skripte: `python3 Tests/Wetter-Init-Bereinigung/test_cleanup.py`. Sie prüfen die Stringverkettungen und die unveränderten Initialisierungsarrays, ohne Skripte auf der CCU oder API-Aufrufe auszuführen.
+Die optionale Variable `HK1-Sonderbefehle-Sperren` wird bewusst nicht vom
+Windows-Installer angelegt. Wer Sonderbefehle sperren möchte, kann sie über
+dieses manuelle Init-Skript einrichten oder in der CCU-WebUI als Logikvariable
+mit dem Wert Wahr anlegen. Ein vorhandener Installationspräfix ist zu beachten.
+Ein erneuter Init-Lauf überschreibt bereits vorhandene Werte nicht. Das übrige
+Init-Verhalten, insbesondere der Ressourcenaufbau bei leerer `HK1-R-Liste`,
+bleibt bestehen; das Init-Skript daher nicht ungeprüft als reine
+Einzelvariablen-Einrichtung behandeln.
+
+Verhalten und Grenzen: [HK1-Sonderbefehle-Sperren](../heizkalender/entwickler.md#hk1-sonderbefehle-sperren).
+
+Lokale Bereinigungsprüfungen für Wetter- und Init-Skripte: `python3 Tests/Wetter-Init-Bereinigung/test_cleanup.py`. Sie prüfen die Stringverkettungen und die beibehaltenen bisherigen Initialisierungseinträge, ohne Skripte auf der CCU oder API-Aufrufe auszuführen.
 
 ### HK-Init-Skript 1_Google.hsc
 
@@ -174,7 +186,13 @@ Skript für den Zugriff auf die internen Kalender in ChurchTools über die Churc
 
 Benötigte Variablen: `HK1-CT-Gemeindename`, `HK1-CT-Token`
 Sowie die Variablen: `HK1-R-Liste`, `HK2-HKG-Liste`, `HK1-Schaltliste`, `HK1-Log`, `HK1-Logging`
-Optional: `HK1-Vorlaufzeit`
+Optional: `HK1-Vorlaufzeit`, `HK1-Sonderbefehle-Sperren`
+
+Nur eine vorhandene und auf Wahr gesetzte Sperrvariable unterbindet die
+Sonderbefehlsauswertung. Das Skript veröffentlicht die betroffenen Termine dann
+mit normalem Steuerungswert. Lokale Prüfungen:
+`python3 Tests/ChurchTools-Sonderbefehle-Sperren/test_sperren.py`. Es handelt sich
+um Quelltext-/Modellprüfungen, nicht um einen CCU-Laufzeittest.
 
 ### HK-Skript 1_Google.hsc
 

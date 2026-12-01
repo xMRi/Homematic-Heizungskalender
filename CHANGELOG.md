@@ -13,6 +13,14 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- ChurchTools: Optionale Logik-Systemvariable `HK1-Sonderbefehle-Sperren` zum Überspringen sämtlicher Kalender-Sonderbefehle. Nur Wahr aktiviert die Sperre; Falsch oder fehlend erhält die bisherige Auswertung. Das manuelle ChurchTools-Init-Skript legt die Variable bei Neuanlage mit Wahr an und erhält bestehende Werte; der Windows-Installer bleibt unverändert. Zugehörige lokale Quelltext- und Modellprüfungen ergänzen die Abdeckung.
+
+### Geändert
+
+- Addon-Version auf 0.12.1 erhöht; die Systemvariablenansicht verlinkt `HK1-Sonderbefehle-Sperren` auf den neuen Dokumentationsabschnitt, auch bei einem Installationspräfix.
+
 ## [2026-11-30]
 
 ### Hinzugefügt

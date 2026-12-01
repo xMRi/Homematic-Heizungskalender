@@ -150,6 +150,23 @@ class PrefixTests(unittest.TestCase):
                 self.assertNotIn("GEHEIM", out)
                 self.assertIn("hk-table-inline", out)
 
+    def test_sysvars_sonderbefehle_sperren_link(self):
+        url = ("https://xmri.github.io/Homematic-Heizungskalender/"
+               "heizkalender/entwickler/#hk1-sonderbefehle-sperren")
+        for prefix in ("", "Test-", "A[.*]$"):
+            for value in ("0", "1"):
+                with self.subTest(prefix=prefix, value=value):
+                    name = prefix + "HK1-Sonderbefehle-Sperren"
+                    out, _ = self.render("sysvars.cgi", prefix, [
+                        f"===PREFIX==={prefix}\n{name}\t{value}\tSonderbefehle\n"])
+                    rows = re.findall(r"<tr>(.*?)</tr>", out, re.S)
+                    matching = [row for row in rows
+                                if unescape(row).startswith(f"<td>{name} <a ")]
+                    self.assertEqual(len(matching), 1)
+                    self.assertIn(f'href="{url}"', matching[0])
+                    self.assertIn(f"</td><td>{value}</td><td>Sonderbefehle</td>",
+                                  matching[0])
+
     def test_parallel_namespace_predicates(self):
         # Wertet genau die StartsWith-Prädikate aus den echten Query-Quellen aus.
         # ReGa-Ausführung bleibt explizit außerhalb dieses lokalen Modells.

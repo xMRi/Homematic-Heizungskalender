@@ -1,6 +1,6 @@
 !// Skript 1 um die Termine aus ChurchTools auszulesen (API)
 !//================================================================================================
-!// Stand:    30.11.2026
+!// Stand:    01.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -22,6 +22,7 @@
 !// Skript sollte alle 30min laufen
 !//
 
+!// TT:  2026-12-01 Optionale Sonderbefehlsperre lesen, damit Kalendertexte nur normale Buchungen auslösen.
 !// TT:  2026-11-30 Verbliebene Präfix-Stringverkettungen gemäß Projektregel mit # statt + schreiben;
 !//                 Kalenderabruf und Debugausgaben unverändert lassen.
 !// MRi: 2026-11-07 Schaltliste bis 30 Minuten nach dem spätesten raumbezogenen Ausschaltzeitpunkt halten.
@@ -59,6 +60,13 @@ integer zeitVorlauf=12*60;		!// 12 Stunden (Default, falls HK1-Vorlaufzeit nicht
 object objVorlaufzeit = dom.GetObject(vrp#"HK1-Vorlaufzeit");
 if(objVorlaufzeit) {
   zeitVorlauf = objVorlaufzeit.State().ToInteger();
+}
+
+!// Fehlende Sperrvariable erhält das bisherige Verhalten.
+boolean sonderbefehleSperren=false;
+object objSonderbefehleSperren=dom.GetObject(vrp#"HK1-Sonderbefehle-Sperren");
+if(objSonderbefehleSperren){
+  sonderbefehleSperren=objSonderbefehleSperren.State();
 }
 
 !// Logging in "Log" mit 1 zwingend einschalten oder mit -1 zwingend Ausschalten
@@ -310,38 +318,41 @@ if (stdout.Contains("\"meta\":{\"count\":0}")){
     !// Beschreibung muss noch auf Tokens geprüft werden.
     !// #EIN#, #AUS#, #GT#, #NS#, #NH#, #NORMAL#, #RESET#, #<zahl><text>#
     string cap="0";
-    !// Sonderbefehl suchen
-    iPos = strDesc.Find("#");
-    if (iPos>=0){
-      strTemp = strDesc.Substr(iPos+1,strDesc.Length()-iPos-1);
-      iPos = strTemp.Find("#");
-      !// Ende vorhanden?
+    !// Sperrt die Auswertung von Kalender-Sonderbefehlen. Bei aktiver Sperre werden alle Termine als normale Buchungen behandelt.
+    if(!sonderbefehleSperren){
+      !// Sonderbefehl suchen
+      iPos = strDesc.Find("#");
       if (iPos>=0){
-        !// Englische (Dezimalpunkt) Deutsche (Dezimalkomma) Konvertierung
-        strTemp = strTemp.Substr(0,iPos).ToUpper();
-        strTemp.Replace(",",".");
-        if (strTemp=="EIN"){
-          !// Dauer EIN
-          cap = "-2";
-        }elseif(strTemp=="AUS"){
-          !// Dauer AUS
-          cap = "-1";
-        }elseif((strTemp=="NORMAL") || (strTemp=="RESET")){
-          !// Zurücksetzen RESET AUS/EIN
-          cap = "-3";
-        }elseif((strTemp=="GT")){
-          !// Grundtemperatur GT
-          cap = dom.GetObject(vrp#"HK2-Grundtemperatur").State().ToFloat().ToString(1);
-        }elseif((strTemp=="NH") || (strTemp=="NS")){
-          !// Nicht schalten/heizen (Es wird kein Listeneintrag erzeugt)
-          cap = "";
-        }else{
-          !// Nimm die Zahl, die hier kommt.
-          cap = strTemp.ToFloat();
-          if ((cap>0) && (cap<30)){
-            cap = cap.ToString(1);
+        strTemp = strDesc.Substr(iPos+1,strDesc.Length()-iPos-1);
+        iPos = strTemp.Find("#");
+        !// Ende vorhanden?
+        if (iPos>=0){
+          !// Englische (Dezimalpunkt) Deutsche (Dezimalkomma) Konvertierung
+          strTemp = strTemp.Substr(0,iPos).ToUpper();
+          strTemp.Replace(",",".");
+          if (strTemp=="EIN"){
+            !// Dauer EIN
+            cap = "-2";
+          }elseif(strTemp=="AUS"){
+            !// Dauer AUS
+            cap = "-1";
+          }elseif((strTemp=="NORMAL") || (strTemp=="RESET")){
+            !// Zurücksetzen RESET AUS/EIN
+            cap = "-3";
+          }elseif((strTemp=="GT")){
+            !// Grundtemperatur GT
+            cap = dom.GetObject(vrp#"HK2-Grundtemperatur").State().ToFloat().ToString(1);
+          }elseif((strTemp=="NH") || (strTemp=="NS")){
+            !// Nicht schalten/heizen (Es wird kein Listeneintrag erzeugt)
+            cap = "";
           }else{
-            cap = "0";
+            !// Nimm die Zahl, die hier kommt.
+            cap = strTemp.ToFloat();
+            if ((cap>0) && (cap<30)){
+              cap = cap.ToString(1);
+            }else{
+              cap = "0";
+            }
           }
         }
       }

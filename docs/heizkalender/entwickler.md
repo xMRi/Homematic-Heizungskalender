@@ -81,7 +81,7 @@ Release-Standes gehören zusammen und müssen gemeinsam eingespielt werden.
 
 Die hier genannten Systemvariablennamen sind Basisnamen. Bei einer Installation mit Namenspräfix wird dieser direkt vorangestellt, auch bei Raumvariablen und deren Referenzen in Listen. Das Addon wählt die anzuzeigende Installation über die optionale, manuell gepflegte Zeichenketten-Systemvariable [`HK-Addon-Prefix`](../addon/anwenderhandbuch.md#hk-addon-prefix). Diese Auswahlvariable selbst bleibt unpräfigiert und wird weder vom Installer noch von den Initialisierungsskripten angelegt oder geändert. Fehlend oder leer bedeutet die Installation ohne Präfix; die Auswahl ändert keine Heizungssteuerung.
 
-`HK-Skript 1` läuft alle 30 Minuten. `HK-Skript 2` und `HK-Skript 3` laufen beide alle 5 Minuten.  
+`HK-Skript 1` läuft alle 30 Minuten. `HK-Skript 2` und `HK-Skript 3` laufen beide alle 5 Minuten.
 Dadurch kann es zu gleichzeitigen Laufzeiten kommen. Alle Skripte sind über Verzögerungen so eingestellt dass die Reihenfolge immer `HK-Skript 1` ->`HK-Skript 2` -> `HK-Skript 3` garantiert ist.
 
 
@@ -91,6 +91,36 @@ Die vier zentralen Schnittstellenvariablen haben ein festgelegtes Textformat.
 Änderungen am Format erfordern immer eine gleichzeitige Anpassung aller
 Skripte, die diese Variable lesen oder schreiben, sowie des Addons, das die
 Variablen für die Anzeige im Browser parst.
+
+### HK1-Sonderbefehle-Sperren
+
+Optionale Logik-Systemvariable ausschließlich für `HK-Skript 1_ChurchTools.hsc`.
+Ein konfigurierter Namenspräfix wird wie bei den übrigen HK1-Variablen vorangestellt.
+
+| Zustand | Verhalten |
+| --- | --- |
+| Nicht vorhanden oder Falsch (`0`, „Erlaubt“) | Bestehende Sonderbefehlsauswertung bleibt aktiv. |
+| Wahr (`1`, „Gesperrt“) | Die gesamte Sonderbefehlsauswertung wird übersprungen. Jeder Termin erhält den normalen Steuerungswert `0`. |
+
+Die Sperre betrifft `#EIN#`, `#AUS#`, `#RESET#`, `#NORMAL#`, `#GT#`, `#NH#`,
+`#NS#` und Temperaturvorgaben. Ein Termin mit `#NH#` oder `#NS#` wird bei aktiver
+Sperre als normale Buchung veröffentlicht, statt ausgeschlossen zu werden.
+Kalenderabruf, Ressourcenzuordnung und normale Schaltplanung bleiben unverändert.
+Andere Kalenderabrufskripte werten diese Variable nicht aus.
+
+Das ChurchTools-Skript liest die Variable einmal je Lauf. Die normale Vorgabe
+`cap="0"` bleibt außerhalb des gesperrten Auswertungsblocks erhalten. Bereits
+gesetzte Dauerzustände werden durch die Sperre nicht aufgehoben; sie sind vor
+der Übernahme bei Bedarf getrennt zurückzusetzen.
+
+`Skripte/HK-Init-Skript 1_ChurchTools.hsc` legt die Variable bei manueller
+Einrichtung mit Wahr an. Der vorhandene Existenzschutz erhält bereits gesetzte
+Werte, auch Falsch. Der Windows-Installer legt die optionale Variable bewusst
+nicht an; Installationen ohne sie behalten das bisherige Verhalten. Die
+Sperrvariable ändert keine CCU- oder ChurchTools-Zugriffsrechte.
+
+Lokale Quelltext- und Modellprüfungen stehen unter
+`Tests/ChurchTools-Sonderbefehle-Sperren/`. Sie ersetzen keinen CCU-Laufzeittest.
 
 ### HK1-R-Liste
 
@@ -201,14 +231,14 @@ Trennzeichen innerhalb eines Wertes:
 
 Beispiele:
 
-- `0;H;IP;18;0;30;...`  
+- `0;H;IP;18;0;30;...`
     Heizmodus, HmIP-Thermostat, 18 °C, keine abweichende Grundtemperatur, keine individuelle Vorheizzeit, 30 min vor Terminende aus, keine abweichende minimale Vorheizzeit (15min Default)
-- `0;H;IP;21/16;60*1.5*45;30;...`  
+- `0;H;IP;21/16;60*1.5*45;30;...`
     wie oben, aber 21 °C Wohlfühltemperatur, 16 °C Grundtemperatur, 60 min Vorheizzeit mit Faktor 1,5, die Vorheizzeit beträgt mindestens 45min
-- `0;HS;SW;21;0;30;BidCoS-RF.ABC12345:1;BidCoS-RF.DEF67890:1`  
-    Heizen + Schalten, keine abweichende Grundtemperatur, keine individuelle Vorheizzeit, 30 min vor Terminende aus, keine abweichende minimale Vorheizzeit (15min Default)  
+- `0;HS;SW;21;0;30;BidCoS-RF.ABC12345:1;BidCoS-RF.DEF67890:1`
+    Heizen + Schalten, keine abweichende Grundtemperatur, keine individuelle Vorheizzeit, 30 min vor Terminende aus, keine abweichende minimale Vorheizzeit (15min Default)
     Thermostat an Feld 6, ein Schaltaktor an Feld 7
-- `0;V;SW;21;0;0;xyz`  
+- `0;V;SW;21;0;0;xyz`
     Variable *xyz*, auf true setzen
 
 #### Betriebsmodi im Detail
@@ -321,7 +351,7 @@ Der ChurchTools-Adapter prüft Temperaturvorgaben vor der Formatierung strikt au
 
 Um die Vorlaufzeiten korrekt schalten zu können müssen auch alle Termine in der Zukunft aus dem entsprechenden Zeitfenster gelesen werden. Sind Vorheizzeiten sehr lange, muss dieses Zeitfenster evtl. vergrößert werden.
 
-Optionale Systemvariable (Typ Integer, Einheit: min). Legt fest, wie weit Skript 1 
+Optionale Systemvariable (Typ Integer, Einheit: min). Legt fest, wie weit Skript 1
 beim Einlesen des Kalenders in die Zukunft schaut (Zeithorizont für die
 Terminabfrage). Wird die Variable nicht angelegt, verwendet Skript 1 den
 hardcodierten Default von 720 min (12 Stunden).
@@ -459,7 +489,7 @@ Zusätzlich startet ein beobachteter Wechsel vom bereits protokollierten Aus-Zus
 | 3 | 8 | Hinweis „kein Temperatursensor" bereits geloggt (wird nur einmal pro Heizphase eingetragen) |
 | 4 | 16 | Terminende bereits geloggt |
 | 5 | 32 | Terminbeginn bereits geloggt |
-  
+
 
 Beispiel: `#HKG-Raum-KlSaal;1;18.8;2026-11-23 18:00:00;2026-11-23 12:55:30;1795451400#HKG-Raum-Foyer;3;21.1;2026-11-23 18:00:00;2026-11-23 12:55:30;1795451400`
 

@@ -154,6 +154,7 @@ set doc_dev         "${doc_base}/heizkalender/entwickler/"
 set doc_dev_rliste  "${doc_dev}#hk1-r-liste"
 set doc_dev_hkgl    "${doc_dev}#hk2-hkg-liste"
 set doc_dev_sl      "${doc_dev}#hk1-schaltliste"
+set doc_dev_sonderbefehle "${doc_dev}#hk1-sonderbefehle-sperren"
 set doc_dev_vlz1    "${doc_dev}#hk1-vorlaufzeit"
 set doc_dev_vlz2    "${doc_dev}#hk2-schaltzeiten"
 set doc_dev_kurve          "${doc_dev}#hk2-kurve"
@@ -179,6 +180,7 @@ set doc_links [list \
     HK1-Logging                   $doc_skripte_log \
     HK1-R-Liste                   $doc_dev_rliste \
     HK1-Schaltliste               $doc_dev_sl \
+    HK1-Sonderbefehle-Sperren      $doc_dev_sonderbefehle \
     HK1-Vorlaufzeit               $doc_dev_vlz1 \
     HK2-Log                       $doc_skripte_log \
     HK2-Logging                   $doc_skripte_log \

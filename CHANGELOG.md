@@ -39,6 +39,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Behoben
 
+- Addon: Leere Einträge in `HK2-HKG-Liste` als „(keine Raumzuordnung)“ anzeigen, damit die positionsbasierte Zuordnung erhalten bleibt.
 - Addon: ReGa-Fehlerseiten mit ISO-8859-1-Header, passendem Meta-Tag und HTML-geschütztem Fehlertext ausgeben. Ungenutzte aktuelle Außentemperaturabfrage im Rechner entfernt und veraltete USB-/Schwellenkommentare berichtigt. Normale Ansichten, JavaScript und CSS bleiben unverändert.
 - Protokollsicherung: Apostrophe auch bei Prüf-, Such-, Lese- und Löschaufrufen korrekt an die Shell übergeben, ungenutztes aktDateTime entfernen sowie Kommentare und die Dokumentation der Dateidatumsbildung präzisieren. Dateinamen, Loginhalt und Rotation bleiben unverändert.
 - Skript 2: Ungenutzte Aktorenlisten-Deklaration entfernt, fehlende Ressourcen-ID und das Überspringen ihres Schaltlisteneintrags korrekt melden sowie Kommentare zu festen S/V-Raumversätzen und die Variablenliste berichtigen. Berechnung und Fehlerbehandlung bleiben unverändert.

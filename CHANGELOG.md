@@ -21,6 +21,10 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 - Addon-Version auf 0.12.1 erhöht; die Systemvariablenansicht verlinkt `HK1-Sonderbefehle-Sperren` auf den neuen Dokumentationsabschnitt, auch bei einem Installationspräfix.
 
+### Behoben
+
+- Dokumentation: Im Modus HS ausdrücklich auf die fehlende automatische Grundtemperaturhaltung und den fehlenden kalenderunabhängigen Frostschutz hinweisen. Die allgemeine Beschreibung der Temperaturhaltung auf den Thermostatmodus und eine verfügbare Wärmeversorgung begrenzen.
+
 ## [2026-11-30]
 
 ### Hinzugefügt

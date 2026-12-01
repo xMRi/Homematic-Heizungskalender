@@ -277,7 +277,25 @@ separatem Stellantrieb.
 | AT-Schwelle | Wie `H`: Heizvorgang wird unterdrückt wenn AT ≥ Grenze |
 | Einschalten | Schaltet die Aktoren ab Feld 7 ein; der Thermostat an Feld 6 dient nur als Temperaturquelle |
 | Ausschalten | Schaltet die Aktoren ab Feld 7 aus; keine Soll- oder Grundtemperaturänderung an der Temperaturquelle |
+| Grundtemperaturhaltung / Frostschutz | Keine kalenderunabhängige Regelung: Ein Unterschreiten der Grundtemperatur oder einer Schutztemperatur erzeugt keine zusätzliche Heizphase. |
 | Heizkurvenkontrolle | Aktiv |
+
+!!! warning "HS-Grundtemperatur ist keine geregelte Untergrenze"
+
+    Der Sensor an Feld 6 liefert die Isttemperatur für die Vorheizberechnung.
+    Skript 3 schaltet die Aktoren ab Feld 7 anhand der Schaltliste und der
+    Dauerzustände, nicht aufgrund einer kalenderunabhängigen Temperaturregelung.
+    Ohne aktive Heizphase werden die Schaltaktoren im normalen Zustand
+    ausgeschaltet; Dauer-Ein bleibt davon ausgenommen. Die
+    konfigurierte Grundtemperatur ist in HS eine Berechnungsgröße, kein Sollwert,
+    der an die Temperaturquelle geschrieben und automatisch gehalten wird.
+
+    Eine zusätzliche Schutzregelung müsste auch bei leerem Kalender alle
+    vorgesehenen Räume prüfen und mit normalen Heizphasen, Dauerzuständen und
+    der Nachtschaltung abgestimmt sein. Eine solche Regelung ist derzeit nicht
+    implementiert. Sensorlose Räume, Wärmeversorgung und die tatsächliche
+    Leitungsführung erfordern eine anlagenspezifische Prüfung; ein Softwarestatus
+    allein belegt weder Heizwasserdurchfluss noch Leitungsschutz.
 
 ##### `S` — Schalten
 

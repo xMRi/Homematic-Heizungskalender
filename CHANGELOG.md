@@ -13,6 +13,10 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Skript 3: Gemeinsam verwendete Schaltaktoren in S-/HS-Räumen beim normalen Terminende, bei der Nachtschaltung und in der Auffanglogik erst ausschalten, wenn kein anderer Raum mehr einen aktiven Schaltbedarf oder Dauer-Ein hat. Der endende Raum erhält weiterhin Status Aus; weitere eigene Aktoren werden unabhängig behandelt. Kanalobjekt-IDs berücksichtigen unterschiedliche Namen desselben Kanals. Thermostat- und Variablensteuerung sowie direkte Kalender-Sonderbefehle bleiben unverändert. Zugehörige lokale Quellblock-Mocktests und Dokumentation ergänzt.
+
 ### Hinzugefügt
 
 - Wetter- und Init-Skripte: Gezielte Quelltextprüfungen für sieben Stringverkettungen und die unveränderten, indexgleichen Initialisierungsarrays.

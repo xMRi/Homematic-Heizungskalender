@@ -124,6 +124,9 @@ Die `HeizkalenderInstallation.exe` unterstützt verschiedene Kommandozeilenparam
   Startet das Installationstool im Simulationsmodus. Dabei werden keine Änderungen an einer CCU vorgenommen. Eine Verbindung zu einer CCU ist nicht erforderlich.  
   Alle Änderungen werden stattdessen lokal auf dem Rechner in der Registry gespeichert. So können die Funktionen des Installationstools ausprobiert und verschiedene Installationsszenarien durchgespielt werden.
 
+- **-export**  
+  Diese Option speicher alle Programme unter ihrem Namen im temporären Windows Verzeichnis mit dem Prefix "HeizkalenderInstallation_Program_". Damit lassen sich für eine Analyse der Stand aller Dateien einzeln kontrollieren.
+
 ## Beschreibung der `HeizkalenderInstallation.exe`
 
 Im Folgenden werden die einzelnen Seiten der `HeizkalenderInstallation.exe` beschrieben.
@@ -586,6 +589,8 @@ Die Ausgabe der Log-Dateien erfolgt automatisch im zugehörigen Ordner für temp
     Alle installierten Programme werden heruntergeladen und in dieser Protokolldatei gespeichert. Für jedes Gerät wird eine Ausgabezeile erzeugt. Zeilenschaltungen innerhalb des Programms werden durch ein %0A ersetzt. Auch bestimmte Sonderzeichen werden auf diese Weise substituiert.
 - `HeizkalenderInstallation_SysVars.log`
     Bei Programmstart werden alle Systemvariablen, deren Inhalt und Typ in dieser Datei ausgegeben.
+- `HeizkalenderInstallation_Program_<name>.log`
+    Diese Dateien werden nur ausgegeben, wenn die Option *-export* beim Programmstart angegeben wird. Hierbei wird für jedes Programm in der CCU der Skript-Code ausgegeben. (Sofern vorhanden)
 
 ### Folgenden Logdateien werden beim Beenden des Installatinsprogramms erzeugt, wenn die CCU aktualisiert wird
 

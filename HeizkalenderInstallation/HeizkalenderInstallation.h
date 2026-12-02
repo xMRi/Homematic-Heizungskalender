@@ -116,6 +116,7 @@ public:
 	bool m_bSimulation;
 	bool m_bForceUpdate;
 	bool m_bNoProgramUpdate;
+	bool m_bExport;
 	bool m_bConnected;
 	CString m_strCCU_host;
 	bool	m_bCloudMatic{};			// CloudMatic nutzen, sonst lokale CCU

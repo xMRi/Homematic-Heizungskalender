@@ -69,7 +69,6 @@ teurer als ZigBee und ähnliche Systeme. Das Heizkalender-Team ist offen für an
 Smarthome-Systeme und würde eine Verknüpfung unterstützen. Eine eigene Initiative dazu
 ist jedoch nicht möglich.
 
-
 ## Wie/Was kann der Heizkalender steuern?
 
 Der Heizkalender wurde ursprünglich für die zeitgesteuerte Steuerung von Heizungen entwickelt. Darüber hinaus lassen sich mit ihm auch beliebige andere Schaltaktoren ansteuern. In Verbindung mit eigenen Skripten können zudem komplexere Steuerungsaufgaben umgesetzt werden.
@@ -120,7 +119,6 @@ Dafür stehen vier Betriebsmodi zur Verfügung:
     Beim Einschalten wird die Systemvariable auf `true`, beim Ausschalten auf `false` gesetzt. Eigene Skripte können den Wert dieser Variable auswerten und daraufhin weitere komplexe Aktionen ausführen.
 
     Dieser Modus eignet sich insbesondere für komplexere Steuerungsaufgaben, die sich nicht unmittelbar mit einem der drei anderen Modi abbilden lassen. Auf diese Weise kann der Heizkalender als zeitgesteuerter Auslöser für individuelle Automatisierungen dienen.
-
 
 ## Wie der Heizkalender funktioniert
 
@@ -656,7 +654,6 @@ Die fünf Einträge zeigen beispielhaft den Ablauf eines Heizvorgangs:
 > [!WARNING]
 > **Ein Neustart der CCU kann dazu führen, dass Einträge der Heizkurvenkontrolle verändert werden und nicht verlässlich sind. Nach dem Neustart melden Thermostate eine Isttemperatur von 0°C bis ein erster neuer Funkkontakt hergestellt wird. Dies kann die Protokollierung und Berechnung von Schaltzeiten stören. Die Berechnung und Einträge der Heizkurvenprotokolle sollten sich nach einer Stunde sich wieder normalisiert.**
 
-
 ### Wie verschafft man sich schnell einen Überblick, ob die Vorheizzeiten passen?
 
 Auch hier bietet das Heizkalender Addon eine hilfreiche Übersicht. Für eine erste Beurteilung eignet sich insbesondere das Ereignis **Zieltemperatur**. Entscheidend ist dabei der Zeitwert relativ zum Terminbeginn.
@@ -870,7 +867,6 @@ entscheidet `HK-Skript 1`, dass dieser Termin nicht in die Schaltliste kommt.
 >
 > **Das gilt auch für Temperatur Befehle. #21# setzt die Raumtemperatur von 21 Grad für alle Räume auch wenn unterschiedliche Grund- und Wohlfühltemperaturen für diese Räume definiert sind.**
 
-
 ## Laufende Schaltlistenprüfung
 
 Unabhängig von der Nachtschaltung prüft `HK-Skript 3` bei jedem Lauf die Räume aus `HK2-HKG-Liste`. Für Räume im normalen Schaltzustand Ein (Status 1) wird geprüft, ob ein passender aktiver Listeneintrag vorhanden war. Fehlt er, etwa nach Terminlöschung oder verpasstem Ausschaltzeitpunkt, setzt die Auffanglogik den Raum auf Aus und steuert die Aktoren entsprechend an.
@@ -879,6 +875,24 @@ Die Schaltlistenprüfung ist das Gegenstück zur Nachtschaltung: sie greift sofo
 Nachtschaltung als nächtliche Generalabsicherung dient.
 
 Dauer-Aus und Dauer-Ein (Status 2 beziehungsweise 3) werden durch diese normale Auffangbedingung nicht wie Status 1 behandelt. Ein verpasstes RESET wird dadurch nicht automatisch nachgeholt.
+
+### Gemeinsam verwendete Schaltaktoren
+
+Nutzen mehrere Räume im Modus Schalten (`S`) oder Heizen + Schalten (`HS`)
+denselben Schaltkanal, bleibt dieser eingeschaltet, solange ihn noch eine
+aktive Heiz- oder Schaltphase eines anderen Raums benötigt. Erst der letzte
+endende Bedarf gibt den gemeinsamen Aktor zum Ausschalten frei. Dauer-Ein
+eines anderen Raums hält ihn ebenfalls eingeschaltet.
+
+Das gilt beim normalen Terminende, in der laufenden Schaltlistenprüfung und
+bei der Nachtabschaltung. Der endende Raum wird trotzdem als Aus geführt;
+seine anderen, nicht gemeinsam benötigten Aktoren werden ausgeschaltet.
+Es ist keine zusätzliche Einrichtung nötig.
+
+Die Temperaturquelle eines HS-Raums zählt dabei nicht als Schaltaktor.
+Thermostatsteuerung, Variablensteuerung und ausdrückliche Kalender-Sonderbefehle
+bleiben unverändert. Der Schutz ist keine Bestätigung der tatsächlichen
+Aktorausführung.
 
 ## Nachtschaltung
 
@@ -892,6 +906,9 @@ Ist `HK2-Hand-Grundtemp` auf `true` gesetzt, führt Skript 3 im Zeitfenster um 0
 - Bei Status 0 oder Dauer-Aus (Status 2) wird die konfigurierte Grundtemperatur beziehungsweise Aus angesteuert.
 - Dauer-Ein (Status 3) bleibt als dauerhafter Zustand berücksichtigt: Zieltemperatur beziehungsweise Ein wird angesteuert.
 - Im Modus HS wird nur der Schaltaktor angesteuert, nicht die Temperaturquelle.
+
+Ein gemeinsam verwendeter Schaltaktor wird dabei nicht ausgeschaltet, solange
+ihn eine aktive Schaltphase oder Dauer-Ein eines anderen S-/HS-Raums benötigt.
 
 Die Prüfung und das Schalten erfolgen direkt am Aktor auf der CCU, nicht nur in
 der Systemvariablen.

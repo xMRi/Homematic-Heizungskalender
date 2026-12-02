@@ -13,6 +13,10 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Skript 3: Gemeinsam verwendete Schaltaktoren in S-/HS-Räumen beim normalen Terminende, bei der Nachtschaltung und in der Auffanglogik erst ausschalten, wenn kein anderer Raum mehr einen aktiven Schaltbedarf oder Dauer-Ein hat. Der endende Raum erhält weiterhin Status Aus; weitere eigene Aktoren werden unabhängig behandelt. Kanalobjekt-IDs berücksichtigen unterschiedliche Namen desselben Kanals. Thermostat- und Variablensteuerung sowie direkte Kalender-Sonderbefehle bleiben unverändert. Zugehörige lokale Quellblock-Mocktests und Dokumentation ergänzt.
+
 ### Hinzugefügt
 
 - ChurchTools: Optionale Logik-Systemvariable `HK1-Sonderbefehle-Sperren` zum Überspringen sämtlicher Kalender-Sonderbefehle. Nur Wahr aktiviert die Sperre; Falsch oder fehlend erhält die bisherige Auswertung. Das manuelle ChurchTools-Init-Skript legt die Variable bei Neuanlage mit Wahr an und erhält bestehende Werte; der Windows-Installer bleibt unverändert. Zugehörige lokale Quelltext- und Modellprüfungen ergänzen die Abdeckung.
@@ -59,6 +63,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Behoben
 
+- Addon: Leere Einträge in `HK2-HKG-Liste` als „(keine Raumzuordnung)“ anzeigen, damit die positionsbasierte Zuordnung erhalten bleibt.
 - Addon: ReGa-Fehlerseiten mit ISO-8859-1-Header, passendem Meta-Tag und HTML-geschütztem Fehlertext ausgeben. Ungenutzte aktuelle Außentemperaturabfrage im Rechner entfernt und veraltete USB-/Schwellenkommentare berichtigt. Normale Ansichten, JavaScript und CSS bleiben unverändert.
 - Protokollsicherung: Apostrophe auch bei Prüf-, Such-, Lese- und Löschaufrufen korrekt an die Shell übergeben, ungenutztes aktDateTime entfernen sowie Kommentare und die Dokumentation der Dateidatumsbildung präzisieren. Dateinamen, Loginhalt und Rotation bleiben unverändert.
 - Skript 2: Ungenutzte Aktorenlisten-Deklaration entfernt, fehlende Ressourcen-ID und das Überspringen ihres Schaltlisteneintrags korrekt melden sowie Kommentare zu festen S/V-Raumversätzen und die Variablenliste berichtigen. Berechnung und Fehlerbehandlung bleiben unverändert.

@@ -311,6 +311,8 @@ Liest `/var/log/messages` direkt. Kein ReGa-Aufruf. Zeitstempel im Linux-Syslog-
 
 Liest die `HK-*`-, `HK1-*`-, `HK2-*`-, `HK3-*`- und `HKG-Raum-*`-Variablen der ausgewählten Installation sowie die globale Auswahlvariable `HK-Addon-Prefix` über die ReGa-API. Rein lesend. Gruppierung und Dokumentationslinks verwenden die Basisnamen ohne Installationspräfix.
 
+In `HK2-HKG-Liste` bleiben leere Einträge am Anfang, zwischen Raumzuordnungen und am Ende als eigene Tabellenzeilen mit „(keine Raumzuordnung)“ sichtbar. Damit bleibt die positionsbasierte Zuordnung zu `HK1-R-Liste` erkennbar. Eine vollständig leere Zeichenkette wird weiterhin als „(leer)“ angezeigt.
+
 Besondere Darstellung für `HK-RäumeHeizkurvenkontrolle`: Der Wert hat das Format `#Raumvariable;Status;IstTemp#...`. Der Status-Wert ist ein Bitmap:
 
 | Bit | Wert | Bedeutung |

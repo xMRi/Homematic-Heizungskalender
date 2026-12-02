@@ -392,7 +392,7 @@ proc render_hkgliste {val} {
     set html "<table class=\"hk-table hk-table-inline\">\n"
     append html "  <tr><th>Raum-Systemvariable(n)</th></tr>\n"
     foreach entry $entries {
-        if {[string equal $entry ""]} { continue }
+        if {[string equal $entry ""]} { set entry "(keine Raumzuordnung)" }
         append html "  <tr><td>[htmlquote $entry]</td></tr>\n"
     }
     append html "</table>\n"

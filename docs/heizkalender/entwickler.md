@@ -84,7 +84,6 @@ Die hier genannten Systemvariablennamen sind Basisnamen. Bei einer Installation 
 `HK-Skript 1` läuft alle 30 Minuten. `HK-Skript 2` und `HK-Skript 3` laufen beide alle 5 Minuten.
 Dadurch kann es zu gleichzeitigen Laufzeiten kommen. Alle Skripte sind über Verzögerungen so eingestellt dass die Reihenfolge immer `HK-Skript 1` ->`HK-Skript 2` -> `HK-Skript 3` garantiert ist.
 
-
 ## Systemvariablen-Formate
 
 Die vier zentralen Schnittstellenvariablen haben ein festgelegtes Textformat.
@@ -332,6 +331,44 @@ Systemvariablen reagieren (z.B. Lüftung, Beschattung, Benachrichtigungen).
 > nicht aufgerufen werden. Systemvariablen haben keine HSS-Datenpunkte.
 > Code, der auf Felder der Raumvariable zugreift, muss den Modus prüfen.
 
+#### Gemeinsam verwendete Schaltaktoren
+
+Mehrere Raumvariablen im Modus `S` oder `HS` können denselben Schaltkanal
+verwenden. Beim normalen Terminende darf nicht der zuerst endende Raum diesen
+Kanal ausschalten, solange ein anderer Raum noch eine aktive Schaltphase hat.
+Skript 3 prüft den Bedarf deshalb je Schaltaktor, auch bei der Nachtschaltung
+und der Auffanglogik nach Terminlöschung oder verpasstem Ausschaltzeitpunkt.
+
+Die Identität wird anhand der Kanalobjekt-ID verglichen. Unterschiedliche
+Namen oder Adressen desselben Kanalobjekts zählen als derselbe Aktor;
+verschiedene Kanäle desselben Geräts bleiben getrennt. In `HS` wird die
+Temperaturquelle an Index 6 nicht als Schaltaktor berücksichtigt.
+
+Ein anderer Raum hält den Aktor bei einer gültigen, aktuell laufenden normalen
+Schaltphase oder bei Dauer-Ein. Ein zukünftiger oder abgelaufener Termin sowie
+Dauer-Aus allein erzeugen keinen Bedarf. Die bestehende Mindestdauer für das
+normale Einschalten und das Ausschaltzeitfenster bleiben erhalten.
+
+Phasen, die bereits im regulären Ausschaltfenster enden, halten andere Räume
+nicht mehr zurück. Sonst könnten zwei fast gleichzeitig endende Räume sich
+gegenseitig vor dem Ausschalten schützen, beide Status Aus erhalten und das
+gemeinsame Relais eingeschaltet lassen. Ein weiteres, länger laufendes
+Intervall desselben fremden Raums schützt den Kanal weiterhin.
+
+Der endende Raum erhält trotzdem Status Aus. Nur gemeinsam benötigte Aktoren
+bleiben an; weitere eigene Aktoren werden unabhängig davon ausgeschaltet.
+Der Softwarestatus beschreibt daher den Bedarf dieses Raums, nicht zwingend
+den Zustand eines gemeinsam verwendeten Relais. Fehlende Steuerobjekte und
+Datenpunkte werden weiterhin einzeln behandelt, ohne neue Gesamtprüfung oder
+Funkbestätigung.
+
+Thermostatsteuerung (`H`), Variablensteuerung (`V`) und die direkten
+Kalender-Sonderbefehle bleiben von dieser Terminende-Korrektur unberührt.
+Insbesondere sind ausdrückliche Sonderbefehle kein Bestandteil der
+raumübergreifenden Bedarfssicherung. Es sind keine neuen Systemvariablen oder
+Installer-Anpassungen nötig. Lokale Quellblock-Mocktests stehen unter
+`Tests/Skript3-Gemeinsame-Aktoren/`; sie ersetzen keinen CCU-Laufzeittest.
+
 ### HK1-Schaltliste
 
 Übergabepuffer von `HK-Skript 1` an `HK-Skript 2`. Wird automatisch befüllt und
@@ -444,7 +481,6 @@ Beispiel:
 HKG-Raum-Küche;2026-11-04 10:00:00;2026-11-04 12:00:00;0;2026-11-04 09:02:00;2026-11-04 11:30:00;8.1;18.4#HKG-Raum-Küche;2026-11-04 18:00:00;2026-11-04 20:30:00;0;2026-11-04 17:02:00;2026-11-04 20:00:00;8.1;18.4#HKG-Raum-Foyer;2026-11-04 18:30:00;2026-11-04 20:30:00;0;2026-11-04 17:32:00;2026-11-04 20:00:00;8.1;16.0#HKG-Raum-KlSaal;2026-11-04 18:30:00;2026-11-04 20:30:00;0;2026-11-04 17:32:00;2026-11-04 20:00:00;8.1;20.0#HKG-Raum-WCs;2026-11-04 18:30:00;2026-11-04 20:30:00;0;2026-11-04 17:32:00;2026-11-04 20:00:00;8.1;16.0#
 ```
 
-
 ### HK2-Schaltzeiten
 
 Wird von `HK-Skript 2` am Ende jedes Skriptlaufs geschrieben (sofern die Variable auf der CCU vorhanden ist). Enthält die berechneten Schaltzeiten aller Ressourcen des letzten Skriptlaufs. Die Variable ist rein informativ und wird vom Benutzer nicht manuell gesetzt.
@@ -507,7 +543,6 @@ Zusätzlich startet ein beobachteter Wechsel vom bereits protokollierten Aus-Zus
 | 3 | 8 | Hinweis „kein Temperatursensor" bereits geloggt (wird nur einmal pro Heizphase eingetragen) |
 | 4 | 16 | Terminende bereits geloggt |
 | 5 | 32 | Terminbeginn bereits geloggt |
-
 
 Beispiel: `#HKG-Raum-KlSaal;1;18.8;2026-11-23 18:00:00;2026-11-23 12:55:30;1795451400#HKG-Raum-Foyer;3;21.1;2026-11-23 18:00:00;2026-11-23 12:55:30;1795451400`
 

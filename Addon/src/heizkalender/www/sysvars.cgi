@@ -4,6 +4,7 @@
 # Kein dict, kein eq/ne -> string equal für String-Vergleiche
 
 load tclrega.so
+source [file join [file dirname [info script]] hkalerts.tcl]
 
 proc htmlquote {s} {
     set s [string map {& &amp; < &lt; > &gt; \" &quot;} $s]
@@ -161,9 +162,15 @@ set doc_dev_kurve          "${doc_dev}#hk2-kurve"
 set doc_dev_kurvenanpassung "${doc_dev}#hk2-kurvenanpassung"
 set doc_dev_raeume_hkk "${doc_dev}#hk-raumeheizkurvenkontrolle"
 set doc_dev_sl2    "${doc_dev}#hk2-schaltliste"
+set doc_dev_alarm_protokoll "${doc_dev}#hk-alarm-protokollsicherung"
+set doc_dev_alarm_wetter "${doc_dev}#hk-alarm-aussentemperatur"
+set doc_dev_alarm_churchtools "${doc_dev}#hk-alarm-churchtools"
 
 set doc_links [list \
     HK-Addon-Prefix               $doc_addon_prefix \
+    HK-Alarm-Protokollsicherung   $doc_dev_alarm_protokoll \
+    HK-Alarm-Aussentemperatur     $doc_dev_alarm_wetter \
+    HK-Alarm-ChurchTools          $doc_dev_alarm_churchtools \
     HK-Log                        $doc_skripte_log \
     HK-Logging                    $doc_skripte_log \
     HK-LogHeizkurvenkontrolle     $doc_skripte_log \
@@ -682,6 +689,7 @@ puts {  <link rel="stylesheet" href="heizkalender.css">
     <a href="sysvars.cgi" class="active">Systemvariablen</a>
   </nav>
 }
+puts [hk_alerts_render]
 
 puts {<fieldset><legend>Allgemein (HK-*)</legend>}
 puts [render_table $vars_hk]

@@ -84,6 +84,85 @@ Die hier genannten Systemvariablennamen sind Basisnamen. Bei einer Installation 
 `HK-Skript 1` läuft alle 30 Minuten. `HK-Skript 2` und `HK-Skript 3` laufen beide alle 5 Minuten.
 Dadurch kann es zu gleichzeitigen Laufzeiten kommen. Alle Skripte sind über Verzögerungen so eingestellt dass die Reihenfolge immer `HK-Skript 1` ->`HK-Skript 2` -> `HK-Skript 3` garantiert ist.
 
+## Alarmmeldungen
+
+Die optionalen Alarm-Systemvariablen ergänzen bereits erkannte Fehler um eine
+sichtbare Meldung. Kalenderveröffentlichung, Wetter-Ersatzverhalten und
+Protokollsicherung behalten ihre bisherigen Abläufe. Es gibt keinen Alarm
+allein wegen eines leeren Kalenders und keine zusätzliche Sensor-Altersprüfung.
+
+`Skripte/HK-Init-Variablen Alarmmeldungen.hsc` legt die drei Variablen manuell
+als native `OT_ALARMDP`-Systemalarme mit binärer Alarmbedingung und inaktivem
+Startwert an. `AlType(atSystem)` und `AlArm(true)` entsprechen dem Anlegeweg
+der CCU-WebUI. Vorhandene Objekte,
+Beschreibungstexte und aktive Alarme bleiben erhalten. Einen Installationspräfix
+wie in den zugehörigen Skripten setzen. Der Windows-Installer richtet diese
+optionalen Variablen nicht ein.
+
+### HK-Alarm-Protokollsicherung
+
+`HK-SystemProtokoll sichern.hsc` setzt den Alarm bei einem nicht verfügbaren
+Sicherungsverzeichnis und bei den bereits erkannten Schreibfehlern beim
+Dateiwechsel, blockweisen Speichern oder abschließenden Speichern. Die
+ursprünglichen Abbrüche und Syslog-Meldungen bleiben bestehen. Ein leeres
+Systemprotokoll oder keine neuen Einträge lösen keinen Alarm aus.
+
+Das neue `vrp` im Konfigurationsbereich bezeichnet ausschließlich den
+Systemvariablenpräfix. Es ist unabhängig vom vorhandenen Log-Dateipräfix.
+Die Alarmtexte benennen den beobachteten Sicherungsfehler, nicht eine
+unbelegte Ursache wie einen defekten USB-Stick.
+Bei Schreibfehlern steht die betroffene Datei im Alarmtext. Technische
+Details aus `stderr` bleiben im Protokoll und werden nicht in den Alarm übernommen.
+Bei einem nicht verfügbaren Sicherungsverzeichnis enthält die Meldung dessen Pfad.
+
+### HK-Alarm-Aussentemperatur
+
+`HK-Außentemperatur-Open-Meteo.hsc` setzt den Alarm erst, wenn alle zehn
+Abrufversuche ohne verarbeitbare Temperaturdaten beendet wurden. Einzelne
+Fehlversuche mit anschließendem Erfolg lösen keinen Alarm aus. Fehlende
+Geokoordinaten und das Alter eines vorhandenen Temperaturwerts sind nicht
+Teil dieses Alarmfalls. Temperaturwerte, Abrufzeitstempel und die bisherige
+Heizungsberechnung werden durch die Alarmierung nicht verändert.
+
+### HK-Alarm-ChurchTools
+
+`HK-Skript 1_ChurchTools.hsc` setzt den Alarm im bereits vorhandenen Fehlerzweig,
+nach Log- und DEBUG-Ausgabe und vor dem Abbruch. Alarm und Log verwenden
+denselben Fehlertext. Die zusätzliche vorgelagerte Prüfung entfällt.
+Eine gültige leere Antwort löst keinen Alarm aus. Die Sonderbefehlsperre
+bleibt unverändert.
+
+Das ist keine vollständige JSON- oder Kalenderprüfung. Die bestehende
+Teilstringsuche nach `"meta":{"count":0}` und das Veröffentlichungsverhalten
+bleiben erhalten. Eine unbrauchbare Antwort mit diesem Metatext kann daher
+weiterhin als leere Liste verarbeitet werden, ohne den Fehlerzweig und dessen
+Alarm zu erreichen. Der Alarm verhindert diese Veröffentlichung nicht und
+enthält weder Zugangsdaten noch die rohe Kalenderantwort.
+
+### Wiederholungen und Quittierung
+
+- Ein identischer bereits gesetzter Alarm wird nicht erneut gesetzt; auch
+  Beschreibung und ReGa-Aktualisierung bleiben dann unverändert.
+- Ein anderer Fehlertext desselben Bereichs ersetzt die Beschreibung des
+  bestehenden Alarms, ohne zwischenzeitlich auf FALSE zu wechseln. Die
+  vollständige Fehlerhistorie bleibt im Protokoll, nicht im Beschreibungstext.
+- Erfolgreiche spätere Skriptläufe setzen den Alarm nicht automatisch zurück.
+  Die drei Bereiche besitzen getrennte Variablen und verdecken sich nicht
+  durch das Rücksetzen einer gemeinsamen Sammelvariable.
+- Quittierung erfolgt über die CCU-WebUI, nicht durch das Addon. Wird der
+  Variablenwert danach FALSE und tritt der Fehler weiterhin auf, setzt der
+  nächste betreffende Skriptlauf den Alarm erneut. Das genaue
+  WebUI-Quittierungsverhalten ist auf der Zielplattform zu prüfen.
+- Eine fehlende oder falsch typisierte Alarmvariable verhindert nicht den
+  bisherigen Skriptablauf. Eine zusätzliche Diagnose benötigt das vorhandene
+  Logging beziehungsweise DEBUG des betreffenden Skripts.
+
+Ab Addon 0.13.0 zeigt ein gemeinsamer [Warnblock](../addon/anwenderhandbuch.md#alarmmeldungen)
+die gesetzten Heizkalender-Alarmvariablen lesend an. Er bildet nicht die gesamte
+WebUI-Alarmliste mit Behebung und Quittierung ab und versendet keine E-Mail.
+Lokale Quellblock-Mocks stehen unter `Tests/Alarmmeldungen-HSC/`; sie ersetzen
+keinen CCU-Laufzeitnachweis.
+
 ## Systemvariablen-Formate
 
 Die vier zentralen Schnittstellenvariablen haben ein festgelegtes Textformat.

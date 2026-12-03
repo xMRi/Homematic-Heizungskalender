@@ -17,6 +17,9 @@ proc load {args} {
     if {![string equal $args "tclrega.so"]} { error "Unerwartetes load: $args" }
 }
 proc rega_script {script} {
+    if {[string first {WriteLine("HKALERTS_V1")} $script] >= 0} {
+        return "STDOUT \{HKALERTS_V1\nHKALERTS_END\n\} result \{\}"
+    }
     set body {HKG-Raum-Saal
 HKG-Raum-Nebenraum
 HKG-Raum-Alt
@@ -39,6 +42,9 @@ rename file original_file
 proc file {subcommand args} {
     if {[string equal $subcommand "isdirectory"] && [string equal $args "/media/usb0"]} { return 1 }
     if {[string equal $subcommand "tail"]} { return [eval original_file tail $args] }
+    if {[string equal $subcommand "dirname"] || [string equal $subcommand "join"]} {
+        return [eval original_file $subcommand $args]
+    }
     error "Dateizugriff gesperrt: $subcommand $args"
 }
 rename glob original_glob

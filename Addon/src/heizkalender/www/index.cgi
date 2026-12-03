@@ -17,6 +17,7 @@
 #    Luftfeuchtigkeit direkt aus dem HomeMatic-Geraet lesen.
 
 load tclrega.so
+source [file join [file dirname [info script]] hkalerts.tcl]
 
 proc htmlquote {s} {
     set s [string map {& &amp; < &lt; > &gt; \" &quot;} $s]
@@ -316,6 +317,7 @@ puts {  <link rel="stylesheet" href="heizkalender.css">
     <a href="syslog.cgi">Syslog</a>
     <a href="sysvars.cgi">Systemvariablen</a>
   </nav>}
+puts [hk_alerts_render]
 
 set deg "&deg;"
 set aussentemp_str ""
@@ -385,10 +387,10 @@ if {![string equal $aussentemp_str ""]} {
         append at_line " / Min. Prognose 12h: <strong>$at_min_str</strong>"
     }
     append at_line " / $abruf_text"
-    set hk_hint_html "  <p class=\"hk-hint\">${at_line}</p>"
+    set hk_hint_html [hk_note_trusted_html $at_line]
 } elseif {![string equal $abruf_raw ""]} {
     # Keine Temperatur, aber ein Abrufwert ist gesetzt: Diagnose trotzdem zeigen
-    set hk_hint_html "  <p class=\"hk-hint\">Au&szlig;entemperatur: nicht verf&uuml;gbar / $abruf_text</p>"
+    set hk_hint_html [hk_note_trusted_html "Au&szlig;entemperatur: nicht verf&uuml;gbar / $abruf_text"]
 }
 
 # Schalter fuer Termindetails nur bei Raeumen mit mehreren Terminen.
@@ -522,11 +524,9 @@ if {[llength $raeume] == 0} {
         puts "    <tr${rowclass}>$status_cell</td><td>[htmlquote $rname]</td><td>$isttemp_str</td><td>[htmlquote $humi_str]</td><td>$vorlauf_str</td><td>$heiab_str</td><td class=\"col-sl-termin\">$termin_cell</td><td>$wtemp_str</td><td>[htmlquote $modus_str]</td></tr>"
     }
     puts {  </table></div>}
-    puts {  <div class="hk-hint">}
-    puts {    <strong>Hinweis:</strong> Die Spalten &bdquo;Vorlauf&ldquo; und &bdquo;Heizen ab&ldquo;}
-    puts {    werden alle 5&nbsp;Minuten neu berechnet, bis die Heizphase beginnt. Ab}
-    puts {    Heizbeginn bleiben die Werte eingefroren und zeigen den tats&auml;chlichen Heizbeginn.}
-    puts {  </div>}
+    puts [hk_note_trusted_html {Die Spalten &bdquo;Vorlauf&ldquo; und &bdquo;Heizen ab&ldquo;
+    werden alle 5&nbsp;Minuten neu berechnet, bis die Heizphase beginnt. Ab
+    Heizbeginn bleiben die Werte eingefroren und zeigen den tats&auml;chlichen Heizbeginn.}]
 }
 
 puts {</div>

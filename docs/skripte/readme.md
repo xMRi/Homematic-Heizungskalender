@@ -33,6 +33,9 @@ Die komplette [Dokumentation für die `HeizkalenderInstallation.exe`](../heizkal
 >
 > _Die Dokumentation dient nur zur Erklärung der Skript-Grundlagen und wenn es notwendig sein sollte, dass eine manuelle Installation erfolgen muss._
 
+Ausnahme: Die optionalen Alarmvariablen werden nicht vom Installer angelegt.
+Dafür ist das unten beschriebene manuelle Alarm-Initialisierungsskript vorgesehen.
+
 Die folgenden Variablen werden in allen Skripten vom Typ 1 und natürlich vom Berechnungsskript 2 verwendet.
 
 | Variable | Bedeutung |
@@ -147,6 +150,27 @@ Die Protokollierung erfolgt über die nachfolgenden Kategorien:
 | HK-LoggingHeizkurvenkontrolle | Flag das Logging vom Typ `HK-LogHeizkurvenkontrolle` steuert |
 | HK-LogHeizkurvenkontrolle | Variable um ein einfaches Log im System Protokoll zu erzeugen |
 | HK-RäumeHeizkurvenkontrolle | Variable in der der Status für die Heizkurvenkontrolle mehrerer Räume verzeichnet wird |
+
+### HK-Init-Variablen Alarmmeldungen.hsc
+
+Manuelle, einmalige Einrichtung optionaler binärer Alarmvariablen. Alle neuen
+Variablen starten inaktiv (FALSE). Vorhandene Objekte und aktive Alarme bleiben
+unverändert. Das Skript nicht als regelmäßig laufendes CCU-Programm einrichten;
+einen Namenspräfix wie in den betroffenen produktiven Skripten setzen.
+
+| Variable | Bedeutung |
+| --- | --- |
+| [HK-Alarm-Protokollsicherung](../heizkalender/entwickler.md#hk-alarm-protokollsicherung) | Nicht verfügbares Sicherungsverzeichnis oder erkannter Schreibfehler |
+| [HK-Alarm-Aussentemperatur](../heizkalender/entwickler.md#hk-alarm-aussentemperatur) | Open-Meteo-Abruf nach zehn erfolglosen Versuchen |
+| [HK-Alarm-ChurchTools](../heizkalender/entwickler.md#hk-alarm-churchtools) | Fehlende oder nach bestehender Präfixgrenze unverarbeitbare Kalenderantwort |
+
+Die Alarmierung ergänzt Meldungen, verändert aber nicht das bisherige
+Sicherungs-, Wetter- oder Kalenderverhalten. Gleichlautende bereits gesetzte
+Alarme werden nicht erneut gesetzt. Ein späterer Erfolg setzt sie nicht
+automatisch zurück. Die Quittierung und verbleibenden Grenzen sind in der
+[Entwicklerdokumentation](../heizkalender/entwickler.md#wiederholungen-und-quittierung)
+beschrieben. Die Variablen bleiben ein manueller Einrichtungspfad, ohne
+Änderung an den Installer-Metaskripten.
 
 ## Skripte zum Einlesen der Termindaten aus diversen Quellen
 

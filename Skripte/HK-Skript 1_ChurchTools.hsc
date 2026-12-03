@@ -1,6 +1,6 @@
 !// Skript 1 um die Termine aus ChurchTools auszulesen (API)
 !//================================================================================================
-!// Stand:    01.12.2026
+!// Stand:    03.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -22,6 +22,7 @@
 !// Skript sollte alle 30min laufen
 !//
 
+!// TT:  2026-12-03 Alarm direkt nach Log und DEBUG im bestehenden Fehlerzweig setzen, doppelte Präfixprüfung entfernen.
 !// TT:  2026-12-01 Optionale Sonderbefehlsperre lesen, damit Kalendertexte nur normale Buchungen auslösen.
 !// TT:  2026-11-30 Verbliebene Präfix-Stringverkettungen gemäß Projektregel mit # statt + schreiben;
 !//                 Kalenderabruf und Debugausgaben unverändert lassen.
@@ -196,6 +197,25 @@ if (stdout.Contains("\"meta\":{\"count\":0}")){
   if(DEBUG){
     WriteLine("Fehler beim Lesen der Event-Daten von ChurchTools!");
   }
+  !// Alarm-ChurchTools
+  object objAlarm=dom.GetObject(vrp # "HK-Alarm-ChurchTools");
+  boolean alarmGueltig=false;
+  string alarmText="Fehler beim Lesen der Event-Daten von ChurchTools!";
+  if (objAlarm) {
+    alarmGueltig=((objAlarm.ValueType()==ivtBinary) && (objAlarm.ValueSubType()==istAlarm));
+  }
+  if (alarmGueltig) {
+    !// Keine Antwortdaten oder Zugangsdaten speichern; gleichen aktiven Alarm nicht erneut auslösen.
+    if ((objAlarm.State()==false) || (objAlarm.DPInfo()!=alarmText)) {
+      objAlarm.DPInfo(alarmText);
+      if (objAlarm.State()==false) { objAlarm.State(true); }
+      dom.RTUpdate(1);
+    }
+  } else {
+    if(log) {logObj.State("ChurchTools: Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+    if(DEBUG) {WriteLine("ChurchTools: Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+  }
+  !// Ende Alarm-ChurchTools
   quit;
 }else{
   !// Termine durchlesen

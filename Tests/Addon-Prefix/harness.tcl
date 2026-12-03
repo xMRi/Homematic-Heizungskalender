@@ -28,6 +28,9 @@ proc rega_script {query} {
         set checked [string map [list {dom.GetObject("HK-Addon-Prefix")} {}] $query]
         if {[regexp {dom\.GetObject\("HK[123G-]} $checked]} { error "Unpräfigierte Abfrage" }
     }
+    if {[string first {WriteLine("HKALERTS_V1")} $query] >= 0} {
+        return "STDOUT \{HKALERTS_V1\nHKALERTS_END\n\} result \{\}"
+    }
     set body [lindex $responses $response_index]
     incr response_index
     return "STDOUT \{$body\} result \{$body\}"

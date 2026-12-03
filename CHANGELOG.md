@@ -13,20 +13,22 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
-### Behoben
-
-- Skript 3: Gemeinsam verwendete Schaltaktoren in S-/HS-Räumen beim normalen Terminende, bei der Nachtschaltung und in der Auffanglogik erst ausschalten, wenn kein anderer Raum mehr einen aktiven Schaltbedarf oder Dauer-Ein hat. Der endende Raum erhält weiterhin Status Aus; weitere eigene Aktoren werden unabhängig behandelt. Kanalobjekt-IDs berücksichtigen unterschiedliche Namen desselben Kanals. Thermostat- und Variablensteuerung sowie direkte Kalender-Sonderbefehle bleiben unverändert. Zugehörige lokale Quellblock-Mocktests und Dokumentation ergänzt.
-
 ### Hinzugefügt
 
+- Optionale Alarmvariablen für Protokollsicherung, endgültigen Open-Meteo-Abruffehler und nicht verarbeitbare ChurchTools-Antworten. Manuelle Initialisierung legt sie inaktiv an und erhält vorhandene Objekte. Identische gesetzte Meldungen werden nicht erneut ausgelöst; geänderte Texte ersetzen die Meldung ohne Rücksetzung. Spätere Erfolge quittieren nicht automatisch. Die bisherigen Speicher-, Wetter- und Kalenderabläufe bleiben erhalten.
+- Addon: Gemeinsamer Warnblock direkt unter dem Menü auf allen sieben HTML-Seiten. Jede gesetzte Alarmvariable der ausgewählten HK-Installation erhält eine Meldungszeile. Gewöhnliche Logikvariablen und Geräte-Servicemeldungen bleiben ausgeschlossen; ohne Alarme bleibt die Anzeige verborgen. Datenabfrage und Anzeige sind rein lesend.
+- Lokale Tcl-, ReGa-Quellblock- und CGI-Mocktests für Alarmselektion, Kodierung, Fehlerpfade, Wiederholungen, manuelle Einrichtung und die seitenweite Anzeige.
+- Manuelles Addon-Testskript für einen oder zwei isolierte Testalarme, mit Rücksetzmodus nur für diese Testwerte. Die Alarm-Initialisierung folgt der Formatierung der bestehenden Init-Skripte; vorhandene Alarmobjekte bleiben unverändert.
 - ChurchTools: Optionale Logik-Systemvariable `HK1-Sonderbefehle-Sperren` zum Überspringen sämtlicher Kalender-Sonderbefehle. Nur Wahr aktiviert die Sperre; Falsch oder fehlend erhält die bisherige Auswertung. Das manuelle ChurchTools-Init-Skript legt die Variable bei Neuanlage mit Wahr an und erhält bestehende Werte; der Windows-Installer bleibt unverändert. Zugehörige lokale Quelltext- und Modellprüfungen ergänzen die Abdeckung.
 
 ### Geändert
 
+- Addon-Version auf 0.13.0 erhöht. Bestehende Seitenhinweise verwenden das blaue (i)-Muster; Warnungen das gelb/orange Warning-Muster. Fehlgeschlagene Alarmabfragen werden als Hinweis kenntlich gemacht, nicht als leere Alarmliste. Drei neue Dokumentationslinks in der Systemvariablenansicht ergänzen die Alarmbeschreibung.
 - Addon-Version auf 0.12.1 erhöht; die Systemvariablenansicht verlinkt `HK1-Sonderbefehle-Sperren` auf den neuen Dokumentationsabschnitt, auch bei einem Installationspräfix.
 
 ### Behoben
 
+- Skript 3: Gemeinsam verwendete Schaltaktoren in S-/HS-Räumen beim normalen Terminende, bei der Nachtschaltung und in der Auffanglogik erst ausschalten, wenn kein anderer Raum mehr einen aktiven Schaltbedarf oder Dauer-Ein hat. Der endende Raum erhält weiterhin Status Aus; weitere eigene Aktoren werden unabhängig behandelt. Kanalobjekt-IDs berücksichtigen unterschiedliche Namen desselben Kanals. Thermostat- und Variablensteuerung sowie direkte Kalender-Sonderbefehle bleiben unverändert. Zugehörige lokale Quellblock-Mocktests und Dokumentation ergänzt.
 - Dokumentation: Im Modus HS ausdrücklich auf die fehlende automatische Grundtemperaturhaltung und den fehlenden kalenderunabhängigen Frostschutz hinweisen. Die allgemeine Beschreibung der Temperaturhaltung auf den Thermostatmodus und eine verfügbare Wärmeversorgung begrenzen.
 
 ## [2026-11-30]

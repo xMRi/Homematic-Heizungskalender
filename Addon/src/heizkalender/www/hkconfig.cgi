@@ -3,6 +3,7 @@
 # Zielplattform: CCU3, Tcl 8.2.3
 
 load tclrega.so
+source [file join [file dirname [info script]] hkalerts.tcl]
 
 proc htmlquote {s} {
     set s [string map {& &amp; < &lt; > &gt; \" &quot;} $s]
@@ -284,8 +285,9 @@ puts {  <link rel="stylesheet" href="heizkalender.css">
     <a href="syslog.cgi">Syslog</a>
     <a href="sysvars.cgi">Systemvariablen</a>
   </nav>}
+puts [hk_alerts_render]
 
-puts {<p class="hk-hint">Alle Werte werden direkt von der CCU gelesen und k&ouml;nnen hier nicht ge&auml;ndert werden.</p>}
+puts [hk_note_trusted_html {Alle Werte werden direkt von der CCU gelesen und k&ouml;nnen hier nicht ge&auml;ndert werden.}]
 
 # ===========================================================================
 # Kalender

@@ -91,6 +91,56 @@ Im Spaltenkopf **Termin** steuert die Checkbox **Alle aufklappen** alle Terminli
 
 ---
 
+## Alarmmeldungen
+
+Ab Addon 0.13.0 erscheint direkt unter dem Menü je gesetzter Alarmvariable des
+ausgewählten Heizkalenders eine eigene kompakte gelbe Box mit braunem Rand,
+mit kleinen runden Ecken. Oben stehen Dreiecksymbol und Alarmtitel, etwa „Alarm
+Protokollsicherung“, darunter die Meldung. Eine zusätzliche Überschrift
+„Warnung“ entfällt. Lange Texte dürfen umbrechen. Ohne gesetzte Alarme
+werden keine Warnboxen angezeigt.
+Normale Logikvariablen und Geräte-Servicemeldungen werden nicht übernommen.
+
+![Raumübersicht mit zwei getrennten Beispiel-Alarmmeldungen](images/raumuebersicht-alarm.png "Heizkalender: Alarmmeldungen in der Raumübersicht")
+
+Die drei vorgesehenen Bereiche sind
+[Protokollsicherung](../heizkalender/entwickler.md#hk-alarm-protokollsicherung),
+[Open-Meteo](../heizkalender/entwickler.md#hk-alarm-aussentemperatur) und
+[ChurchTools](../heizkalender/entwickler.md#hk-alarm-churchtools). Die Variablen
+müssen manuell eingerichtet werden; die Anzeige selbst legt keine an.
+
+Der Warnblock ist lesend. Er quittiert und löscht keine Meldungen. Ein gesetzter
+Alarm kann auch nach einem später erfolgreichen Skriptlauf sichtbar bleiben;
+er ist kein Beweis eines weiterhin bestehenden Fehlers. Die Anzeige wird beim
+Seitenaufruf aktualisiert, nicht automatisch auf einer offen gelassenen Seite.
+Es gibt keinen E-Mail- oder Push-Versand durch diese Anzeige.
+
+Bestehende Seitenhinweise behalten ihre bisherige Farbgebung und Darstellung
+mit einer linken Markierung, ohne vollständige Umrandung und mit kleinen runden Ecken.
+Hinzu kommt das SVG-(i)-Symbol. Schlägt die technische Alarmabfrage fehl, erscheint ein solcher
+Hinweis statt einer vermeintlich leeren Alarmliste. Die Fehlerdetails werden
+nicht als Rohdaten ausgegeben.
+
+### Manuelle Anzeigeprüfung
+
+Voraussetzung ist die gemeinsam übernommene Addon-Version 0.13.0 einschließlich
+beider neuer Tcl-Dateien. Das Skript
+`Tools/Debug+Test/Test-Alarmmeldungen.hsc` wird manuell auf der CCU ausgeführt:
+
+Das bewusst kurze Skript setzt die beiden vorhandenen echten Variablen
+`HK-Alarm-Protokollsicherung` und `HK-Alarm-Aussentemperatur` mit Beispieltexten
+auf TRUE. Der Protokolltext nennt `HK-Log_2026-11-30.log` als exemplarische
+Datei; diese Datei wird nicht angelegt oder verändert. Danach die Addon-Seite
+neu laden und die zwei getrennten Boxen prüfen.
+
+Die Alarm-Initialisierung muss bereits ausgeführt sein. `vrp` bei Bedarf
+passend zur Installation setzen. Das Skript prüft weder Existenz, Typ noch
+vorhandene Alarme und überschreibt die Beschreibungstexte dieser zwei Variablen.
+Es gibt keine Variablenanlage, Schutzprüfungen oder Rücksetz-Moduslogik.
+Heizungssteuerung, Wetterwerte und Protokolldateien bleiben unberührt.
+Das Skript ist nur zur manuellen Anzeigeprüfung vorgesehen, nicht als
+regelmäßig laufendes CCU-Programm.
+
 ## Heizkurvenkontrolle
 
 **Erreichbar unter:** `/addons/heizkalender/hkkurve.cgi`

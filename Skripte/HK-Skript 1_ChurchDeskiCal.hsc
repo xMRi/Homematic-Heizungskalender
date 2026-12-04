@@ -1,6 +1,6 @@
 !// Skript 1 um die Termine aus ChurchDesk auszulesen (iCal)
 !//================================================================================================
-!// Stand:    21.11.2026
+!// Stand:    04.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -21,6 +21,7 @@
 !// Skript sollte alle 30min laufen
 !//
 
+!// MRi: 2026-11-21 Im Fehlerfall alte Schaltliste behalten.
 !// TT:  2026-11-21 Zertifikatsprüfung nicht mehr deaktivieren; Abruffehler mit Hinweis auf fehlende Ressourcentermine protokollieren.
 !// MRi: 2026-11-07 Schaltliste bis 30 Minuten nach dem spätesten raumbezogenen Ausschaltzeitpunkt halten.
 !// TT:  2026-10-25 Bugfix: DTEND-Parsing ohne iPos-Pruefung. Bei fehlendem DTEND war
@@ -96,6 +97,9 @@ if (!logObj){
 if(log){logObj.State("Beginn ChurchDesk-Skriptlauf======================");}
 WriteLine("Beginn ChurchDesk-Skriptlauf");
 
+!// Flag für den Fall eines fatalen Fehlers (eine Ressource kann nicht gelesen werden)
+boolean fatalerLeseFehler = false;
+
 !// Daten für den Zugriff setzen
 string apiToken = dom.GetObject(vrp#"HK1-CD-Token").State();
 string organizationId = dom.GetObject(vrp#"HK1-CD-OrganisationsId").State();
@@ -149,6 +153,7 @@ string startDatum = JETZT.ToTime().ToString("%F");
 string endDatum = (JETZT+172800).ToTime().ToString("%F");
 
 !// Neue Schaltliste
+string alteSLT = dom.GetObject(vrp+"HK1-Schaltliste").State();
 string SLT="";
 
 string RIdEintrag;
@@ -226,11 +231,13 @@ foreach(RIdEintrag,RIdListe.Split(";")){
   stdout = stdout.Replace("\t"," ").Replace("\r\n","\n");
 
   if (!stdout.StartsWith("BEGIN:VCALENDAR")){
-    if (log){ logObj.State("FEHLER ChurchDesk-iCal: Ressource " # RId # " konnte nach 5 Versuchen nicht gelesen werden. Die Schaltliste wird ohne diese Ressource neu aufgebaut; bestehende Termine koennen fehlen."); }
+    if (log){ logObj.State("FEHLER ChurchDesk-iCal: Ressource " # RId # " konnte nach 5 Versuchen nicht gelesen werden. Die alte Schaltliste wird übernommen, neue Termine können fehlen."); }
     if(DEBUG){
-      WriteLine("FEHLER ChurchDesk-iCal: Ressource " # RId # " konnte nach 5 Versuchen nicht gelesen werden. Die Schaltliste wird ohne diese Ressource neu aufgebaut; bestehende Termine koennen fehlen.");
+      WriteLine("FEHLER ChurchDesk-iCal: Ressource " # RId # " konnte nach 5 Versuchen nicht gelesen werden. Die Schaltliste wird ohne diese Ressource neu aufgebaut; bestehende Termine können fehlen.");
       WriteLine("Out:\n" # stdout # "Err:\n" # stderr);
     }
+    !// Flag setzen. 
+    fatalerLeseFehler = true;
     continue;
   }else{
     !// Zeitzone abschneiden
@@ -392,13 +399,41 @@ foreach(RIdEintrag,RIdListe.Split(";")){
 
 !//------------------------------------------------------------------------------------------------
 
-!// Geänderte Schaltliste schreiben
+!// Bei einem fatalen Lesefehler ergänzen wir noch nicht abgelaufene Einträge
+!// aus der alten SLT, sofern sie in der neuen SLT fehlen.
+!// So bleiben Termine aus vorherigen Durchläufen bis zum Ende ihres Nachlaufs erhalten.
+if (fatalerLeseFehler){
+  if(DEBUG){
+    WriteLine("Fataler Lese Fehler! Alte Schaltlistendaten übernehmen.");
+    WriteLine("SLT=" # SLT);
+    WriteLine("alteSLT=" # alteSLT);
+  }
+  string altesSLTFeld;
+  string alterSLTEintrag = "";
+  integer alteSLTFeldAnzahl = 0;
 
+  foreach(altesSLTFeld, alteSLT.Split(";")){
+    alterSLTEintrag = alterSLTEintrag # altesSLTFeld # ";";
+    alteSLTFeldAnzahl = alteSLTFeldAnzahl + 1;
+
+    if ((alteSLTFeldAnzahl%5)==0){
+      integer altesTerminEnde = alterSLTEintrag.StrValueByIndex(";",2).ToTime().ToInteger();
+      if ((altesTerminEnde+(zeitNachlauf*60))>=JETZT){
+        if ((";" # SLT).Find(";" # alterSLTEintrag)<0){
+          SLT = SLT # alterSLTEintrag;
+        }
+      }
+      alterSLTEintrag = "";
+    }
+  }
+}
+
+!// Geänderte Schaltliste schreiben
 if(DEBUG){
   WriteLine("SLT=" # SLT);
 }
 
-if (dom.GetObject(vrp+"HK1-Schaltliste").State()!=SLT){
+if (alteSLT!=SLT){
   dom.GetObject(vrp+"HK1-Schaltliste").State(SLT);
   if (SLT==""){
     if (log){ logObj.State("Neue Schaltliste: Keine Termine"); }

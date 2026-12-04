@@ -15,6 +15,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [2026-12-04]
 
+- Skript 1: ChurchDesk iCal. Bei einem Lesefehler einer Ressource werden die Daten der alten Schaltliste übernommen.
 - Skript 3: Optimierung der Nutzung der Aktorenliste. Zentrale Verwaltung Doppelten Code entfernt.
 
 ## [2026-12-02]

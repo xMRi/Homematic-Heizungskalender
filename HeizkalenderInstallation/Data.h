@@ -56,23 +56,23 @@ public:
 
 enum class DataType { 
 	// Von Homematic Doku
-	vtUnknown = 0,
-	vtboolean = 2,
-	vtInteger = 4,		// In fact it is a real
-	// vtReal = 3,
-	vtString = 20,
-	// vtTime = 5,
+	ivtUnknown = 0,
+	ivtBinary  = 2,		// Intern Alarm / Boolean. 
+	ivtFloat = 4,		// In fact it is a real
+	ivtString = 20,
 };
 
 enum class DataSubType {
-	istGeneric = 0,
-	istBoolean = 2,
-	istInteger = 4,
+	istUnknown = -1,
+	istGeneric	= 0,
+	istBool	= 2,
+	istInteger	= 4,
+	istAlarm	= 6,
 	istChar8859 = 11,
 };
 
 DataType StringToDataType(CString const& str);
-DataSubType GetSubTypeForDataType(DataType dt);
+DataSubType StringToDataSubType(CString const& str);
 
 class CDataSystemVariable : public CDataEntry
 {
@@ -82,14 +82,15 @@ public:
 	}
 	CDataSystemVariable(CString const& strLine);
 	CDataSystemVariable(int id,CString const& strName,CString const& strContent,CString const& strDescription,
-						DataType dt,bool bProtocoll,bool bVisible, CString const& strAttributes);
+						DataType dt, DataSubType dtSub, bool bProtocoll,bool bVisible, CString const& strAttributes);
 
 	int		m_id{};
 	CString m_strName;
 	CString m_strContent;
 	CString m_strContentOld;
 	CString m_strDescription;
-	DataType m_dataType{ DataType::vtUnknown };
+	DataType m_dataType{ DataType::ivtUnknown };
+	DataSubType m_dataSubType{ DataSubType::istUnknown };
 	bool m_bModifiedName{false},
 		 m_bProtocoll{false}, 
 		 m_bVisible{false};		

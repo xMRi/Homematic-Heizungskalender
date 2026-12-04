@@ -572,7 +572,7 @@ bool CHeizkalenderInstallationApp::AnalyseLoadedData()
 		{
 			// Wir legen die Variable nur neu an wenn der Datentyp nicht stimmt.
 			// Die Beschreibung wird später bei einem Update korrigiert.
-			if (pVar->m_dataType!=e.m_dataType)
+			if (pVar->m_dataType!=e.m_dataType || pVar->m_dataSubType!=e.m_dataSubType)
 			{
 				// Neu erzeugen, aber Inhalt erhalten. bNew==true && id!=0
 				// Name, Id, Inhalt werden übernommen.
@@ -764,7 +764,7 @@ bool CHeizkalenderInstallationApp::LoadSystemVariablesFromCCU()
 	CStringA strEnumVars;
 	strEnumVars =
 		R"x(
-!// Ausgabe alle Systemvariablen: Name, Inhalt, Beschreibung, Type, Protokolliert, Sichtbar
+!// Ausgabe alle Systemvariablen: Name, Inhalt, Beschreibung, Type, SubType, Protokolliert, Sichtbar
 string vid;
 foreach(vid, dom.GetObject(ID_SYSTEM_VARIABLES).EnumIDs()){
   object sysVar = dom.GetObject(vid);
@@ -773,6 +773,7 @@ foreach(vid, dom.GetObject(ID_SYSTEM_VARIABLES).EnumIDs()){
             sysVar.Value() # "\t" # 
             sysVar.DPInfo() # "\t" # 
             sysVar.ValueType() # "\t" #  
+            sysVar.ValueSubType() # "\t" #  
             sysVar.DPArchive() # "\t" # 
             sysVar.Visible());
 }
@@ -1806,7 +1807,7 @@ foreach(sId,sIds) {
 			CStringA strUpdate;
 			strUpdate.Format(
 R"x(
-object oSV = dom.CreateObject(OT_VARDP); 
+object oSV = dom.CreateObject(%s); 
 dom.GetObject(ID_SYSTEM_VARIABLES).Add(oSV.ID()); 
 oSV.Name(%s); 
 oSV.ValueType(%d); 
@@ -1814,16 +1815,28 @@ oSV.ValueSubType(%d);
 oSV.DPInfo(%s); 
 oSV.Visible(%s); 
 oSV.DPArchive(%s); 
-oSV.Variable(%s);
 )x",
+					e.m_dataSubType==DataSubType::istAlarm ? "OT_ALARMDP" : "OT_VARDP",
 					CStringA{ QuoteString(e.m_strName) }.GetString(),
 					static_cast<int>(e.m_dataType),
-					static_cast<int>(GetSubTypeForDataType(e.m_dataType)),
+					static_cast<int>(e.m_dataSubType),
 					CStringA{ QuoteString(e.m_strDescription) }.GetString(),
 					e.m_bVisible ? "true" : "false",
-					e.m_bProtocoll ? "true" : "false",
-					CStringA{ e.m_dataType==DataType::vtString ? QuoteString(e.m_strContent) : e.m_strContent }.GetString()
+					e.m_bProtocoll ? "true" : "false"
 			);
+			if (e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istAlarm)
+			{
+				strUpdate += "oSV.AlSetBinaryCondition();\noSV.AlType(atSystem);\noSV.AlArm(true);\n";
+				strUpdate.AppendFormat("oSV.State(%s);\n",
+					CStringA{ e.m_strContent }.GetString() 
+				);
+			}
+			else
+			{
+				strUpdate.AppendFormat("oSV.Variable(%s);\n",
+					CStringA{ e.m_dataType==DataType::ivtString ? QuoteString(e.m_strContent) : e.m_strContent }.GetString()
+				);
+			}
 
 			// Prüfe was wir evtl. für Daten in den Attributen haben.
 			auto mapAttr = e.GetAttributesAsMap();
@@ -1880,7 +1893,10 @@ oSV.Variable(%s);
 		// Typ wir nicht kennen. Intern kennen wir nur boolean, integer und string. Alle anderen Typen ignorieren wir.
 		if (!e.m_bNew && !e.m_bDeleted &&		// Neue und gelöschte wurden behandelt. Hier geht es nur um Updates
 			IsMatchingSysVar(e.m_strName) &&
-			(e.m_dataType==DataType::vtboolean || e.m_dataType==DataType::vtInteger || e.m_dataType==DataType::vtString))
+			((e.m_dataType==DataType::ivtFloat && e.m_dataSubType==DataSubType::istInteger) || 
+			 (e.m_dataType==DataType::ivtString && e.m_dataSubType==DataSubType::istChar8859) ||
+			 (e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istBool) ||
+			 (e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istAlarm)))
 		{
 			// Variable über Namen oder Id finden, oder anlegen
 			auto const* pSysVarDefault = m_lstSysVarsDefault.Find(RemovePrefix(e.m_strName));
@@ -1911,7 +1927,7 @@ oSV.Variable(%s);
 			if (e.m_bNew || e.m_bModified || e.m_strContent!=e.m_strContentOld)
 			{
 				strUpdateVar.AppendFormat("oSV.Variable(%s);\n",
-					CStringA{ e.m_dataType==DataType::vtString ? QuoteString(e.m_strContent) : e.m_strContent }.GetString()
+					CStringA{ e.m_dataType==DataType::ivtString ? QuoteString(e.m_strContent) : e.m_strContent }.GetString()
 				);
 			}
 

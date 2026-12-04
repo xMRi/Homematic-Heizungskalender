@@ -59,21 +59,18 @@ void CSysVarDlg::DoDataExchange(CDataExchange* pDX)
 
 	strText.Empty();
 #define DECL_TEXT(x)	_T(#x)
-	switch (m_pSysVar->m_dataType)
+	if (m_pSysVar->m_dataType==DataType::ivtString)
+		strText = DECL_TEXT(String);
+	else if (m_pSysVar->m_dataType==DataType::ivtFloat)
+		strText = DECL_TEXT(Integer);
+	else if (m_pSysVar->m_dataType==DataType::ivtBinary && m_pSysVar->m_dataSubType==DataSubType::istBool)	
+		strText = DECL_TEXT(Boolean);
+	else if (m_pSysVar->m_dataType==DataType::ivtBinary && m_pSysVar->m_dataSubType==DataSubType::istAlarm)	
+		strText = DECL_TEXT(Alarm);
+	else 
 	{
-	case DataType::vtString:
-		strText = DECL_TEXT(vtString);
-		break;
-	case DataType::vtInteger:
-		strText = DECL_TEXT(vtInteger);
-		break;
-	case DataType::vtboolean:
-		strText = DECL_TEXT(vtBoolean);
-		break;
-	default:
 		ASSERT(FALSE);
-		strText = DECL_TEXT(vtUnknown);
-		break;
+		strText = DECL_TEXT(Unknown);
 	}
 	DDX_Text(pDX, IDC_ED_TYP, strText);
 

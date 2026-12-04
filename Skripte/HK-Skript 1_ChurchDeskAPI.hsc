@@ -1,6 +1,6 @@
 !// Skript 1 um die Termine aus ChurchDesk auszulesen (API)
 !//================================================================================================
-!// Stand:    07.11.2026
+!// Stand:    04.12.2026
 !// Autoren:  Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -17,6 +17,7 @@
 !// "öffentlich" werden aktuell von der API zurückgegegeben.
 !// ***********************************************************************************************
 
+!// MRi: 2026-12-04 Alarmvariablen eingeführt
 !// MRi: 2026-11-07 Schaltliste bis 30 Minuten nach dem spätesten raumbezogenen Ausschaltzeitpunkt halten.
 !// TT:  2026-10-25 Bugfix: Fehlendes quit; bei HTTP-Fehler. Ohne quit; lief das Skript mit
 !//                 leerem stdout weiter und ueberschrieb die Schaltliste mit leerem String.
@@ -167,6 +168,27 @@ if (stdout=="[]"){
   if(DEBUG){
     WriteLine("Fehler beim Lesen der Event-Daten von ChurchDesk!");
   }
+  
+  !// Alarm
+  object objAlarm=dom.GetObject(vrp # "HK1-Alarm-Termineinlesen");
+  boolean alarmGueltig=false;
+  string alarmText = "ChurchDesk-API Termindaten konnten nicht gelesen werden.";
+  if (objAlarm) {
+    alarmGueltig=((objAlarm.ValueType()==ivtBinary) && (objAlarm.ValueSubType()==istAlarm));
+  }
+  if (alarmGueltig) {
+    !// Keine Antwortdaten oder Zugangsdaten speichern; gleichen aktiven Alarm nicht erneut auslösen.
+    if ((objAlarm.State()==false) || (objAlarm.DPInfo()!=alarmText)) {
+      objAlarm.DPInfo(alarmText);
+      if (objAlarm.State()==false) { objAlarm.State(true); }
+      dom.RTUpdate(1);
+    }
+  } else {
+    if(log) {logObj.State("Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+    if(DEBUG)  {WriteLine("Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+  }
+  !// Ende Alarm
+
   quit;
 }else{
   !// Termine durchlesen

@@ -12,16 +12,10 @@
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
 !//
-!// Der Code basiert in großen Teilen auf der Datei:
-!//  HKP-CT-3.2.1 churchtools_Ressource_V2_8_8.c
-!// Der ursprüngliche Code wurde geschrieben von:
-!//   Lukas Helduser (Youtube: https://www.youtube.com/LukasvandeHaag)
-!// Ich (MRi) habe diesen Code dann erweitert, korrigiert und verbessert um sie an die Nutzung in
-!// meiner Gemeinde anzupassen.
-!//
 !// Skript sollte alle 30min laufen
 !//
 
+!// MRi: 2026-12-04 Alarmvariablen eingeführt
 !// TT:  2026-12-04 Alarmvariable für das Termineinlesen in HK1-Alarm-Termineinlesen umbenennen.
 !// TT:  2026-12-03 Alarm direkt nach Log und DEBUG im bestehenden Fehlerzweig setzen, doppelte Präfixprüfung entfernen.
 !// TT:  2026-12-01 Optionale Sonderbefehlsperre lesen, damit Kalendertexte nur normale Buchungen auslösen.
@@ -198,7 +192,7 @@ if (stdout.Contains("\"meta\":{\"count\":0}")){
   if(DEBUG){
     WriteLine("Fehler beim Lesen der Event-Daten von ChurchTools!");
   }
-  !// Alarm-ChurchTools
+  !// Alarm
   object objAlarm=dom.GetObject(vrp # "HK1-Alarm-Termineinlesen");
   boolean alarmGueltig=false;
   string alarmText="Fehler beim Lesen der Event-Daten von ChurchTools!";
@@ -213,10 +207,10 @@ if (stdout.Contains("\"meta\":{\"count\":0}")){
       dom.RTUpdate(1);
     }
   } else {
-    if(log) {logObj.State("ChurchTools: Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
-    if(DEBUG) {WriteLine("ChurchTools: Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+    if(log) {logObj.State("Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+    if(DEBUG) {WriteLine("Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
   }
-  !// Ende Alarm-ChurchTools
+  !// Ende Alarm
   quit;
 }else{
   !// Termine durchlesen

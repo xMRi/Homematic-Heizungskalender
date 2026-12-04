@@ -600,7 +600,7 @@ void CRaumDlg::OnCbnSelchangeCbMode()
 	auto const& lstVars = theApp.m_lstSysVars;
 	for (auto const& e : lstVars)
 	{
-		if (!e.m_bDeleted && e.m_dataType==DataType::vtboolean)
+		if (!e.m_bDeleted && e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istBool)
 		{
 			// Keine Systemvariablen anzeigen.
 			if (theApp.m_lstSysVarsDefault.Find(theApp.RemovePrefix(e.m_strName))==nullptr)

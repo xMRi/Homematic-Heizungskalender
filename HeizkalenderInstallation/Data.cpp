@@ -90,6 +90,7 @@ CDataSystemVariable::CDataSystemVariable(
 	CString const& strContent,
 	CString const& strDescription,
 	DataType dt,
+	DataSubType dtSub,
 	bool bProtocoll,
 	bool bVisible,
 	CString const& strAttributes
@@ -99,6 +100,7 @@ CDataSystemVariable::CDataSystemVariable(
 	, m_strContent{ strContent }
 	, m_strDescription{ strDescription }
 	, m_dataType{ dt }
+	, m_dataSubType{ dtSub }
 	, m_bProtocoll{ bProtocoll }
 	, m_bVisible{ bVisible }
 	, m_strAttributes{ strAttributes }
@@ -114,9 +116,10 @@ CDataSystemVariable::CDataSystemVariable(CString const& strLine) :
 		StrValueByIndex(strLine, 2),
 		StrValueByIndex(strLine, 3),
 		StringToDataType(StrValueByIndex(strLine, 4)),
-		StringToBool(StrValueByIndex(strLine, 5)),
+		StringToDataSubType(StrValueByIndex(strLine, 5)),
 		StringToBool(StrValueByIndex(strLine, 6)),
-		StrValueByIndex(strLine, 7)	
+		StringToBool(StrValueByIndex(strLine, 7)),
+		StrValueByIndex(strLine, 8)	
 	)
 {
 }
@@ -127,13 +130,13 @@ void CDataSystemVariable::SetContent(CString const& str)
 	{
 	default:
 		ASSERT(FALSE);
-	case DataType::vtString:
+	case DataType::ivtString:
 		m_strContent = str;
 		break;
-	case DataType::vtboolean:
+	case DataType::ivtBinary:
 		m_strContent = BoolToString(StringToBool(str));
 		break;
-	case DataType::vtInteger:
+	case DataType::ivtFloat:
 		m_strContent = DoubleToString(StringToDouble(str), DEFAULT_PRECISION);
 		break;
 	}
@@ -175,7 +178,8 @@ void CDataSystemVariable::InitNeuerRaum(CString const& strName)
 	m_strName = strName;
 	m_strContent = RAUM_DEFAULT + theApp.RemoveRoomPrefix(strName);
 	m_strDescription = _T("Raumbeschreibung für HK-Skript 2+3");
-	m_dataType = DataType::vtString;
+	m_dataType = DataType::ivtString;
+	m_dataSubType = DataSubType::istChar8859;
 	m_bNew = true;
 	m_bProtocoll = m_bVisible = true;
 }
@@ -356,28 +360,43 @@ DataType StringToDataType(CString const& str)
 	{
 		return static_cast<DataType>(StringToInt(str));
 	}
-	else if (str.CompareNoCase(_T("vtUnknown"))==0)
-		return DataType::vtUnknown;
-	else if (str.CompareNoCase(_T("vtboolean"))==0)
-		return DataType::vtboolean;
-	else if (str.CompareNoCase(_T("vtInteger"))==0)
-		return DataType::vtInteger;
-	else if (str.CompareNoCase(_T("vtString"))==0)
-		return DataType::vtString;
+	else if (str.CompareNoCase(_T("ivtUnknown"))==0)
+		return DataType::ivtUnknown;
+	else if (str.CompareNoCase(_T("ivtBinary"))==0)
+		return DataType::ivtBinary;
+	else if (str.CompareNoCase(_T("ivtFloat"))==0)
+		return DataType::ivtFloat;
+	else if (str.CompareNoCase(_T("ivtString"))==0)
+		return DataType::ivtString;
 	else
-		return DataType::vtUnknown;
+	{
+		ASSERT(FALSE);
+		return DataType::ivtUnknown;
+	}
 }
 
-DataSubType GetSubTypeForDataType(DataType dt)
+DataSubType StringToDataSubType(CString const& str)
 {
-	if (dt==DataType::vtString)
+	if (str[0]>=_T('0') && str[0]<=_T('9'))
+	{
+		return static_cast<DataSubType>(StringToInt(str));
+	}
+	else if (str.CompareNoCase(_T("istGeneric"))==0)
+		return DataSubType::istGeneric;
+	else if (str.CompareNoCase(_T("istBool"))==0)
+		return DataSubType::istBool;
+	else if (str.CompareNoCase(_T("istInteger"))==0)
+		return DataSubType::istInteger;
+	else if (str.CompareNoCase(_T("istAlarm"))==0)
+		return DataSubType::istAlarm;
+	else if (str.CompareNoCase(_T("istChar8859"))==0)
 		return DataSubType::istChar8859;
-	else if (dt==DataType::vtInteger)
-		return DataSubType::istGeneric;
-	else if (dt==DataType::vtboolean)
-		return DataSubType::istBoolean;
 	else
-		return DataSubType::istGeneric;
+	{
+		ASSERT(FALSE);
+		return DataSubType::istUnknown;
+	}
 }
+
 
 //-----------------------------------------------------------------------------

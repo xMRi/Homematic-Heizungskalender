@@ -1,6 +1,6 @@
 !// Skript 1 um die Termine aus Google auszulesen
 !//================================================================================================
-!// Stand:    22.11.2026
+!// Stand:    04.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -12,16 +12,10 @@
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
 !//
-!// Der Code basiert in großen Teilen auf der Datei:
-!//  HKP-GK-3.2.1 Googlekalender_V3_4_4.c
-!// Der ursprüngliche Code wurde geschrieben von:
-!//   Lukas Helduser (Youtube: https://www.youtube.com/LukasvandeHaag)
-!// Ich (MRi) habe diesen Code dann erweitert, korrigiert und verbessert um sie an die Nutzung in
-!// meiner Gemeinde anzupassen.
-!//
 !// Skript sollte alle 30min laufen
 !//
 
+!// MRi: 2026-12-04 Alarmvariablen eingeführt
 !// TT:  2026-11-22 Nachlaufberechnung hinter das Laden der Raumliste verschieben;
 !//               lokales Vorlesefenster mit Tagesgrenzen, Vor-/Nachlauf und Zeitzonen erhalten.
 !// TT:  2026-11-21 Abfrage auf zwei lokale Kalendertage begrenzen, Vor-/Nachlauf und Zeitzonen berücksichtigen;
@@ -173,6 +167,27 @@ if (!stdout.StartsWith("{\"kind\":\"calendar#events\"")){
   if(DEBUG){
     WriteLine("Fehler beim Lesen der Event-Daten von Google! Ursachen: API-Key falsch, Kalender-ID falsch, Kalender nicht öffentlich.");
   }
+  
+  !// Alarm
+  object objAlarm=dom.GetObject(vrp # "HK1-Alarm-Termineinlesen");
+  boolean alarmGueltig=false;
+  string alarmText="Fehler beim Lesen der Event-Daten von ChurchTools!";
+  if (objAlarm) {
+    alarmGueltig=((objAlarm.ValueType()==ivtBinary) && (objAlarm.ValueSubType()==istAlarm));
+  }
+  if (alarmGueltig) {
+    !// Keine Antwortdaten oder Zugangsdaten speichern; gleichen aktiven Alarm nicht erneut auslösen.
+    if ((objAlarm.State()==false) || (objAlarm.DPInfo()!=alarmText)) {
+      objAlarm.DPInfo(alarmText);
+      if (objAlarm.State()==false) { objAlarm.State(true); }
+      dom.RTUpdate(1);
+    }
+  } else {
+    if(log) {logObj.State("Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+    if(DEBUG) {WriteLine("Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+  }
+  !// Ende Alarm
+
   quit;
 }
 

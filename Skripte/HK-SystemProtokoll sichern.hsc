@@ -1,6 +1,6 @@
 !// Sichern des Systemprotokolls auf dem USB Stick
 !//================================================================================================
-!// Stand:    30.11.2026
+!// Stand:    03.12.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -20,11 +20,13 @@
 !// Die Anzahl der zu erhaltenen LOG Dateien kann eingestellt werden.
 !// Eine Log-Datei wird ca. 250KB bis 1MB groß, je nach Anzahl der Schaltvorgänge.
 
+!// TT:  2026-12-03 Bekannte Sicherungsfehler zusätzlich optional alarmieren, gleiche aktive Meldung nicht erneut setzen.
+!//                 Betroffene Datei im Alarm benennen, technische Fehlerdetails weiterhin nur protokollieren.
 !// TT:  2026-11-30 Pfadargumente auch bei Apostrophen schützen; ungenutzte Variable entfernen und Kommentare zum Ablauf präzisieren.
 !// TT:  2026-11-18 Vollständige Syslog-Fehlermeldungen maskieren, damit Apostrophe den logger-Aufruf nicht beschädigen.
 !// TT:  2026-11-17 Bei Schreibfehlern mit Dateiname abbrechen, damit keine Daten in Folgedateien gelangen.
-!//               printf statt echo -n (Apostrophe); Fehlerprüfung über stderr statt echo $? (system.Exec-Kompatibilität).
-!//               Verfügbarkeitsprüfung über test -d statt mount | grep (funktioniert auch bei Symlinks wie usb0->usb1).
+!//                 printf statt echo -n (Apostrophe); Fehlerprüfung über stderr statt echo $? (system.Exec-Kompatibilität).
+!//                 Verfügbarkeitsprüfung über test -d statt mount | grep (funktioniert auch bei Symlinks wie usb0->usb1).
 !// MRi: 2026-01-14 Wöchentliche oder tägliche Logs erlauben
 
 !// Der Pfad sollte keine Leerzeichen enthalten.
@@ -43,6 +45,10 @@ integer DEBUG=0;
 !// Wöchentliche Logs = 1, Logs getrennt für jeden Tag = 0
 boolean bWoechentlicheLogs = true;
 
+!// Alarm-Protokoll: Präfix der Systemvariablen, unabhängig vom Log-Dateipräfix.
+string vrp="";
+!// Ende Alarm-Protokoll
+
 !//#######---Ende Variabler Bereich---####################################################################
 !//Im Folgenden Hier keine Veränderungen vornehmen!
 
@@ -51,6 +57,15 @@ string stdout;
 string stderr;
 string dateiname;
 string logFehler;
+
+!// Alarm-Protokoll: Optionale Alarmvariable einmal vorbereiten, keine Pflichtkonfiguration.
+object objAlarm=dom.GetObject(vrp # "HK-Alarm-Protokollsicherung");
+boolean alarmGueltig=false;
+string alarmText;
+if (objAlarm) {
+  alarmGueltig=((objAlarm.ValueType()==ivtBinary) && (objAlarm.ValueSubType()==istAlarm));
+}
+!// Ende Alarm-Protokoll
 
 !// Prüfen ob USB0 überhaupt verfügbar ist
 dateiname = pfad;
@@ -61,6 +76,18 @@ if (dateiname.EndsWith("/")) {
 system.Exec("test -d '" # dateiname.Replace("'", "'\\''") # "' && ls '" # dateiname.Replace("'", "'\\''") # "' > /dev/null 2>&1 && echo OK", &stdout, &stderr);
 if (stdout.Trim() != "OK") {
     WriteLine(pfad # " is NOT available.");
+    !// Alarm-Protokoll: Verzeichnisfehler melden, ursprünglichen Abbruch beibehalten.
+    alarmText="Protokollsicherung: Sicherungsverzeichnis '" # pfad # "' nicht verfügbar.";
+    if (alarmGueltig) {
+      if ((objAlarm.State()==false) || (objAlarm.DPInfo()!=alarmText)) {
+        objAlarm.DPInfo(alarmText);
+        if (objAlarm.State()==false) { objAlarm.State(true); }
+        dom.RTUpdate(1);
+      }
+    } else {
+      if(DEBUG) {WriteLine("Protokollsicherung: Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+    }
+    !// Ende Alarm-Protokoll
     quit;
 }
 
@@ -208,6 +235,18 @@ while (true){
               logFehler = "FEHLER Protokollsicherung 1: Datei=" # dateiname # " Fehler=" # stderr;
               WriteLine(logFehler);
               system.Exec("logger -p user.err '" # logFehler.Replace("'", "'\\''") # "'");
+              !// Alarm-Protokoll: Schreibfehler beim Dateiwechsel, ohne ungeprüfte Geräteursache.
+              alarmText="Protokollsicherung: Schreibfehler beim Dateiwechsel in Datei=" # dateiname;
+              if (alarmGueltig) {
+                if ((objAlarm.State()==false) || (objAlarm.DPInfo()!=alarmText)) {
+                  objAlarm.DPInfo(alarmText);
+                  if (objAlarm.State()==false) { objAlarm.State(true); }
+                  dom.RTUpdate(1);
+                }
+              } else {
+                if(DEBUG) {WriteLine("Protokollsicherung: Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+              }
+              !// Ende Alarm-Protokoll
               quit;
             }
           } else {
@@ -453,6 +492,18 @@ while (true){
             logFehler = "FEHLER Protokollsicherung 2: Datei=" # dateiname # " Fehler=" # stderr;
             WriteLine(logFehler);
             system.Exec("logger -p user.err '" # logFehler.Replace("'", "'\\''") # "'");
+            !// Alarm-Protokoll: Schreibfehler beim blockweisen Sichern, vorhandenen Logger erhalten.
+            alarmText="Protokollsicherung: Schreibfehler beim blockweisen Sichern in Datei=" # dateiname;
+            if (alarmGueltig) {
+              if ((objAlarm.State()==false) || (objAlarm.DPInfo()!=alarmText)) {
+                objAlarm.DPInfo(alarmText);
+                if (objAlarm.State()==false) { objAlarm.State(true); }
+                dom.RTUpdate(1);
+              }
+            } else {
+              if(DEBUG) {WriteLine("Protokollsicherung: Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+            }
+            !// Ende Alarm-Protokoll
             quit;
           }
         } else {
@@ -492,6 +543,18 @@ if (zuSchreiben.Length()>0){
       logFehler = "FEHLER Protokollsicherung 3: Datei=" # dateiname # " Fehler=" # stderr;
       WriteLine(logFehler);
       system.Exec("logger -p user.err '" # logFehler.Replace("'", "'\\''") # "'");
+      !// Alarm-Protokoll: Schreibfehler beim abschließenden Sichern vor dem ursprünglichen Abbruch.
+      alarmText="Protokollsicherung: Schreibfehler beim abschließenden Sichern in Datei=" # dateiname;
+      if (alarmGueltig) {
+        if ((objAlarm.State()==false) || (objAlarm.DPInfo()!=alarmText)) {
+          objAlarm.DPInfo(alarmText);
+          if (objAlarm.State()==false) { objAlarm.State(true); }
+          dom.RTUpdate(1);
+        }
+      } else {
+        if(DEBUG) {WriteLine("Protokollsicherung: Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+      }
+      !// Ende Alarm-Protokoll
       quit;
     }
   }

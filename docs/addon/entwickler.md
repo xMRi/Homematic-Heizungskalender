@@ -35,6 +35,8 @@ Addon/
         hkconfig.cgi               Grundeinstellungen
         update_check.cgi           Versionsabruf (VERSION aus dem main-Branch)
         heizkalender.css           Eigenes Stylesheet
+        hkalerts.tcl              Gemeinsame Warn- und Hinweisblöcke
+        hkalerts-data.tcl         Lesende ReGa-Abfrage der Alarmvariablen
         hk-logo-200.png            Logo (Navigation)
         hk-logo-50.png             Logo (CCU-Zusatzsoftware-Seite)
         favicon.ico                Favicon
@@ -50,6 +52,51 @@ Addon/
 **Auf der CCU** wird das Addon unter `/usr/local/addons/heizkalender/` installiert. Die Webinhalte sind über einen Symlink unter `/usr/local/etc/config/addons/www/heizkalender` erreichbar und damit im Browser unter `/addons/heizkalender/` verfügbar.
 
 ---
+
+## Gemeinsame Alarm- und Hinweisblöcke
+
+Ab 0.13.0 binden alle sieben HTML-CGIs `hkalerts.tcl` relativ zum eigenen
+Skriptpfad ein und geben `hk_alerts_render` unmittelbar nach der Navigation aus.
+Download- und Versionsabruf-Endpunkte erhalten keinen HTML-Warnblock.
+
+`hkalerts-data.tcl` liefert über `hk_alerts_read` eine Liste aus Namen und
+Beschreibungen gesetzter Alarmvariablen. Die ReGa-Abfrage liest den gewählten
+`HK-Addon-Prefix` selbst und berücksichtigt nur die passenden `HK-`, `HK1-`,
+`HK2-` und `HK3-`-Namen mit binärem Alarmtyp. Normale Logikvariablen und
+Geräte-Servicemeldungen werden nicht übernommen. Die Logseiten laden
+`tclrega.so` erst bei Bedarf; vorhandene ReGa-Befehle bleiben erhalten.
+
+Das Datenprotokoll besitzt eindeutige Start- und Endmarkierungen. Prozentzeichen,
+Tabulatoren, Zeilenumbrüche und geschweifte Klammern werden vor der Ausgabe
+kodiert und in Tcl genau einmal dekodiert. Der äußere ReGa-STDOUT-Block wird
+mit Tiefenzählung ausgewertet. Eine fehlerhafte Antwort wird nicht als leere
+Alarmliste behandelt: Der Wrapper zeigt einen generischen blauen Hinweis ohne
+Rohfehlermeldung.
+
+Native ReGa-Ausgaben auf der CCU verwenden CRLF-Zeilenenden. Der Reader
+normalisiert diese Protokoll-Zeilenenden vor der Markerprüfung. Kodierte
+Zeilenumbrüche in Meldungstexten bleiben davon unberührt.
+
+`hk_alerts_html` maskiert Namen und Meldungen vor der HTML-Ausgabe. Jede gesetzte
+Variable erhält eine eigene kompakte Warnbox mit 4-Pixel-Rundungen. Eine feste Zuordnung
+liefert die Titel der drei bekannten Alarmbereiche; unbekannte Namen werden
+weiterhin maskiert ausgegeben. Bei leerer Liste entfallen alle Boxen.
+Die Symbole sind ASCII-basierte Inline-SVGs, die
+Gestaltung liegt in `heizkalender.css`. Es gibt keine Quittierung, automatische
+Aktualisierung, neue JavaScript-Funktion oder zusätzliche Hintergrundkomponente.
+
+`hk_note_html` maskiert Rohtext. `hk_note_trusted_html` ist ausschließlich für
+feste, bereits sicher formatierte Seitenhinweise mit Links und Hervorhebungen
+vorgesehen. Externe Werte müssen dort vorher maskiert sein; bereits formatierte
+HTML-Ausgaben dürfen nicht nochmals als Rohtext escaped werden. Die bisherigen
+Seitenhinweise behalten ihre alte Farbgebung und linke Markierung ohne
+vollständige Umrandung; SVG-(i) und kleine Rundungen kommen hinzu.
+
+Beide Tcl-Dateien, alle sieben CGIs und das Stylesheet gehören zu demselben
+Addon-Stand und müssen gemeinsam übertragen werden. Der Paketbau und die
+Installation übernehmen das gesamte `www`-Verzeichnis, einschließlich der
+beiden neuen Module. Lokale Daten- und CGI-Prüfungen stehen unter
+`Tests/Addon-Alarmmeldungen/`; sie bestätigen weder Tcl 8.2.3 noch einen CCU-Lauf.
 
 ## Paketformat und Installation
 
@@ -77,6 +124,8 @@ heizkalender-addon-<Version>.tar.gz
 │       ├── hkconfig.cgi
 │       ├── update_check.cgi
 │       ├── heizkalender.css
+│       ├── hkalerts.tcl
+│       ├── hkalerts-data.tcl
 │       ├── hk-logo-200.png
 │       ├── hk-logo-50.png
 │       ├── favicon.ico

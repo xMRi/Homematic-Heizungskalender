@@ -7,6 +7,8 @@
 # 29 Minuten laeuft. Die Anzeige im Addon kann daher bis zu 29 Minuten
 # hinter dem aktuellen Geschehen zurueckliegen.
 
+source [file join [file dirname [info script]] hkalerts.tcl]
+
 proc htmlquote {s} {
     set s [string map {& &amp; < &lt; > &gt; \" &quot;} $s]
     return $s
@@ -205,6 +207,7 @@ puts {  <link rel="stylesheet" href="heizkalender.css">
     <a href="syslog.cgi">Syslog</a>
     <a href="sysvars.cgi">Systemvariablen</a>
   </nav>}
+puts [hk_alerts_render]
 
 # Filterleiste
 puts {  <div class="hk-log-controls">}
@@ -315,7 +318,7 @@ if {$count == 0} {
     puts {  </table></div>}
 }
 
-puts {  <p class="hk-hint">Die Logdateien werden auf einem USB-Stick gespeichert, der an der CCU angeschlossen ist (<code>/media/usb0/HK-Log_JJJJ-MM-TT.log</code>). Es werden die Eintr&auml;ge der letzten 60 Tage angezeigt. Da <em>HK-SystemProtokoll sichern.hsc</em> alle 29 Minuten l&auml;uft, kann die Anzeige bis zu 29 Minuten hinter dem aktuellen Geschehen zur&uuml;ckliegen.</p>}
+puts [hk_note_trusted_html {Die Logdateien werden auf einem USB-Stick gespeichert, der an der CCU angeschlossen ist (<code>/media/usb0/HK-Log_JJJJ-MM-TT.log</code>). Es werden die Eintr&auml;ge der letzten 60 Tage angezeigt. Da <em>HK-SystemProtokoll sichern.hsc</em> alle 29 Minuten l&auml;uft, kann die Anzeige bis zu 29 Minuten hinter dem aktuellen Geschehen zur&uuml;ckliegen.}]
 
 puts {</div>
 </body>

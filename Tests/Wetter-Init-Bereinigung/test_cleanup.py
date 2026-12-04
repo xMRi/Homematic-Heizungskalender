@@ -9,15 +9,16 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 WEATHER = "HK-Außentemperatur-Open-Meteo.hsc"
 INIT_COUNTS = {
-    "HK-Init-Skript 1_ChurchTools.hsc": 6,
+    "HK-Init-Skript 1_ChurchTools.hsc": 7,
     "HK-Init-Skript 2+3.hsc": 14,
     "HK-Init-Variablen Logging.hsc": 11,
 }
-# Freigegebener Code nach den sieben Operatoränderungen. Kommentare und Header
+# Freigegebener Code nach den sieben Operatoränderungen und der optionalen
+# ChurchTools-Sonderbefehlsperre. Kommentare und Header
 # sind ausgenommen; Definitionen, Zugangswertvorrang und API-Befehle sind erfasst.
 CODE_DIGESTS = {
     WEATHER: "429e893bbdf29d9df688d503d2f25a5c4af693d557132ed203d6337283030f36",
-    "HK-Init-Skript 1_ChurchTools.hsc": "4dcb68025bae16e62f3ad2c6be0ee8af19d9b985a7e13479b33dabd3409391b3",
+    "HK-Init-Skript 1_ChurchTools.hsc": "e32ef44b4ab3f5c9e2f1fbc06c9419ad54deda4f74ba6a73950fb8c90bd76e81",
     "HK-Init-Skript 2+3.hsc": "3566153dfffce7976fb894e812a35700e92d4e814d7cf1bdff56d764da1c2638",
     "HK-Init-Variablen Logging.hsc": "b92e3464cfb37088eeb00787f7f6a05a7dfe654460d5fba987abb52661c39d14",
 }

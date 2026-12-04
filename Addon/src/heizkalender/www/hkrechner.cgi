@@ -14,6 +14,7 @@
 # Die Berechnung laeuft clientseitig in hkrechner.js (kein Reload).
 
 load tclrega.so
+source [file join [file dirname [info script]] hkalerts.tcl]
 
 proc htmlquote {s} {
     return [string map {& &amp; < &lt; > &gt; \" &quot;} $s]
@@ -328,13 +329,14 @@ puts {  </script>
     <a href="hklog.cgi">HK-Log</a>
     <a href="syslog.cgi">Syslog</a>
     <a href="sysvars.cgi">Systemvariablen</a>
-  </nav>
-
+  </nav>}
+puts [hk_alerts_render]
+puts {
   <div class="hkr-page">
-
-    <p class="hk-hint">Simuliert die Vorheizzeit-Berechnung aus HK-Skript&nbsp;2.
-    Die Vorbelegung stammt aus den Systemvariablen der CCU. &Auml;nderungen wirken sofort ohne Seiten-Reload.</p>
-
+}
+puts [hk_note_trusted_html {Simuliert die Vorheizzeit-Berechnung aus HK-Skript&nbsp;2.
+    Die Vorbelegung stammt aus den Systemvariablen der CCU. &Auml;nderungen wirken sofort ohne Seiten-Reload.}]
+puts {
     <div class="hkr-gruppen">
 
       <!-- Gruppe 1: Eingabe-Parameter -->

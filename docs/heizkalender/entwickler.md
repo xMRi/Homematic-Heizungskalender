@@ -81,9 +81,99 @@ Release-Standes gehören zusammen und müssen gemeinsam eingespielt werden.
 
 Die hier genannten Systemvariablennamen sind Basisnamen. Bei einer Installation mit Namenspräfix wird dieser direkt vorangestellt, auch bei Raumvariablen und deren Referenzen in Listen. Das Addon wählt die anzuzeigende Installation über die optionale, manuell gepflegte Zeichenketten-Systemvariable [`HK-Addon-Prefix`](../addon/anwenderhandbuch.md#hk-addon-prefix). Diese Auswahlvariable selbst bleibt unpräfigiert und wird weder vom Installer noch von den Initialisierungsskripten angelegt oder geändert. Fehlend oder leer bedeutet die Installation ohne Präfix; die Auswahl ändert keine Heizungssteuerung.
 
-`HK-Skript 1` läuft alle 30 Minuten. `HK-Skript 2` und `HK-Skript 3` laufen beide alle 5 Minuten.  
+`HK-Skript 1` läuft alle 30 Minuten. `HK-Skript 2` und `HK-Skript 3` laufen beide alle 5 Minuten.
 Dadurch kann es zu gleichzeitigen Laufzeiten kommen. Alle Skripte sind über Verzögerungen so eingestellt dass die Reihenfolge immer `HK-Skript 1` ->`HK-Skript 2` -> `HK-Skript 3` garantiert ist.
 
+## Alarmmeldungen
+
+Die optionalen Alarm-Systemvariablen ergänzen bereits erkannte Fehler um eine
+sichtbare Meldung. Kalenderveröffentlichung, Wetter-Ersatzverhalten und
+Protokollsicherung behalten ihre bisherigen Abläufe. Es gibt keinen Alarm
+allein wegen eines leeren Kalenders und keine zusätzliche Sensor-Altersprüfung.
+
+`Skripte/HK-Init-Variablen Alarmmeldungen.hsc` legt die drei Variablen manuell
+als native `OT_ALARMDP`-Systemalarme mit binärer Alarmbedingung und inaktivem
+Startwert an. `AlType(atSystem)` legt den Systemalarmtyp fest;
+`AlArm(true)` aktiviert die Alarmüberwachung, während `State(false)` den
+Alarmwert zunächst inaktiv hält. Dies beschreibt die gesetzten Eigenschaften,
+nicht einen unabhängig nachgewiesenen identischen WebUI-Anlegeweg. Vorhandene Objekte,
+Beschreibungstexte und aktive Alarme bleiben erhalten. Einen Installationspräfix
+wie in den zugehörigen Skripten setzen. Der Windows-Installer richtet diese
+optionalen Variablen nicht ein.
+
+### HK-Alarm-Protokollsicherung
+
+`HK-SystemProtokoll sichern.hsc` setzt den Alarm bei einem nicht verfügbaren
+Sicherungsverzeichnis und bei den bereits erkannten Schreibfehlern beim
+Dateiwechsel, blockweisen Speichern oder abschließenden Speichern. Die
+ursprünglichen Abbrüche und Syslog-Meldungen bleiben bestehen. Ein leeres
+Systemprotokoll oder keine neuen Einträge lösen keinen Alarm aus.
+
+Das neue `vrp` im Konfigurationsbereich bezeichnet ausschließlich den
+Systemvariablenpräfix. Es ist unabhängig vom vorhandenen Log-Dateipräfix.
+Die Alarmtexte benennen den beobachteten Sicherungsfehler, nicht eine
+unbelegte Ursache wie einen defekten USB-Stick.
+Bei Schreibfehlern steht die betroffene Datei im Alarmtext. Technische
+Details aus `stderr` bleiben im Protokoll und werden nicht in den Alarm übernommen.
+Bei einem nicht verfügbaren Sicherungsverzeichnis enthält die Meldung dessen Pfad.
+
+### HK-Alarm-Aussentemperatur
+
+`HK-Außentemperatur-Open-Meteo.hsc` setzt den Alarm erst, wenn alle zehn
+Abrufversuche ohne verarbeitbare Temperaturdaten beendet wurden. Einzelne
+Fehlversuche mit anschließendem Erfolg lösen keinen Alarm aus. Fehlende
+Geokoordinaten und das Alter eines vorhandenen Temperaturwerts sind nicht
+Teil dieses Alarmfalls. Temperaturwerte, Abrufzeitstempel und die bisherige
+Heizungsberechnung werden durch die Alarmierung nicht verändert.
+
+### HK1-Alarm-Termineinlesen
+
+`HK-Skript 1_ChurchTools.hsc` setzt den Alarm im bereits vorhandenen Fehlerzweig,
+nach Log- und DEBUG-Ausgabe und vor dem Abbruch. Alarm und Log verwenden
+denselben Fehlertext. Die zusätzliche vorgelagerte Prüfung entfällt.
+Eine gültige leere Antwort löst keinen Alarm aus. Die Sonderbefehlsperre
+bleibt unverändert.
+
+Das ist keine vollständige JSON- oder Kalenderprüfung. Die bestehende
+Teilstringsuche nach `"meta":{"count":0}` und das Veröffentlichungsverhalten
+bleiben erhalten. Eine unbrauchbare Antwort mit diesem Metatext kann daher
+weiterhin als leere Liste verarbeitet werden, ohne den Fehlerzweig und dessen
+Alarm zu erreichen. Der Alarm verhindert diese Veröffentlichung nicht und
+enthält weder Zugangsdaten noch die rohe Kalenderantwort.
+
+Der Name beschreibt die Aufgabe von Skript 1; aktuell setzt ausschließlich
+die ChurchTools-Variante diesen Alarm und nennt ChurchTools im Meldungstext.
+Andere Kalenderquellen erhalten durch die Umbenennung keine Alarmierung.
+Eine bereits eingerichtete Variable mit dem bisherigen Namen
+`HK-Alarm-ChurchTools` vor der Übernahme in der CCU-WebUI in
+`HK1-Alarm-Termineinlesen` umbenennen, gegebenenfalls mit demselben Präfix.
+Das Initialisierungsskript benennt vorhandene Objekte nicht automatisch um.
+Die optionalen Alarmvariablen bleiben außerhalb der Installer-Metaskripte;
+die Namensänderung ist mit der Installerpflege abzustimmen.
+
+### Wiederholungen und Quittierung
+
+- Ein identischer bereits gesetzter Alarm wird nicht erneut gesetzt; auch
+  Beschreibung und ReGa-Aktualisierung bleiben dann unverändert.
+- Ein anderer Fehlertext desselben Bereichs ersetzt die Beschreibung des
+  bestehenden Alarms, ohne zwischenzeitlich auf FALSE zu wechseln. Die
+  vollständige Fehlerhistorie bleibt im Protokoll, nicht im Beschreibungstext.
+- Erfolgreiche spätere Skriptläufe setzen den Alarm nicht automatisch zurück.
+  Die drei Bereiche besitzen getrennte Variablen und verdecken sich nicht
+  durch das Rücksetzen einer gemeinsamen Sammelvariable.
+- Quittierung erfolgt über die CCU-WebUI, nicht durch das Addon. Wird der
+  Variablenwert danach FALSE und tritt der Fehler weiterhin auf, setzt der
+  nächste betreffende Skriptlauf den Alarm erneut. Das genaue
+  WebUI-Quittierungsverhalten ist auf der Zielplattform zu prüfen.
+- Eine fehlende oder falsch typisierte Alarmvariable verhindert nicht den
+  bisherigen Skriptablauf. Eine zusätzliche Diagnose benötigt das vorhandene
+  Logging beziehungsweise DEBUG des betreffenden Skripts.
+
+Ab Addon 0.13.0 zeigt ein gemeinsamer [Warnblock](../addon/anwenderhandbuch.md#alarmmeldungen)
+die gesetzten Heizkalender-Alarmvariablen lesend an. Er bildet nicht die gesamte
+WebUI-Alarmliste mit Behebung und Quittierung ab und versendet keine E-Mail.
+Lokale Quellblock-Mocks stehen unter `Tests/Alarmmeldungen-HSC/`; sie ersetzen
+keinen CCU-Laufzeitnachweis.
 
 ## Systemvariablen-Formate
 
@@ -91,6 +181,41 @@ Die vier zentralen Schnittstellenvariablen haben ein festgelegtes Textformat.
 Änderungen am Format erfordern immer eine gleichzeitige Anpassung aller
 Skripte, die diese Variable lesen oder schreiben, sowie des Addons, das die
 Variablen für die Anzeige im Browser parst.
+
+### HK1-Sonderbefehle-Sperren
+
+Optionale Logik-Systemvariable ausschließlich für `HK-Skript 1_ChurchTools.hsc`.
+Ein konfigurierter Namenspräfix wird wie bei den übrigen HK1-Variablen vorangestellt.
+
+| Zustand | Verhalten |
+| --- | --- |
+| Nicht vorhanden oder Falsch (`0`, „Erlaubt“) | Bestehende Sonderbefehlsauswertung bleibt aktiv. |
+| Wahr (`1`, „Gesperrt“) | Die gesamte Sonderbefehlsauswertung wird übersprungen. Jeder Termin erhält den normalen Steuerungswert `0`. |
+
+Die Sperre betrifft `#EIN#`, `#AUS#`, `#RESET#`, `#NORMAL#`, `#GT#`, `#NH#`,
+`#NS#` und Temperaturvorgaben. Ein Termin mit `#NH#` oder `#NS#` wird bei aktiver
+Sperre als normale Buchung veröffentlicht, statt ausgeschlossen zu werden.
+Kalenderabruf, Ressourcenzuordnung und normale Schaltplanung bleiben unverändert.
+Andere Kalenderabrufskripte werten diese Variable nicht aus.
+
+Das ChurchTools-Skript liest die Variable einmal je Lauf. Die normale Vorgabe
+`cap="0"` bleibt außerhalb des gesperrten Auswertungsblocks erhalten. Bereits
+gesetzte Dauerzustände werden durch die Sperre nicht aufgehoben; sie sind vor
+der Übernahme bei Bedarf getrennt zurückzusetzen.
+
+`Skripte/HK-Init-Skript 1_ChurchTools.hsc` legt die Variable bei manueller
+Einrichtung mit Falsch an. Die Sperre ist eine örtliche Sonderlösung und muss
+bei Bedarf ausdrücklich aktiviert werden. Der vorhandene Existenzschutz erhält
+bereits gesetzte Werte, auch Wahr. Der Windows-Installer legt die optionale Variable bewusst
+nicht an; Installationen ohne sie behalten das bisherige Verhalten. Die
+Sperrvariable ändert keine CCU- oder ChurchTools-Zugriffsrechte.
+
+Die Änderung des Standardwerts im manuellen Init-Skript ist mit der
+Installerpflege abzustimmen; sie erfordert keine Änderung der Installer-Metaskripte,
+solange die Variable dort weiterhin nicht angelegt wird.
+
+Lokale Quelltext- und Modellprüfungen stehen unter
+`Tests/ChurchTools-Sonderbefehle-Sperren/`. Sie ersetzen keinen CCU-Laufzeittest.
 
 ### HK1-R-Liste
 
@@ -201,14 +326,14 @@ Trennzeichen innerhalb eines Wertes:
 
 Beispiele:
 
-- `0;H;IP;18;0;30;...`  
+- `0;H;IP;18;0;30;...`
     Heizmodus, HmIP-Thermostat, 18 °C, keine abweichende Grundtemperatur, keine individuelle Vorheizzeit, 30 min vor Terminende aus, keine abweichende minimale Vorheizzeit (15min Default)
-- `0;H;IP;21/16;60*1.5*45;30;...`  
+- `0;H;IP;21/16;60*1.5*45;30;...`
     wie oben, aber 21 °C Wohlfühltemperatur, 16 °C Grundtemperatur, 60 min Vorheizzeit mit Faktor 1,5, die Vorheizzeit beträgt mindestens 45min
-- `0;HS;SW;21;0;30;BidCoS-RF.ABC12345:1;BidCoS-RF.DEF67890:1`  
-    Heizen + Schalten, keine abweichende Grundtemperatur, keine individuelle Vorheizzeit, 30 min vor Terminende aus, keine abweichende minimale Vorheizzeit (15min Default)  
+- `0;HS;SW;21;0;30;BidCoS-RF.ABC12345:1;BidCoS-RF.DEF67890:1`
+    Heizen + Schalten, keine abweichende Grundtemperatur, keine individuelle Vorheizzeit, 30 min vor Terminende aus, keine abweichende minimale Vorheizzeit (15min Default)
     Thermostat an Feld 6, ein Schaltaktor an Feld 7
-- `0;V;SW;21;0;0;xyz`  
+- `0;V;SW;21;0;0;xyz`
     Variable *xyz*, auf true setzen
 
 #### Betriebsmodi im Detail
@@ -247,7 +372,25 @@ separatem Stellantrieb.
 | AT-Schwelle | Wie `H`: Heizvorgang wird unterdrückt wenn AT ≥ Grenze |
 | Einschalten | Schaltet die Aktoren ab Feld 7 ein; der Thermostat an Feld 6 dient nur als Temperaturquelle |
 | Ausschalten | Schaltet die Aktoren ab Feld 7 aus; keine Soll- oder Grundtemperaturänderung an der Temperaturquelle |
+| Grundtemperaturhaltung / Frostschutz | Keine kalenderunabhängige Regelung: Ein Unterschreiten der Grundtemperatur oder einer Schutztemperatur erzeugt keine zusätzliche Heizphase. |
 | Heizkurvenkontrolle | Aktiv |
+
+!!! warning "HS-Grundtemperatur ist keine geregelte Untergrenze"
+
+    Der Sensor an Feld 6 liefert die Isttemperatur für die Vorheizberechnung.
+    Skript 3 schaltet die Aktoren ab Feld 7 anhand der Schaltliste und der
+    Dauerzustände, nicht aufgrund einer kalenderunabhängigen Temperaturregelung.
+    Ohne aktive Heizphase werden die Schaltaktoren im normalen Zustand
+    ausgeschaltet; Dauer-Ein bleibt davon ausgenommen. Die
+    konfigurierte Grundtemperatur ist in HS eine Berechnungsgröße, kein Sollwert,
+    der an die Temperaturquelle geschrieben und automatisch gehalten wird.
+
+    Eine zusätzliche Schutzregelung müsste auch bei leerem Kalender alle
+    vorgesehenen Räume prüfen und mit normalen Heizphasen, Dauerzuständen und
+    der Nachtschaltung abgestimmt sein. Eine solche Regelung ist derzeit nicht
+    implementiert. Sensorlose Räume, Wärmeversorgung und die tatsächliche
+    Leitungsführung erfordern eine anlagenspezifische Prüfung; ein Softwarestatus
+    allein belegt weder Heizwasserdurchfluss noch Leitungsschutz.
 
 ##### `S` — Schalten
 
@@ -283,6 +426,44 @@ Systemvariablen reagieren (z.B. Lüftung, Beschattung, Benachrichtigungen).
 > **Achtung:** Im Modus `V` darf `DPByHssDP` auf den konfigurierten Variablenobjekten
 > nicht aufgerufen werden. Systemvariablen haben keine HSS-Datenpunkte.
 > Code, der auf Felder der Raumvariable zugreift, muss den Modus prüfen.
+
+#### Gemeinsam verwendete Schaltaktoren
+
+Mehrere Raumvariablen im Modus `S` oder `HS` können denselben Schaltkanal
+verwenden. Beim normalen Terminende darf nicht der zuerst endende Raum diesen
+Kanal ausschalten, solange ein anderer Raum noch eine aktive Schaltphase hat.
+Skript 3 prüft den Bedarf deshalb je Schaltaktor, auch bei der Nachtschaltung
+und der Auffanglogik nach Terminlöschung oder verpasstem Ausschaltzeitpunkt.
+
+Die Identität wird anhand der Kanalobjekt-ID verglichen. Unterschiedliche
+Namen oder Adressen desselben Kanalobjekts zählen als derselbe Aktor;
+verschiedene Kanäle desselben Geräts bleiben getrennt. In `HS` wird die
+Temperaturquelle an Index 6 nicht als Schaltaktor berücksichtigt.
+
+Ein anderer Raum hält den Aktor bei einer gültigen, aktuell laufenden normalen
+Schaltphase oder bei Dauer-Ein. Ein zukünftiger oder abgelaufener Termin sowie
+Dauer-Aus allein erzeugen keinen Bedarf. Die bestehende Mindestdauer für das
+normale Einschalten und das Ausschaltzeitfenster bleiben erhalten.
+
+Phasen, die bereits im regulären Ausschaltfenster enden, halten andere Räume
+nicht mehr zurück. Sonst könnten zwei fast gleichzeitig endende Räume sich
+gegenseitig vor dem Ausschalten schützen, beide Status Aus erhalten und das
+gemeinsame Relais eingeschaltet lassen. Ein weiteres, länger laufendes
+Intervall desselben fremden Raums schützt den Kanal weiterhin.
+
+Der endende Raum erhält trotzdem Status Aus. Nur gemeinsam benötigte Aktoren
+bleiben an; weitere eigene Aktoren werden unabhängig davon ausgeschaltet.
+Der Softwarestatus beschreibt daher den Bedarf dieses Raums, nicht zwingend
+den Zustand eines gemeinsam verwendeten Relais. Fehlende Steuerobjekte und
+Datenpunkte werden weiterhin einzeln behandelt, ohne neue Gesamtprüfung oder
+Funkbestätigung.
+
+Thermostatsteuerung (`H`), Variablensteuerung (`V`) und die direkten
+Kalender-Sonderbefehle bleiben von dieser Terminende-Korrektur unberührt.
+Insbesondere sind ausdrückliche Sonderbefehle kein Bestandteil der
+raumübergreifenden Bedarfssicherung. Es sind keine neuen Systemvariablen oder
+Installer-Anpassungen nötig. Lokale Quellblock-Mocktests stehen unter
+`Tests/Skript3-Gemeinsame-Aktoren/`; sie ersetzen keinen CCU-Laufzeittest.
 
 ### HK1-Schaltliste
 
@@ -321,7 +502,7 @@ Der ChurchTools-Adapter prüft Temperaturvorgaben vor der Formatierung strikt au
 
 Um die Vorlaufzeiten korrekt schalten zu können müssen auch alle Termine in der Zukunft aus dem entsprechenden Zeitfenster gelesen werden. Sind Vorheizzeiten sehr lange, muss dieses Zeitfenster evtl. vergrößert werden.
 
-Optionale Systemvariable (Typ Integer, Einheit: min). Legt fest, wie weit Skript 1 
+Optionale Systemvariable (Typ Integer, Einheit: min). Legt fest, wie weit Skript 1
 beim Einlesen des Kalenders in die Zukunft schaut (Zeithorizont für die
 Terminabfrage). Wird die Variable nicht angelegt, verwendet Skript 1 den
 hardcodierten Default von 720 min (12 Stunden).
@@ -396,7 +577,6 @@ Beispiel:
 HKG-Raum-Küche;2026-11-04 10:00:00;2026-11-04 12:00:00;0;2026-11-04 09:02:00;2026-11-04 11:30:00;8.1;18.4#HKG-Raum-Küche;2026-11-04 18:00:00;2026-11-04 20:30:00;0;2026-11-04 17:02:00;2026-11-04 20:00:00;8.1;18.4#HKG-Raum-Foyer;2026-11-04 18:30:00;2026-11-04 20:30:00;0;2026-11-04 17:32:00;2026-11-04 20:00:00;8.1;16.0#HKG-Raum-KlSaal;2026-11-04 18:30:00;2026-11-04 20:30:00;0;2026-11-04 17:32:00;2026-11-04 20:00:00;8.1;20.0#HKG-Raum-WCs;2026-11-04 18:30:00;2026-11-04 20:30:00;0;2026-11-04 17:32:00;2026-11-04 20:00:00;8.1;16.0#
 ```
 
-
 ### HK2-Schaltzeiten
 
 Wird von `HK-Skript 2` am Ende jedes Skriptlaufs geschrieben (sofern die Variable auf der CCU vorhanden ist). Enthält die berechneten Schaltzeiten aller Ressourcen des letzten Skriptlaufs. Die Variable ist rein informativ und wird vom Benutzer nicht manuell gesetzt.
@@ -459,7 +639,6 @@ Zusätzlich startet ein beobachteter Wechsel vom bereits protokollierten Aus-Zus
 | 3 | 8 | Hinweis „kein Temperatursensor" bereits geloggt (wird nur einmal pro Heizphase eingetragen) |
 | 4 | 16 | Terminende bereits geloggt |
 | 5 | 32 | Terminbeginn bereits geloggt |
-  
 
 Beispiel: `#HKG-Raum-KlSaal;1;18.8;2026-11-23 18:00:00;2026-11-23 12:55:30;1795451400#HKG-Raum-Foyer;3;21.1;2026-11-23 18:00:00;2026-11-23 12:55:30;1795451400`
 

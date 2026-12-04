@@ -1,0 +1,49 @@
+"""Kurzes manuelles Anzeigeskript im HSC-Mock, kein CCU-Zugriff."""
+import importlib.util
+from pathlib import Path
+import unittest
+
+spec = importlib.util.spec_from_file_location(
+    "alarm_mock", "Tests/Alarmmeldungen-HSC/test_alarmmeldungen.py")
+mock = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mock)
+SOURCE = Path("Tools/Debug+Test/Test-Alarmmeldungen.hsc").read_text()
+CODE = mock.compile_hsc(SOURCE)
+
+
+class DebugTests(unittest.TestCase):
+    def test_two_existing_alarm_variables_receive_exact_example_messages(self):
+        env, _ = mock.environment(mock.NAMES[0])
+        dom = env["dom"]
+        dom.objects[mock.NAMES[1]] = mock.Alarm(mock.NAMES[1], dom)
+        other = mock.Alarm(mock.NAMES[2], dom, active=True, text="unverändert")
+        dom.objects[other.name] = other
+        messages = []
+        env["WriteLine"] = messages.append
+        exec(CODE, env)
+        self.assertEqual(dom.writes, [
+            (mock.NAMES[0], "DPInfo", "Protokollsicherung: Schreibfehler beim Dateiwechsel in Datei=HK-Log_2026-11-30.log"),
+            (mock.NAMES[0], "State", True),
+            (mock.NAMES[1], "DPInfo", "Open-Meteo: Nach 10 Versuchen keine verarbeitbaren Temperaturdaten erhalten."),
+            (mock.NAMES[1], "State", True),
+        ])
+        self.assertEqual(dom.updates, [1])
+        self.assertEqual(messages, [
+            "Test Skript: Alarm Protokollsicherung gesetzt.",
+            "Test Skript: Alarm Außentemperatur gesetzt.",
+        ])
+        self.assertEqual(dom.creations, [])
+        self.assertEqual(other.text, "unverändert")
+        self.assertTrue(other.active)
+
+    def test_short_script_documents_init_prerequisite_and_has_no_guard_framework(self):
+        self.assertIn("Skripte/HK-Init-Variablen Alarmmeldungen.hsc", SOURCE)
+        self.assertIn("Manuell ausführen", SOURCE)
+        code = "\n".join(line for line in SOURCE.splitlines() if line and not line.startswith("!//"))
+        self.assertEqual(len(code.splitlines()), 10)
+        for forbidden in ("if (", "foreach", "CreateObject", "system.Exec", "anzahlTestAlarme", "HK-Addon-Prefix"):
+            self.assertNotIn(forbidden, code)
+
+
+if __name__ == "__main__":
+    unittest.main()

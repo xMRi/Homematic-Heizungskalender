@@ -64,6 +64,17 @@ def commands(source):
     return expressions
 
 
+def alarm_state_calls(source):
+    """Nur Alarmgetter und TRUE-Setter innerhalb der ausdrücklich markierten Alarmblöcke."""
+    without_alarms = re.sub(r'!// Alarm-Protokoll:[^\n]*\n.*?!// Ende Alarm-Protokoll',
+                            '', source, flags=re.S)
+    calls = re.findall(r'\b(\w+)\.State\(([^()]*)\)', source)
+    if ('.State(' in without_alarms or not calls or len(calls) != source.count('.State(')
+            or any(obj != 'objAlarm' or arg.strip() not in ('', 'true') for obj, arg in calls)):
+        raise ValueError("State-Aufruf außerhalb der engen Alarm-Ausnahme")
+    return calls
+
+
 def mock():
     name, *args = sys.argv[2:]
     directory = Path(os.environ['RECORDS'])
@@ -85,7 +96,8 @@ class PathTests(unittest.TestCase):
         source = SOURCE.read_text()
         commands(source)
         self.assertNotIn('aktDateTime', source)
-        self.assertNotIn('.State(', source)
+        # Alarmmeldungen sind die einzige erlaubte Schreibausnahme, nicht Aktoren oder Heizdaten.
+        alarm_state_calls(source)
         for unchanged in [
             'integer AnzahlDateien=30;', 'integer DEBUG=0;',
             'boolean bWoechentlicheLogs = true;', 'if (cnt>=AnzahlDateien){',
@@ -102,6 +114,16 @@ class PathTests(unittest.TestCase):
             with self.subTest(expression=item):
                 with self.assertRaises(ValueError):
                     commands(source.replace(item, item.replace('.' + ESCAPE, '', 1), 1))
+
+    def test_alarm_state_scope_rejects_unsafe_mutations(self):
+        source = SOURCE.read_text()
+        for unsafe in (source.replace('objAlarm.State(true)', 'objAlarm.State(false)', 1),
+                       source.replace('objAlarm.State()', 'objAktor.State()', 1),
+                       source.replace('objAlarm.State(true)', 'objAlarm.State((true))', 1),
+                       source + '\nobjAlarm.State(true);\n',
+                       source + '\ndom.GetObject("Aktor").State(true);\n'):
+            with self.assertRaises(ValueError):
+                alarm_state_calls(unsafe)
 
     def test_standard_commands(self):
         values = {'pfad': '/media/usb0/', 'prefix': 'HK-Log_',

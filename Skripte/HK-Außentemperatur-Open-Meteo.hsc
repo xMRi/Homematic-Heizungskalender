@@ -1,6 +1,6 @@
 !// Bestimmen der Außentemperatur für den Heizkalender
 !//================================================================================================
-!// Stand:    30.11.2026
+!// Stand:    03.12.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -22,6 +22,7 @@
 !//
 !// Das Skript sollte jede volle Stunde laufen
 
+!// TT: 2026-12-03 Erst nach ausgeschöpften Abrufversuchen optional alarmieren, erfolgreiche Werte unverändert behandeln.
 !// TT: 2026-11-30 Namenspräfix mit # verketten, entsprechend der HomeMatic-Stringsyntax.
 !// TT: 2026-11-23 Abrufzeit als lesbares lokales CCU-Datum mit Uhrzeit speichern.
 !// TT: 2026-11-21 Optionale Abrufzeit nach Schreiben der Durchschnittstemperatur speichern;
@@ -257,5 +258,27 @@ if (lat=="" || lon=="" || lat.ToFloat()==0.0 || lon.ToFloat()==0.0){
       system.Exec("sleep 1", &dummy, &dummy);
     }
   }
+
+  !// Alarm-Wetter: Nur endgültigen Abruffehler melden, keine Alters- oder Ersatzheizungsregel.
+  if (iRetry==0) {
+    object objAlarm=dom.GetObject(vrp # "HK-Alarm-Aussentemperatur");
+    boolean alarmGueltig=false;
+    string alarmText="Open-Meteo: Nach 10 Versuchen keine verarbeitbaren Temperaturdaten erhalten.";
+    if (objAlarm) {
+      alarmGueltig=((objAlarm.ValueType()==ivtBinary) && (objAlarm.ValueSubType()==istAlarm));
+    }
+    if (alarmGueltig) {
+      !// Identischer aktiver Alarm bleibt schreibfrei; Quittierung erlaubt erneutes Setzen.
+      if ((objAlarm.State()==false) || (objAlarm.DPInfo()!=alarmText)) {
+        objAlarm.DPInfo(alarmText);
+        if (objAlarm.State()==false) { objAlarm.State(true); }
+        dom.RTUpdate(1);
+      }
+    } else {
+      if(log) {logObj.State("Open-Meteo: Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+      if(DEBUG) {WriteLine("Open-Meteo: Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+    }
+  }
+  !// Ende Alarm-Wetter
 
 }

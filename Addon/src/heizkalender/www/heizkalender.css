@@ -53,6 +53,87 @@
   cursor: default;
 }
 
+/* Alarm- und Hinweisblock direkt unter dem Menue (Warnung gelb, Hinweis blau) */
+.hk-alert {
+  margin: -0.75em 0 1.5em;
+  padding: 0.5em 0.8em;
+  font-size: 0.95em;
+  line-height: 1.4;
+  color: #1f2328;
+  border: 1px solid;
+  border-left-width: 5px;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+  word-wrap: break-word;
+}
+
+.hk-alert-warning {
+  background-color: #fff8c5;
+  border-color: #d4a72c;
+  border-left-color: #bf8700;
+}
+
+.hk-alert-note {
+  background-color: #eaf4fb;
+  border: 0;
+  border-left: 4px solid #3498db;
+  border-radius: 4px;
+  padding: 0.5em 0.8em;
+  color: #1a5276;
+}
+
+.hk-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: bold;
+}
+
+.hk-alert-warning .hk-alert-title { color: #7d4e00; }
+.hk-alert-note .hk-alert-title    { color: #1a5276; }
+
+.hk-alert-icon {
+  flex-shrink: 0;
+}
+
+.hk-alert-note .hk-alert-icon {
+  color: #1a5276;
+}
+
+/* Bestehende Seitenhinweise: Symbol links, Text rechts, normaler Abstand */
+.hk-alert-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 1em;
+  font-size: 0.95em;
+  line-height: 1.4;
+}
+
+/* Symbol mittig zur ersten Textzeile (Zeilenhoehe 1.4em, Symbol 16px) */
+.hk-alert-hint .hk-alert-icon {
+  margin-top: 3px;
+  margin-top: calc((1.4em - 16px) / 2);
+}
+
+.hk-alert-body {
+  min-width: 0;
+}
+
+/* Mehrere Warnboxen untereinander: 0.5em Abstand */
+.hk-alert-warning + .hk-alert-warning {
+  margin-top: -1em;
+}
+
+.hk-alert-text {
+  white-space: pre-line;
+}
+
+p.hk-alert-text {
+  margin: 0;
+}
+
 .hk-doc-link {
   text-decoration: none;
   color: #0066cc;
@@ -354,6 +435,12 @@ body {
   }
   .hk-nav a.active {
     padding: 4px 9px;
+  }
+
+  /* Alarmblock: kompakter */
+  .hk-alert {
+    padding: 6px 8px;
+    font-size: 0.95em;
   }
 
   /* Legende: umbrechen */

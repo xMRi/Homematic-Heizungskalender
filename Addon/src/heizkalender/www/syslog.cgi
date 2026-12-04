@@ -2,6 +2,8 @@
 # Heizkalender-Addon: Syslog-Anzeige (letzte N Zeilen)
 # Zielplattform: CCU3, Tcl 8.2.3
 
+source [file join [file dirname [info script]] hkalerts.tcl]
+
 proc htmlquote {s} {
     set s [string map {& &amp; < &lt; > &gt; \" &quot;} $s]
     return $s
@@ -89,6 +91,7 @@ puts {  <nav class="hk-nav">
     <a href="syslog.cgi" class="active">Syslog</a>
     <a href="sysvars.cgi">Systemvariablen</a>
   </nav>}
+puts [hk_alerts_render]
 
 puts "  <div class=\"hk-log-controls\">"
 puts "    <form method=\"get\" action=\"syslog.cgi\">"

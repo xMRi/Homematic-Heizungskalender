@@ -4,6 +4,7 @@
 # Kein dict, kein eq/ne -> string equal für String-Vergleiche
 
 load tclrega.so
+source [file join [file dirname [info script]] hkalerts.tcl]
 
 proc htmlquote {s} {
     set s [string map {& &amp; < &lt; > &gt; \" &quot;} $s]
@@ -154,15 +155,22 @@ set doc_dev         "${doc_base}/heizkalender/entwickler/"
 set doc_dev_rliste  "${doc_dev}#hk1-r-liste"
 set doc_dev_hkgl    "${doc_dev}#hk2-hkg-liste"
 set doc_dev_sl      "${doc_dev}#hk1-schaltliste"
+set doc_dev_sonderbefehle "${doc_dev}#hk1-sonderbefehle-sperren"
 set doc_dev_vlz1    "${doc_dev}#hk1-vorlaufzeit"
 set doc_dev_vlz2    "${doc_dev}#hk2-schaltzeiten"
 set doc_dev_kurve          "${doc_dev}#hk2-kurve"
 set doc_dev_kurvenanpassung "${doc_dev}#hk2-kurvenanpassung"
 set doc_dev_raeume_hkk "${doc_dev}#hk-raumeheizkurvenkontrolle"
 set doc_dev_sl2    "${doc_dev}#hk2-schaltliste"
+set doc_dev_alarm_protokoll "${doc_dev}#hk-alarm-protokollsicherung"
+set doc_dev_alarm_wetter "${doc_dev}#hk-alarm-aussentemperatur"
+set doc_dev_alarm_termineinlesen "${doc_dev}#hk1-alarm-termineinlesen"
 
 set doc_links [list \
     HK-Addon-Prefix               $doc_addon_prefix \
+    HK-Alarm-Protokollsicherung   $doc_dev_alarm_protokoll \
+    HK-Alarm-Aussentemperatur     $doc_dev_alarm_wetter \
+    HK1-Alarm-Termineinlesen       $doc_dev_alarm_termineinlesen \
     HK-Log                        $doc_skripte_log \
     HK-Logging                    $doc_skripte_log \
     HK-LogHeizkurvenkontrolle     $doc_skripte_log \
@@ -179,6 +187,7 @@ set doc_links [list \
     HK1-Logging                   $doc_skripte_log \
     HK1-R-Liste                   $doc_dev_rliste \
     HK1-Schaltliste               $doc_dev_sl \
+    HK1-Sonderbefehle-Sperren      $doc_dev_sonderbefehle \
     HK1-Vorlaufzeit               $doc_dev_vlz1 \
     HK2-Log                       $doc_skripte_log \
     HK2-Logging                   $doc_skripte_log \
@@ -680,6 +689,7 @@ puts {  <link rel="stylesheet" href="heizkalender.css">
     <a href="sysvars.cgi" class="active">Systemvariablen</a>
   </nav>
 }
+puts [hk_alerts_render]
 
 puts {<fieldset><legend>Allgemein (HK-*)</legend>}
 puts [render_table $vars_hk]

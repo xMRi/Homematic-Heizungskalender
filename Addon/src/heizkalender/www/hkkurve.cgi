@@ -13,6 +13,7 @@
 # hinter dem aktuellen Geschehen zurueckliegen.
 
 load tclrega.so
+source [file join [file dirname [info script]] hkalerts.tcl]
 
 proc htmlquote {s} {
     return [string map {& &amp; < &lt; > &gt; \" &quot;} $s]
@@ -414,6 +415,7 @@ puts {  <link rel="stylesheet" href="heizkalender.css">
     <a href="syslog.cgi">Syslog</a>
     <a href="sysvars.cgi">Systemvariablen</a>
   </nav>}
+puts [hk_alerts_render]
 
 puts {  <div class="hk-log-controls">}
 puts "    <form method=\"get\" action=\"hkkurve.cgi\">"
@@ -535,8 +537,8 @@ if {[llength $log_files] == 0} {
     puts {  </table></div>}
 }
 
-puts {  <p class="hk-hint"><strong>&Delta; min (Terminbeginn):</strong> Minuten relativ zum Terminbeginn: negativ = p&uuml;nktlich (vor Terminbeginn), positiv = versp&auml;tet (nach Terminbeginn).<br>Beispiel: Terminbeginn -15min bedeutet, der Raum war 15 Minuten vor dem Termin auf Temperatur.<br>Beispiel: Heizende +90min bedeutet, die Heizung schaltete 90 Minuten nach Terminbeginn ab (nicht die Termindauer, da VorzeitAus abgezogen wird).</p>}
-puts {  <p class="hk-hint">Da <em>HK-SystemProtokoll sichern.hsc</em> alle 29 Minuten l&auml;uft, kann die Anzeige bis zu 29 Minuten hinter dem aktuellen Geschehen zur&uuml;ckliegen.</p>}
+puts [hk_note_trusted_html {<strong>&Delta; min (Terminbeginn):</strong> Minuten relativ zum Terminbeginn: negativ = p&uuml;nktlich (vor Terminbeginn), positiv = versp&auml;tet (nach Terminbeginn).<br>Beispiel: Terminbeginn -15min bedeutet, der Raum war 15 Minuten vor dem Termin auf Temperatur.<br>Beispiel: Heizende +90min bedeutet, die Heizung schaltete 90 Minuten nach Terminbeginn ab (nicht die Termindauer, da VorzeitAus abgezogen wird).}]
+puts [hk_note_trusted_html {Da <em>HK-SystemProtokoll sichern.hsc</em> alle 29 Minuten l&auml;uft, kann die Anzeige bis zu 29 Minuten hinter dem aktuellen Geschehen zur&uuml;ckliegen.}]
 puts {  <fieldset class="hk-legende-fieldset">}
 puts {    <legend>Legende</legend>}
 puts "    <p class=\"hk-sl-legende\">"

@@ -46,6 +46,7 @@ public:
 	bool m_bSimulation = {};
 	bool m_bForceUpdate = {};
 	bool m_bNoProgramUpdate = {};
+	bool m_bExport = {};
 	CString m_strScriptDir;
 };
 
@@ -82,6 +83,10 @@ void CInstallerCommandLineInfo::ParseParam(const char* pszParam, BOOL bFlag, BOO
 		{
 			m_bNoProgramUpdate = true;
 		}
+		else if (_stricmp(pszParam, "export")==0)
+		{
+			m_bExport = true;
+		}
 		else
 			ParseParamFlag(pszParam);
 	}
@@ -107,6 +112,7 @@ CHeizkalenderInstallationApp::CHeizkalenderInstallationApp()
 	, m_bSimulation{false}
 	, m_bForceUpdate{false}
 	, m_bNoProgramUpdate{ false }
+	, m_bExport{ false }
 	, m_dateMaxPrograms{0.0}
 	, m_modeScript1{ModeScript1::Unknown}
 	, m_modeScript1Installed{ModeScript1::Unknown}
@@ -188,6 +194,7 @@ BOOL CHeizkalenderInstallationApp::InitInstance()
 	m_bSimulation = cmdInfo.m_bSimulation;
 	m_bForceUpdate = cmdInfo.m_bForceUpdate;
 	m_bNoProgramUpdate = cmdInfo.m_bNoProgramUpdate;
+	m_bExport = cmdInfo.m_bExport;
 
 	// Warnungs dialog anzeigen
 	if (GetProfileInt(_T("General"), _T("ShowWarning"), TRUE))
@@ -879,6 +886,55 @@ foreach(sProgramId, dom.GetObject(ID_PROGRAMS).EnumUsedIDs()) {
 		{
 			e->ReportError();
 			e->Delete();
+		}
+
+		// Exportieren der Daten als eigene Datei. Damit können wir die Daten besser kontrollieren.
+		if (m_bExport)
+		{
+			for (int iStart = 0; iStart<strOut.GetLength(); )
+			{
+				int iPos = strOut.Find('\n', iStart);
+				if (iPos<0)
+					iPos = strOut.GetLength();
+				CString strLine{ strOut.Mid(iStart,iPos-iStart) };
+				iStart = iPos+1;
+
+				// Name und Programm extrahieren. 
+				CString strName { StrValueByIndex(strLine, 1, _T('\t')) };
+				CStringA strProg { StrValueByIndex(strLine, 4, _T('\t')) };
+
+				// Dateinamen prüfen. Wir ersetzen alle Zeichen, die nicht erlaubt sind.
+				for (int i=0; i<strName.GetLength(); i++) 
+				{
+					TCHAR c = strName[i];
+					// Prüft, ob das Zeichen für einen langen Dateinamen (LFN) gültig ist
+					UINT type = PathGetCharTypeA(static_cast<UCHAR>(c));
+
+					if ((type & GCT_LFNCHAR) == 0) 
+						strName.SetAt(i, _T('_'));
+				}
+
+				// Sonderzeichen in der Datei ersetzen.
+				strProg.Replace("%0A", "\n");
+				strProg.Replace("%09", "\t");
+				strProg.Replace("%25", "%");
+				
+				try
+				{
+					CString strPath;
+					GetTempPath2(_MAX_PATH,CStrBuf(strPath,_MAX_PATH));
+					::PathAppend(CStrBuf(strPath,_MAX_PATH),m_strAppName);
+					strPath += _T("_Program_") + strName + _T(".hsc");
+
+					CStdioFile file(strPath,CFile::modeCreate | CFile::modeWrite | CFile::typeText);
+					file.Write(strProg.GetBuffer(), strProg.GetLength());
+				}
+				catch (CException* e)
+				{
+					e->ReportError();
+					e->Delete();
+				}
+			}
 		}
 		return true;
 	}

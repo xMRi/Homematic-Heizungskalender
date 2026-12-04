@@ -1,6 +1,6 @@
 !// Skript 3 für das Schalten der Heizgruppen
 !//================================================================================================
-!// Stand:    23.11.2026
+!// Stand:    04.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -14,6 +14,7 @@
 !//
 !// Skript sollte alle 5min laufen
 !//
+!// MRi: 2026-12-04 Aktorenlisten einmal je Raum aufbauen und für alle drei Schaltpfade verwenden.
 !// TT:  2026-11-23 Zusätzliche Normal-EIN-Vorprüfung zurückgenommen; Einzelaktor-Ansteuerung und bisheriges Statusverhalten wiederhergestellt.
 !// TT:  2026-11-22 Upstream-Stand und lokale Normal-EIN-Prüfung zusammengeführt.
 !// TT:  2026-11-21 Normal-EIN in H/HS: Steuerobjekte und Datenpunkte vor Befehlen lokal pruefen; bei Fehlern kein Status EIN.
@@ -126,6 +127,48 @@ if(SListe!=""){
   if(DEBUG)  {WriteLine("Vollständige Raumliste: " # VarNamen);}
 }
 
+!// Raum-Aktoren-Liste einmal je Skriptlauf aus HK2-HKG-Liste aufbauen.
+!// Jeder Eintrag beginnt mit einem Tab und besteht aus RVN#Aktor1;Aktor2;...
+!// Tab und # begrenzen die RVN beim Suchen eindeutig, auch bei Mehrfachzuordnungen.
+string RVNListe = VarNamen.Replace("+", ";");
+string RaumAktorenListe = "";
+string RVN;
+foreach(RVN,RVNListe.Split(";")){
+  if (!RVN){
+    continue;
+  }
+  string RaumSchluessel = "\t" # RVN # "#";
+  if (RaumAktorenListe.Find(RaumSchluessel)>=0){
+    continue;
+  }
+
+  object objRVN = dom.GetObject(RVN);
+  if (!objRVN){
+    if(log) {logObj.State("Raumvariable " # RVN # " wurde nicht gefunden!");}
+    if(DEBUG) {WriteLine("Raumvariable " # RVN # " wurde nicht gefunden!");}
+    continue;
+  }
+
+  string RVI = objRVN.State();
+  iPos = 0;
+  iEntry = 1;
+  integer iMaxEntry = 6;
+  if (RVI.StrValueByIndex(";",1)=="HS"){
+    !// Das erste Objekt bei HS ist die Temperaturquelle.
+    iMaxEntry = 7;
+  }
+  while ((iPos<RVI.Length()) && (iEntry<=iMaxEntry)){
+    if (RVI.Substr(iPos,1)==";"){
+      iEntry = iEntry+1;
+    }
+    iPos = iPos+1;
+  }
+  AktorenListe = RVI.Substr(iPos);
+  RaumAktorenListe = RaumAktorenListe # RaumSchluessel # AktorenListe;
+}
+!// Ein abschließender Tab begrenzt auch die letzte (ggf. leere) Aktorenliste.
+RaumAktorenListe = RaumAktorenListe # "\t";
+
 !// Beginn aussere Schleife------------------------------------------
 !// Element von der Schaltliste nehmen und die dazu gehörige Raumvariablen suchen.
 !// Wird die Raumvariable nicht gefunden wird der Eintrag übersprungen. Wir sammeln auch
@@ -148,7 +191,7 @@ foreach(SLEintrag,SListe.Split("#")){
 
   !// Listenelement auslesen
   !// Parameter für aktuellen Schaltvorgang.
-  string  RVN     = SLEintrag.StrValueByIndex(";",0);
+  string RVN      = SLEintrag.StrValueByIndex(";",0);
   real SDFlag     = SLEintrag.StrValueByIndex(";",3).ToFloat();
   integer EIN     = SLEintrag.StrValueByIndex(";",4).ToTime().ToInteger();
   integer AUS     = SLEintrag.StrValueByIndex(";",5).ToTime().ToInteger();
@@ -159,13 +202,18 @@ foreach(SLEintrag,SListe.Split("#")){
   !// Anzeigename fürs Log.
   string RaumLogName = RVNName;
   if(DEBUG){WriteLine("RVN=" # RVN);}
-  object objRVN = dom.GetObject(RVN);
-  if (!objRVN){
+  !// Nur Räume mit einem Eintrag in der vorbereiteten Liste schalten.
+  string RaumSchluessel = "\t" # RVN # "#";
+  iPos = RaumAktorenListe.Find(RaumSchluessel);
+  if (iPos<0){
     if(log) {logObj.State("Raumvariable " # RVN # " wurde nicht gefunden!");}
     if(DEBUG)  {WriteLine("Raumvariable " # RVN # " wurde nicht gefunden!");}
     continue;
   }
-  string RVI=objRVN.State();
+  iPos = iPos+RaumSchluessel.Length();
+  AktorenListe = RaumAktorenListe.Substr(iPos).StrValueByIndex("\t",0);
+  object objRVN = dom.GetObject(RVN);
+  string RVI = objRVN.State();
   if(DEBUG){WriteLine("RVI=" # RVI);}
 
   if(log){logObj.State(RaumLogName # " Raumvariable: " # RVN # "=" # RVI);}
@@ -199,30 +247,6 @@ foreach(SLEintrag,SListe.Split("#")){
   }
   if (HSFlag!="H"){
     Param="STATE";
-  }
-
-  !// DUP: AktorenListe-Block (Referenz-Implementierung).
-  !//      und in HK-Test-Skript.hsc. Aenderungen an allen Stellen nachziehen.
-  !// AktorenListe aufbauen. Das ist alles ab der siebte Eintrag der Raumliste. Das dient dazu
-  !// Die Liste für spätere Schaltvorgänge bereit zu halten. Der alte Code hat damit gerechnet
-  !// Das ein Aktorname eine Mindestlänge hatte.
-  iPos = 0;
-  iEntry = 1;
-  integer iMaxEntry=6;
-  if (HSFlag=="HS"){
-    !// Im Modus Heizen/Schalten ist der erste Aktor ein Thermostat, alle weitere Aktoren
-    !// sind Schaltaktoren. Mit dem Thermostat können wir nichts Schalten. Es dient nur als Datenquelle.
-    !// Deshalb überspringen wir das.
-    iMaxEntry = iMaxEntry+1;
-  }
-  AktorenListe = "";
-  while (iPos<RVI.Length()) {
-    if (iEntry>iMaxEntry){
-      AktorenListe = AktorenListe # RVI.Substr(iPos,1);
-    } elseif (RVI.Substr(iPos,1)==";"){
-      iEntry=iEntry+1;
-    }
-    iPos = iPos+1;
   }
 
   !// Protokolleintrag mit Zeit erzeugen
@@ -511,23 +535,14 @@ if((Flag_Hand_Grundtemp!=false) && (NOW.ToTime().Format("%H%M")>="0057") && (NOW
   if(log){logObj.State("Beginn Nachtabschaltung-------------------------");}
   if(DEBUG) {WriteLine("Beginn Nachtabschaltung");}
 
-  string GepruefteGeraete = ";";
-  string RVNListe=VarNamen;
-  RVNListe = RVNListe.Replace("+",";");
-  !// Laufe über alle Räume
-  foreach(RVN,RVNListe.Split(";")) {
-    !// Es ist möglich, dass eine Ressource keine Zuordnung hat
-    if (!RVN){
+  !// Jeden Raum der vorbereiteten Liste einmal prüfen.
+  string RaumEintrag;
+  foreach(RaumEintrag,RaumAktorenListe){
+    if (!RaumEintrag){
       continue;
     }
-
-    !// Gerät evtl. schon geprüft?
-    if (GepruefteGeraete.Contains(";" # RVN # ";")){
-      continue;
-    }
-
-    !// Eintrag in die geprüfte liste übernehmen
-    GepruefteGeraete = GepruefteGeraete # RVN # ";";
+    string RVN = RaumEintrag.StrValueByIndex("#",0);
+    AktorenListe = RaumEintrag.StrValueByIndex("#",1);
 
     !// Loggen
     RaumLogName = RVN.Replace(vrp#"HKG-Raum-","");
@@ -536,12 +551,7 @@ if((Flag_Hand_Grundtemp!=false) && (NOW.ToTime().Format("%H%M")>="0057") && (NOW
 
     !// Raum Parameter bestimmen
     object objRVN = dom.GetObject(RVN);
-    if (!objRVN){
-      if(log) {logObj.State("Raumvariable " # RVN # " wurde nicht gefunden!");}
-      if(DEBUG)  {WriteLine("Raumvariable " # RVN # " wurde nicht gefunden!");}
-      continue;
-    }
-    string RVI=objRVN.State();
+    string RVI = objRVN.State();
     HSFlag = RVI.StrValueByIndex(";",1);
     AGF = RVI.StrValueByIndex(";",2);
 
@@ -582,27 +592,6 @@ if((Flag_Hand_Grundtemp!=false) && (NOW.ToTime().Format("%H%M")>="0057") && (NOW
         !// Einstellungen für 3=Dauer EIN
         RTemp=RVI.StrValueByIndex(";",3).StrValueByIndex("/",0).ToFloat();
         sollZustand = 1;
-      }
-
-      !// DUP: AktorenListe-Block, siehe Referenz oben. Aenderungen dort mitziehen.
-      !// AktorenListe aufbauen.
-      iPos = 0;
-      iEntry = 1;
-      integer iMaxEntry=6;
-      if (HSFlag=="HS"){
-        !// Im Modus Heizen/Schalten ist der erste Aktor ein Thermostat, alle weitere Aktoren
-        !// sind Schaltaktoren. Mit dem Thermostat können wir nichts Schalten. Es dient nur als Datenquelle.
-        !// Deshalb überspringen wir das.
-        iMaxEntry = iMaxEntry+1;
-      }
-      AktorenListe = "";
-      while (iPos<RVI.Length()) {
-        if (iEntry>iMaxEntry){
-          AktorenListe = AktorenListe # RVI.Substr(iPos,1);
-        } elseif (RVI.Substr(iPos,1)==";"){
-          iEntry=iEntry+1;
-        }
-        iPos = iPos+1;
       }
 
       !// Aktoren schalten
@@ -678,30 +667,24 @@ if((Flag_Hand_Grundtemp!=false) && (NOW.ToTime().Format("%H%M")>="0057") && (NOW
 
 !// Code für die Prüfung Schaltliste. Alle Räume, die jetzt beheizt werden müssen auch
 !// in der RVNListeAn enthalten sein.
-string RVNListe = VarNamen;
-!// Wandle die Raumliste um, sodass auch die multiRaumVariante berücksichtigt wird
-RVNListe=RVNListe.Replace("+",";");
-
 !// Ausgabe für Schallistenprüfung
 if(DEBUG) {WriteLine("RVNListeAn:" # RVNListeAn);}
 
 !// Laufe über alle Räume und prüfe ob die sich im "An"-zustand befinden
-foreach(RVN,RVNListe.Split(";")) {
-  !// Es ist möglich, dass eine Ressource keine Zuordnung hat
-  if (!RVN){
+string RaumEintrag;
+foreach(RaumEintrag,RaumAktorenListe){
+  if (!RaumEintrag){
     continue;
   }
+  string RVN = RaumEintrag.StrValueByIndex("#",0);
+  AktorenListe = RaumEintrag.StrValueByIndex("#",1);
   !// Anzeigename fuers Log. In dieser Schleife (oberste Ebene) steht kein Ressourcen-
   !// name zur Verfuegung, daher nur der Raumname ohne Praefix.
   string RaumLogName = RVN.Replace(vrp#"HKG-Raum-","");
   !// Raum Parameter bestimmen
   object objRVN = dom.GetObject(RVN);
-  if (!objRVN){
-    if(log) {logObj.State("Raumvariable " # RVN # " wurde nicht gefunden!");}
-    if(DEBUG)  {WriteLine("Raumvariable " # RVN # " wurde nicht gefunden!");}
-    continue;
-  }
-  string RVI=objRVN.State();
+  !// Den Schaltzustand nach der Schaltlistenschleife erneut lesen.
+  string RVI = objRVN.State();
   HSFlag = RVI.StrValueByIndex(";",1);
   AGF = RVI.StrValueByIndex(";",2);
 
@@ -731,27 +714,6 @@ foreach(RVN,RVNListe.Split(";")) {
     dom.GetObject(RVN).State("0;" # RVI.Substr(2,RVI.Length()-2));
     if(log){logObj.State("Kein Schaltlisten Eintrag vorhanden für " # RVN # "! Heizung/Schaltung wird ausgeschaltet!");}
     if(DEBUG) {WriteLine("Kein Schaltlisten Eintrag vorhanden für " # RVN # "! Heizung/Schaltung wird ausgeschaltet!");}
-
-    !// DUP: AktorenListe-Block, siehe Referenz oben. Aenderungen dort mitziehen.
-    !// AktorenListe aufbauen.
-    iPos = 0;
-    iEntry = 1;
-    integer iMaxEntry=6;
-    if (HSFlag=="HS"){
-      !// Im Modus Heizen/Schalten ist der erste Aktor ein Thermostat, alle weitere Aktoren
-      !// sind Schaltaktoren. Mit dem Thermostat können wir nichts Schalten. Es dient nur als Datenquelle.
-      !// Deshalb überspringen wir das.
-      iMaxEntry = iMaxEntry+1;
-    }
-    AktorenListe = "";
-    while (iPos<RVI.Length()) {
-      if (iEntry>iMaxEntry){
-        AktorenListe = AktorenListe # RVI.Substr(iPos,1);
-      } elseif (RVI.Substr(iPos,1)==";"){
-        iEntry=iEntry+1;
-      }
-      iPos = iPos+1;
-    }
 
     !// Aktoren zurücksetzen
     foreach(AktAktor,AktorenListe.Split(";")){

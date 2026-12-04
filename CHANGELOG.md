@@ -13,6 +13,15 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-04]
+
+- Skript 3: Optimierung der Nutzung der Aktorenliste. Zentrale Verwaltung Doppelten Code entfernt.
+
+## [2026-12-02]
+
+- HeizkalenderInstallation: Version 5.2.2
+- HeizkalenderInstallation: Export Funktion für alle Skripte eingebaut. (Option -export)
+
 ## [2026-11-30]
 
 ### Hinzugefügt

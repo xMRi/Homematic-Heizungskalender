@@ -212,7 +212,7 @@ class System:
         return Text("0" if pattern else "2026-12-02 00:00:00")
 
 
-NAMES = ("HK-Alarm-Protokollsicherung", "HK-Alarm-Aussentemperatur", "HK-Alarm-ChurchTools")
+NAMES = ("HK-Alarm-Protokollsicherung", "HK-Alarm-Aussentemperatur", "HK1-Alarm-Termineinlesen")
 
 
 def environment(name, prefix="", present=True, value_type=1, subtype=2, active=False, text=""):
@@ -341,7 +341,7 @@ class AlarmTests(unittest.TestCase):
         self.assertEqual(CT.count('stdout.StartsWith("{\\"data\\":[")'), 1)
         log_pos = CT.index('logObj.State("Fehler beim Lesen der Event-Daten von ChurchTools!")')
         debug_pos = CT.index('WriteLine("Fehler beim Lesen der Event-Daten von ChurchTools!")')
-        alarm_pos = CT.index('object objAlarm=dom.GetObject(vrp # "HK-Alarm-ChurchTools")')
+        alarm_pos = CT.index('object objAlarm=dom.GetObject(vrp # "HK1-Alarm-Termineinlesen")')
         quit_pos = CT.index("quit;", alarm_pos)
         self.assertTrue(log_pos < debug_pos < alarm_pos < quit_pos)
         env, alarm = environment(NAMES[2])
@@ -468,7 +468,7 @@ class AlarmTests(unittest.TestCase):
             "Letzter endgültiger Open-Meteo-Abruffehler. Quittierung über die CCU-WebUI.",
             "Letzte fehlende oder nicht verarbeitbare ChurchTools-Kalenderantwort. Quittierung über die CCU-WebUI.",
         ])
-        self.assertIn("!// Stand:    03.12.2026", INIT)
+        self.assertIn("!// Stand:    04.12.2026", INIT)
         self.assertEqual(len(env["dom"].creations), 3)
         self.assertEqual(env["dom"].creations, [env["OT_ALARMDP"]]*3)
         ids = []

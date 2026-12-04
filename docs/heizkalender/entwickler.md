@@ -93,8 +93,10 @@ allein wegen eines leeren Kalenders und keine zusätzliche Sensor-Altersprüfung
 
 `Skripte/HK-Init-Variablen Alarmmeldungen.hsc` legt die drei Variablen manuell
 als native `OT_ALARMDP`-Systemalarme mit binärer Alarmbedingung und inaktivem
-Startwert an. `AlType(atSystem)` und `AlArm(true)` entsprechen dem Anlegeweg
-der CCU-WebUI. Vorhandene Objekte,
+Startwert an. `AlType(atSystem)` legt den Systemalarmtyp fest;
+`AlArm(true)` aktiviert die Alarmüberwachung, während `State(false)` den
+Alarmwert zunächst inaktiv hält. Dies beschreibt die gesetzten Eigenschaften,
+nicht einen unabhängig nachgewiesenen identischen WebUI-Anlegeweg. Vorhandene Objekte,
 Beschreibungstexte und aktive Alarme bleiben erhalten. Einen Installationspräfix
 wie in den zugehörigen Skripten setzen. Der Windows-Installer richtet diese
 optionalen Variablen nicht ein.
@@ -124,7 +126,7 @@ Geokoordinaten und das Alter eines vorhandenen Temperaturwerts sind nicht
 Teil dieses Alarmfalls. Temperaturwerte, Abrufzeitstempel und die bisherige
 Heizungsberechnung werden durch die Alarmierung nicht verändert.
 
-### HK-Alarm-ChurchTools
+### HK1-Alarm-Termineinlesen
 
 `HK-Skript 1_ChurchTools.hsc` setzt den Alarm im bereits vorhandenen Fehlerzweig,
 nach Log- und DEBUG-Ausgabe und vor dem Abbruch. Alarm und Log verwenden
@@ -138,6 +140,16 @@ bleiben erhalten. Eine unbrauchbare Antwort mit diesem Metatext kann daher
 weiterhin als leere Liste verarbeitet werden, ohne den Fehlerzweig und dessen
 Alarm zu erreichen. Der Alarm verhindert diese Veröffentlichung nicht und
 enthält weder Zugangsdaten noch die rohe Kalenderantwort.
+
+Der Name beschreibt die Aufgabe von Skript 1; aktuell setzt ausschließlich
+die ChurchTools-Variante diesen Alarm und nennt ChurchTools im Meldungstext.
+Andere Kalenderquellen erhalten durch die Umbenennung keine Alarmierung.
+Eine bereits eingerichtete Variable mit dem bisherigen Namen
+`HK-Alarm-ChurchTools` vor der Übernahme in der CCU-WebUI in
+`HK1-Alarm-Termineinlesen` umbenennen, gegebenenfalls mit demselben Präfix.
+Das Initialisierungsskript benennt vorhandene Objekte nicht automatisch um.
+Die optionalen Alarmvariablen bleiben außerhalb der Installer-Metaskripte;
+die Namensänderung ist mit der Installerpflege abzustimmen.
 
 ### Wiederholungen und Quittierung
 
@@ -192,10 +204,15 @@ gesetzte Dauerzustände werden durch die Sperre nicht aufgehoben; sie sind vor
 der Übernahme bei Bedarf getrennt zurückzusetzen.
 
 `Skripte/HK-Init-Skript 1_ChurchTools.hsc` legt die Variable bei manueller
-Einrichtung mit Wahr an. Der vorhandene Existenzschutz erhält bereits gesetzte
-Werte, auch Falsch. Der Windows-Installer legt die optionale Variable bewusst
+Einrichtung mit Falsch an. Die Sperre ist eine örtliche Sonderlösung und muss
+bei Bedarf ausdrücklich aktiviert werden. Der vorhandene Existenzschutz erhält
+bereits gesetzte Werte, auch Wahr. Der Windows-Installer legt die optionale Variable bewusst
 nicht an; Installationen ohne sie behalten das bisherige Verhalten. Die
 Sperrvariable ändert keine CCU- oder ChurchTools-Zugriffsrechte.
+
+Die Änderung des Standardwerts im manuellen Init-Skript ist mit der
+Installerpflege abzustimmen; sie erfordert keine Änderung der Installer-Metaskripte,
+solange die Variable dort weiterhin nicht angelegt wird.
 
 Lokale Quelltext- und Modellprüfungen stehen unter
 `Tests/ChurchTools-Sonderbefehle-Sperren/`. Sie ersetzen keinen CCU-Laufzeittest.

@@ -45,7 +45,7 @@ class PageTests(unittest.TestCase):
              'Protokollsicherung: Schreibfehler beim Dateiwechsel in Datei=HK-Log_2026-11-30.log'),
             ('HK-Alarm-Aussentemperatur', 'Alarm Au&szlig;entemperatur',
              'Außentemperatur: Wetterabruf fehlgeschlagen'),
-            ('HK-Alarm-ChurchTools', 'Alarm ChurchTools', 'ChurchTools: Abruf fehlgeschlagen'),
+            ('HK1-Alarm-Termineinlesen', 'Alarm Termineinlesen', 'ChurchTools: Abruf fehlgeschlagen'),
             ('HK2-Unbekannt<>&"', 'HK2-Unbekannt&lt;&gt;&amp;&quot;',
              'Langer Text ' + 'äüé ' * 80 + 'A%7B <>&" %250A%0AZeile2')]
         for page in PAGES:
@@ -104,7 +104,7 @@ class PageTests(unittest.TestCase):
         prefix = 'Test[.*]-'
         alarms = [("HK-Alarm-Protokollsicherung", "hk-alarm-protokollsicherung"),
                   ("HK-Alarm-Aussentemperatur", "hk-alarm-aussentemperatur"),
-                  ("HK-Alarm-ChurchTools", "hk-alarm-churchtools")]
+                  ("HK1-Alarm-Termineinlesen", "hk1-alarm-termineinlesen")]
         description = 'Text <>&" sicher'
         body = "===PREFIX===" + prefix + "\n" + "".join(
             prefix + name + "\ttrue\t" + description + "\n" for name, anchor in alarms)

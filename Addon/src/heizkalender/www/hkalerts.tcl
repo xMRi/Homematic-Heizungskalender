@@ -27,7 +27,7 @@ proc hk_alerts_title_html {name} {
     switch -exact -- $name {
         "HK-Alarm-Protokollsicherung" { return "Alarm Protokollsicherung" }
         "HK-Alarm-Aussentemperatur"   { return "Alarm Au&szlig;entemperatur" }
-        "HK-Alarm-ChurchTools"        { return "Alarm ChurchTools" }
+        "HK1-Alarm-Termineinlesen"    { return "Alarm Termineinlesen" }
     }
     return [hk_alerts_htmlquote $name]
 }

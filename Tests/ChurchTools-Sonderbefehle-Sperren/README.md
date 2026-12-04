@@ -24,6 +24,7 @@ Die feste Referenz bleibt auch nach einem Commit der Umsetzung gültig.
 - Die optionale, präfigierte Variable wird einmal vor der Terminschleife gelesen.
   Der Ausgangswert ist False, die Objektprüfung schützt das Lesen.
 - Alle sieben Initialisierungsarrays besitzen sieben indexgleiche Einträge.
+  Bei Neuanlage ist die Sperre Falsch (`0`, „Erlaubt“).
   Die bisherigen sechs Einträge und der gesamte anschließende Code einschließlich
   Existenzprüfung bleiben gegenüber dem Ausgangscommit unverändert.
 - Getrennte Python-Modellfälle prüfen aktive, inaktive und fehlende Sperre,

@@ -1,6 +1,6 @@
 !// Manuelle Einrichtung optionaler Alarmvariablen des Heizkalenders
 !//================================================================================================
-!// Stand:    03.12.2026
+!// Stand:    04.12.2026
 !//------------------------------------------------------------------------------------------------
 !// Copyright (C) 2026 by Team Heizkalender
 !// Dieser Teil des Heizkalenders ist freie Software und wird unter der GNU General Public License
@@ -8,6 +8,7 @@
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
 !//
+!// TT:  2026-12-04 Alarmvariable in HK1-Alarm-Termineinlesen umbenennen und Kommentar zur Alarmkonfiguration präzisieren.
 !// TT:  2026-12-03 Drei native Systemalarme mit binärer Bedingung inaktiv anlegen, vorhandene Objekte unverändert erhalten.
 !//
 !// Dieses Skript einmal manuell ausführen, nicht als regelmäßig laufendes Programm einrichten.
@@ -23,7 +24,7 @@ string vrp="";
 !// Namen der Variablen, die angelegt werden sollen
 string nm=  "HK-Alarm-Protokollsicherung;" #
             "HK-Alarm-Aussentemperatur;" #
-            "HK-Alarm-ChurchTools";
+            "HK1-Alarm-Termineinlesen";
 
 !// Beschreibungstexte positionsgleich pflegen, keine unbeabsichtigten Semikolon-Feldtrenner.
 string be=  "Letzter gemeldeter Fehler der Protokollsicherung. Quittierung über die CCU-WebUI.;" #
@@ -43,7 +44,7 @@ while (nm.StrValueByIndex(";",i)!="") {
   svObj=dom.GetObject(name);
   !// Sämtliche Eigenschaften nur bei Neuanlage setzen: aktive Alarme und manuelle Texte erhalten.
   if (!svObj) {
-    !// Native Alarmanlage wie in der CCU-WebUI, nicht lediglich eine Variable mit Alarm-Untertyp.
+    !// Systemalarm mit binärer Alarmbedingung anlegen, Überwachung aktivieren und inaktiv starten.
     svObj=dom.CreateObject(OT_ALARMDP);
     svObj.Name(name);
     svObj.AlSetBinaryCondition();

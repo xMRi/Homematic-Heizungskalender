@@ -66,7 +66,7 @@ Dieses Skript dient zum Anlegen aller Systemvariablen um Termine aus den Ressour
 | :--------------- | :--------- |
 | HK1-CT-Gemeindename | Name der Gemeinde im ChurchTools URL. `xyz`.church.tools |
 | HK1-CT-Token | Login Token für einen Benutzer in ChurchTools. Dieses Login-Token muss einmalig ermittelt werden. Der Benutzer benötigt ausschließlich lesenden Zugriff auf die Kalender und Ressourcen. |
-| HK1-Sonderbefehle-Sperren | Optionale Logikvariable: Wahr sperrt sämtliche Kalender-Sonderbefehle; Falsch oder fehlend erhält die bisherige Auswertung. Bei Neuanlage durch dieses Init-Skript: Wahr. |
+| HK1-Sonderbefehle-Sperren | Optionale Logikvariable: Wahr sperrt sämtliche Kalender-Sonderbefehle; Falsch oder fehlend erhält die bisherige Auswertung. Bei Neuanlage durch dieses Init-Skript: Falsch. |
 
 Die lokalen Zugangsvorgaben im Init-Skript heißen `gemeindeName` (Subdomain, beispielsweise `xyz`) und `loginToken`. Bereits gefüllte Systemvariablen für Gemeindename und Token haben Vorrang; lokale Vorgaben befüllen nur leere Zugangsdatenvariablen. Mit vollständigen Zugangsdaten kann das Skript eine noch leere `HK1-R-Liste` aus den ChurchTools-Ressourcen aufbauen und fehlende Raum-Systemvariablen anlegen. Ist `HK1-R-Liste` bereits gefüllt, wird dieser Ressourcenabruf übersprungen. Die Einrichtung muss dafür nicht erneut durchgeführt werden, nur weil ein Skriptkommentar oder Verkettungsoperator bereinigt wurde.
 
@@ -162,7 +162,7 @@ einen Namenspräfix wie in den betroffenen produktiven Skripten setzen.
 | --- | --- |
 | [HK-Alarm-Protokollsicherung](../heizkalender/entwickler.md#hk-alarm-protokollsicherung) | Nicht verfügbares Sicherungsverzeichnis oder erkannter Schreibfehler |
 | [HK-Alarm-Aussentemperatur](../heizkalender/entwickler.md#hk-alarm-aussentemperatur) | Open-Meteo-Abruf nach zehn erfolglosen Versuchen |
-| [HK-Alarm-ChurchTools](../heizkalender/entwickler.md#hk-alarm-churchtools) | Fehlende oder nach bestehender Präfixgrenze unverarbeitbare Kalenderantwort |
+| [HK1-Alarm-Termineinlesen](../heizkalender/entwickler.md#hk1-alarm-termineinlesen) | Fehlende oder nach bestehender Präfixgrenze unverarbeitbare ChurchTools-Kalenderantwort |
 
 Die Alarmierung ergänzt Meldungen, verändert aber nicht das bisherige
 Sicherungs-, Wetter- oder Kalenderverhalten. Gleichlautende bereits gesetzte
@@ -171,6 +171,11 @@ automatisch zurück. Die Quittierung und verbleibenden Grenzen sind in der
 [Entwicklerdokumentation](../heizkalender/entwickler.md#wiederholungen-und-quittierung)
 beschrieben. Die Variablen bleiben ein manueller Einrichtungspfad, ohne
 Änderung an den Installer-Metaskripten.
+
+Bei bereits eingerichteten Alarmen den bisherigen Namen `HK-Alarm-ChurchTools`
+vor der Übernahme manuell in `HK1-Alarm-Termineinlesen` umbenennen, mit
+unverändertem Installationspräfix. Das Skript nimmt keine automatische
+Umbenennung vor. Andere Kalenderabrufskripte bleiben unverändert.
 
 ## Skripte zum Einlesen der Termindaten aus diversen Quellen
 

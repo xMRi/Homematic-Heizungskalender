@@ -88,7 +88,7 @@ class SourceTests(unittest.TestCase):
         expected = {
             "nm": "HK1-Sonderbefehle-Sperren",
             "be": "Sperrt die Auswertung von Kalender-Sonderbefehlen. Bei aktiver Sperre werden alle Termine als normale Buchungen behandelt.",
-            "tp": "boolean", "vl": "1", "vu": "", "wr": "Erlaubt+Gesperrt", "pr": "1",
+            "tp": "boolean", "vl": "0", "vu": "", "wr": "Erlaubt+Gesperrt", "pr": "1",
         }
         for field in expected:
             with self.subTest(field=field):

@@ -11,17 +11,10 @@
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
 !//
-!// Dieser Code ersetzt die Datei:
-!//  HKP-ICS-CD-3.1.1 ICal_ChurchDesk_V1.1.6.c
-!// Der ursprüngliche Code wurde geschrieben von:
-!//   Lukas Helduser (Youtube: https://www.youtube.com/LukasvandeHaag)
-!// Ich (MRi) habe diesen Code dann erweitert, korrigiert und verbessert um sie an die Nutzung in
-!// meiner Gemeinde anzupassen.
-!//
 !// Skript sollte alle 30min laufen
 !//
 
-!// MRi: 2026-11-21 Im Fehlerfall alte Schaltliste behalten.
+!// MRi: 2026-12-04 Im Fehlerfall alte Schaltliste behalten. Alarm Variablen eingeführt.
 !// TT:  2026-11-21 Zertifikatsprüfung nicht mehr deaktivieren; Abruffehler mit Hinweis auf fehlende Ressourcentermine protokollieren.
 !// MRi: 2026-11-07 Schaltliste bis 30 Minuten nach dem spätesten raumbezogenen Ausschaltzeitpunkt halten.
 !// TT:  2026-10-25 Bugfix: DTEND-Parsing ohne iPos-Pruefung. Bei fehlendem DTEND war
@@ -198,7 +191,8 @@ foreach(RIdEintrag,RIdListe.Split(";")){
 
   !// Zugriff auf ChurchDesk iCal.
   !// Wir bauen hier einen Retry ein, weil es scheinbar seit einiger Zeit Probleme mit dem Zugriff auf ChurchDesk gibt
-  integer iRetry = 5;
+  integer iMaxRetries = 5;
+  integer iRetry = iMaxRetries;
   string stdout;
   string stderr;
   while (iRetry>0) {
@@ -231,11 +225,33 @@ foreach(RIdEintrag,RIdListe.Split(";")){
   stdout = stdout.Replace("\t"," ").Replace("\r\n","\n");
 
   if (!stdout.StartsWith("BEGIN:VCALENDAR")){
-    if (log){ logObj.State("FEHLER ChurchDesk-iCal: Ressource " # RId # " konnte nach 5 Versuchen nicht gelesen werden. Die alte Schaltliste wird übernommen, neue Termine können fehlen."); }
+    string alarmText="FEHLER ChurchDesk-iCal: Ressource " # RId # " konnte nach " # iMaxRetries # " Versuchen nicht gelesen werden. Die alte Schaltliste wird übernommen, neue Termine können fehlen.";
+    if (log){ logObj.State(alarmText); }
     if(DEBUG){
-      WriteLine("FEHLER ChurchDesk-iCal: Ressource " # RId # " konnte nach 5 Versuchen nicht gelesen werden. Die Schaltliste wird ohne diese Ressource neu aufgebaut; bestehende Termine können fehlen.");
+      WriteLine(alarmText);
       WriteLine("Out:\n" # stdout # "Err:\n" # stderr);
     }
+    
+    !// Alarm
+    object objAlarm=dom.GetObject(vrp # "HK1-Alarm-Termineinlesen");
+    boolean alarmGueltig=false;
+    string alarmText = "ChurchDesk-iCal Termindaten konnten nach " # iMaxRetries # " Versuchen nicht gelesen werden.";
+    if (objAlarm) {
+      alarmGueltig=((objAlarm.ValueType()==ivtBinary) && (objAlarm.ValueSubType()==istAlarm));
+    }
+    if (alarmGueltig) {
+      !// Keine Antwortdaten oder Zugangsdaten speichern; gleichen aktiven Alarm nicht erneut auslösen.
+      if ((objAlarm.State()==false) || (objAlarm.DPInfo()!=alarmText)) {
+        objAlarm.DPInfo(alarmText);
+        if (objAlarm.State()==false) { objAlarm.State(true); }
+        dom.RTUpdate(1);
+      }
+    } else {
+      if(log) {logObj.State("Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+      if(DEBUG) {WriteLine("Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+    }
+    !// Ende Alarm
+
     !// Flag setzen. 
     fatalerLeseFehler = true;
     continue;

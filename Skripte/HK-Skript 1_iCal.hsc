@@ -1,6 +1,6 @@
 !// Skript 1 um die Termine aus iCal auszulesen
 !//================================================================================================
-!// Stand:    22.11.2026
+!// Stand:    04.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -12,16 +12,10 @@
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
 !//
-!// Der Code basiert in großen Teilen auf der Datei:
-!//  HKP-ICS-A-3.1.1  ICal_Skript1_V1.3.2
-!// Der ursprüngliche Code wurde geschrieben von:
-!//   Lukas Helduser (Youtube: https://www.youtube.com/LukasvandeHaag)
-!// Ich (MRi) habe diesen Code dann erweitert, korrigiert und verbessert um sie an die Nutzung in
-!// meiner Gemeinde anzupassen.
-!//
 !// Skript sollte alle 30min laufen
 !//
 
+!// MRi: 2026-12-04 Alarmvariablen eingeführt
 !// TT:  2026-11-22 Monatspositionen, Monatsfortschritt und inklusive UNTIL-Grenze korrigiert;
 !//               Wochenintervall mit BYDAY und lokale TZID-Uhrzeit bei Zeitumstellung erhalten.
 !// MRi: 2026-11-07 Schaltliste bis 30 Minuten nach dem spätesten raumbezogenen Ausschaltzeitpunkt halten.

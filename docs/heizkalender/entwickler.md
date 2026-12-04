@@ -97,9 +97,9 @@ Startwert an. `AlType(atSystem)` legt den Systemalarmtyp fest;
 `AlArm(true)` aktiviert die Alarmüberwachung, während `State(false)` den
 Alarmwert zunächst inaktiv hält. Dies beschreibt die gesetzten Eigenschaften,
 nicht einen unabhängig nachgewiesenen identischen WebUI-Anlegeweg. Vorhandene Objekte,
-Beschreibungstexte und aktive Alarme bleiben erhalten. Einen Installationspräfix
-wie in den zugehörigen Skripten setzen. Der Windows-Installer richtet diese
-optionalen Variablen nicht ein.
+Beschreibungstexte und aktive Alarme bleiben erhalten.
+
+Der Windows-Installer richtet diese auch ein.
 
 ### HK-Alarm-Protokollsicherung
 
@@ -128,28 +128,11 @@ Heizungsberechnung werden durch die Alarmierung nicht verändert.
 
 ### HK1-Alarm-Termineinlesen
 
-`HK-Skript 1_ChurchTools.hsc` setzt den Alarm im bereits vorhandenen Fehlerzweig,
-nach Log- und DEBUG-Ausgabe und vor dem Abbruch. Alarm und Log verwenden
-denselben Fehlertext. Die zusätzliche vorgelagerte Prüfung entfällt.
-Eine gültige leere Antwort löst keinen Alarm aus. Die Sonderbefehlsperre
+Alle `HK-Skript 1 <Varianten> .hsc` setzen den Alarm im bereits vorhandenen Fehlerzweig, nach Log- und DEBUG-Ausgabe und vor dem Abbruch. 
+Eine gültige leere Antwort löst keinen Alarm aus. Eine etwaige Sonderbefehlsperre
 bleibt unverändert.
 
-Das ist keine vollständige JSON- oder Kalenderprüfung. Die bestehende
-Teilstringsuche nach `"meta":{"count":0}` und das Veröffentlichungsverhalten
-bleiben erhalten. Eine unbrauchbare Antwort mit diesem Metatext kann daher
-weiterhin als leere Liste verarbeitet werden, ohne den Fehlerzweig und dessen
-Alarm zu erreichen. Der Alarm verhindert diese Veröffentlichung nicht und
-enthält weder Zugangsdaten noch die rohe Kalenderantwort.
-
-Der Name beschreibt die Aufgabe von Skript 1; aktuell setzt ausschließlich
-die ChurchTools-Variante diesen Alarm und nennt ChurchTools im Meldungstext.
-Andere Kalenderquellen erhalten durch die Umbenennung keine Alarmierung.
-Eine bereits eingerichtete Variable mit dem bisherigen Namen
-`HK-Alarm-ChurchTools` vor der Übernahme in der CCU-WebUI in
-`HK1-Alarm-Termineinlesen` umbenennen, gegebenenfalls mit demselben Präfix.
-Das Initialisierungsskript benennt vorhandene Objekte nicht automatisch um.
-Die optionalen Alarmvariablen bleiben außerhalb der Installer-Metaskripte;
-die Namensänderung ist mit der Installerpflege abzustimmen.
+Tritt beim Einlesen der Termine ein Fehler auf, setzen alle Skriptvarianten die Alarmvariable `HK1-Alarm-Termineinlesen`. Bereits eingelesene Termine bleiben erhalten, sofern sie noch nicht abgelaufen sind. Der Heizkalender kann die Heizung für diese Termine weiterhin wie geplant schalten. Ein kurzfristiger Ausfall der Internetverbindung beeinträchtigt den Heizbetrieb daher nicht, solange die anstehenden Termine bereits eingelesen wurden.
 
 ### Wiederholungen und Quittierung
 

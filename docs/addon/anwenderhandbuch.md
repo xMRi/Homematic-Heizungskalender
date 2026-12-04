@@ -106,8 +106,8 @@ Normale Logikvariablen und Geräte-Servicemeldungen werden nicht übernommen.
 Die drei vorgesehenen Bereiche sind
 [Protokollsicherung](../heizkalender/entwickler.md#hk-alarm-protokollsicherung),
 [Open-Meteo](../heizkalender/entwickler.md#hk-alarm-aussentemperatur) und
-[Termineinlesen (ChurchTools)](../heizkalender/entwickler.md#hk1-alarm-termineinlesen). Die Variablen
-müssen manuell eingerichtet werden; die Anzeige selbst legt keine an.
+[Termineinlesen (ChurchTools)](../heizkalender/entwickler.md#hk1-alarm-termineinlesen). Die Alarm-Variablen
+müssen manuell oder durch die Heizkalender-Installation eingerichtet werden; die Anzeige / das Addon selbst legt keine an.
 
 Der Warnblock ist lesend. Er quittiert und löscht keine Meldungen. Ein gesetzter
 Alarm kann auch nach einem später erfolgreichen Skriptlauf sichtbar bleiben;

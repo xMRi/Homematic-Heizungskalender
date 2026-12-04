@@ -15,6 +15,9 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [2026-12-04]
 
+- Skript 1: Google, ChurchDesk, iCal-Variante Aktivierung von Alarmvariablen ergänzt 
+- HeizkalenderInstallation: Version 5.3.0
+- HeizkalenderInstallation: Anlegen neuer Alarmvariablen
 - Skript 1: ChurchDesk iCal. Bei einem Lesefehler einer Ressource werden die Daten der alten Schaltliste übernommen.
 - Skript 3: Optimierung der Nutzung der Aktorenliste. Zentrale Verwaltung Doppelten Code entfernt.
 

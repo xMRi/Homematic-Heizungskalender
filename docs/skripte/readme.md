@@ -162,7 +162,7 @@ einen Namenspräfix wie in den betroffenen produktiven Skripten setzen.
 | --- | --- |
 | [HK-Alarm-Protokollsicherung](../heizkalender/entwickler.md#hk-alarm-protokollsicherung) | Nicht verfügbares Sicherungsverzeichnis oder erkannter Schreibfehler |
 | [HK-Alarm-Aussentemperatur](../heizkalender/entwickler.md#hk-alarm-aussentemperatur) | Open-Meteo-Abruf nach zehn erfolglosen Versuchen |
-| [HK1-Alarm-Termineinlesen](../heizkalender/entwickler.md#hk1-alarm-termineinlesen) | Fehlende oder nach bestehender Präfixgrenze unverarbeitbare ChurchTools-Kalenderantwort |
+| [HK1-Alarm-Termineinlesen](../heizkalender/entwickler.md#hk1-alarm-termineinlesen) | Fehler beim Einlesen der Kalenderdaten |
 
 Die Alarmierung ergänzt Meldungen, verändert aber nicht das bisherige
 Sicherungs-, Wetter- oder Kalenderverhalten. Gleichlautende bereits gesetzte
@@ -171,11 +171,6 @@ automatisch zurück. Die Quittierung und verbleibenden Grenzen sind in der
 [Entwicklerdokumentation](../heizkalender/entwickler.md#wiederholungen-und-quittierung)
 beschrieben. Die Variablen bleiben ein manueller Einrichtungspfad, ohne
 Änderung an den Installer-Metaskripten.
-
-Bei bereits eingerichteten Alarmen den bisherigen Namen `HK-Alarm-ChurchTools`
-vor der Übernahme manuell in `HK1-Alarm-Termineinlesen` umbenennen, mit
-unverändertem Installationspräfix. Das Skript nimmt keine automatische
-Umbenennung vor. Andere Kalenderabrufskripte bleiben unverändert.
 
 ## Skripte zum Einlesen der Termindaten aus diversen Quellen
 
@@ -187,6 +182,8 @@ Umbenennung vor. Andere Kalenderabrufskripte bleiben unverändert.
 Es wird für den Betrieb des Heizkalenders eine der nachfolgenden Datenquellen (ChurchTools, ChurchDesk, iCal, Google-Kalender) benötigt. Das entsprechende Skript sollte ca. alle 30 min laufen um die Termine für die nächsten Heizzyklen zu bestimmen.
 
 Alle diese Skripte bedienen die Variable `HK1-Schaltliste`. In dieser Variable werden aktuelle Termine eingetragen, die durch das Berechnungsskript 2 berücksichtigt werden sollen.
+
+Tritt beim Einlesen der Termine ein Fehler auf, setzen alle Skriptvarianten die Alarmvariable `HK1-Alarm-Termineinlesen`. Bereits eingelesene Termine bleiben erhalten, sofern sie noch nicht abgelaufen sind. Der Heizkalender kann die Heizung für diese Termine weiterhin wie geplant schalten. Ein kurzfristiger Ausfall der Internetverbindung beeinträchtigt den Heizbetrieb daher nicht, solange die anstehenden Termine bereits eingelesen wurden.
 
 ### HK-Skript 1_ChurchDeskAPI.hsc
 

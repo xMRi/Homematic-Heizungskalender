@@ -1814,7 +1814,8 @@ oSV.ValueType(%d);
 oSV.ValueSubType(%d);
 oSV.DPInfo(%s); 
 oSV.Visible(%s); 
-oSV.DPArchive(%s); 
+oSV.DPArchive(%s);
+oSV.Internal(false);
 )x",
 					e.m_dataSubType==DataSubType::istAlarm ? "OT_ALARMDP" : "OT_VARDP",
 					CStringA{ QuoteString(e.m_strName) }.GetString(),
@@ -1824,20 +1825,6 @@ oSV.DPArchive(%s);
 					e.m_bVisible ? "true" : "false",
 					e.m_bProtocoll ? "true" : "false"
 			);
-			if (e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istAlarm)
-			{
-				strUpdate += "oSV.AlSetBinaryCondition();\noSV.AlType(atSystem);\noSV.AlArm(true);\n";
-				strUpdate.AppendFormat("oSV.State(%s);\n",
-					CStringA{ e.m_strContent }.GetString() 
-				);
-			}
-			else
-			{
-				strUpdate.AppendFormat("oSV.Variable(%s);\n",
-					CStringA{ e.m_dataType==DataType::ivtString ? QuoteString(e.m_strContent) : e.m_strContent }.GetString()
-				);
-			}
-
 			// Prüfe was wir evtl. für Daten in den Attributen haben.
 			auto mapAttr = e.GetAttributesAsMap();
 
@@ -1879,6 +1866,22 @@ oSV.DPArchive(%s);
 			{
 				strUpdate.AppendFormat("oSV.ValueName1(%s);\n",
 					CStringA{ QuoteString(strTrue) }.GetString()
+				);
+			}
+
+			// Nach setzen der Attrinbute setzen wir den Wert der Variable. 
+			// Das ist wichtig, da sonst die Variable leer ist.
+			if (e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istAlarm)
+			{
+				strUpdate += "oSV.AlSetBinaryCondition();\noSV.AlType(atSystem);\noSV.AlArm(true);\n";
+				strUpdate.AppendFormat("oSV.State(%s);\n",
+					CStringA{ e.m_strContent }.GetString() 
+				);
+			}
+			else
+			{
+				strUpdate.AppendFormat("oSV.Variable(%s);\n",
+					CStringA{ e.m_dataType==DataType::ivtString ? QuoteString(e.m_strContent) : e.m_strContent }.GetString()
 				);
 			}
 

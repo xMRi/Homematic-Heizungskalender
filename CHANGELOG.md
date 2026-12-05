@@ -15,12 +15,21 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Hinzugefügt
 
-- Optionaler, standardmäßig deaktivierter Einzelraum-Frostschutz für HS-Räume: Skript 2 plant bei einem Messwert unter 5 °C und ungleich 0 eine eigene feste Schutzstunde. Neue Schutzstarts werden im nativen Alarm `HK2-Alarm-Frostschutz` zusammengefasst. Die beiden zusätzlichen Systemvariablen werden manuell eingerichtet.
+- Eigenes `HK-Skript 4_Frostschutz.hsc` für temperaturgeführte HS-Frostschutzanforderungen. Bei einem Messwert unter 5 °C und ungleich 0 werden die betroffenen Räume in `HK4-Frostschutz` eingetragen; bei erreichter Schwelle oder fehlendem gültigem Messwert entfällt die Anforderung. Skript 4 schaltet keine Aktoren und verändert keinen Raumstatus.
+- Eigenes Skript-4-Init für `HK4-Frostschutz`, den nativen Alarm `HK4-Alarm-Frostschutz` sowie `HK4-Log` und `HK4-Logging`. Neue Anforderungen werden mit Raumnamen und Messwerten zusammengefasst alarmiert; das eigene Logging bleibt separat schaltbar. Vorhandene Objekte und aktive Alarme bleiben erhalten.
 
 ### Geändert
 
-- Skript 3 führt freigegebene Schutzphasen auf Basis der vorgelagerten Raum-Aktoren-Liste aus. Überlappende Kalender- und Schutzphasen desselben Raums bleiben berücksichtigt; eine zusätzliche raumübergreifende Bedarfsprüfung gemeinsam verwendeter Schaltkanäle ist nicht enthalten.
-- Addon-Version auf 0.14.0 erhöht: Frostschutzphasen in der Raumübersicht und Systemvariablenansicht beschriften, den Frostschutzalarm benennen und beide neuen Systemvariablen mit ihren Dokumentationsabschnitten verlinken.
+- Skript 3 berücksichtigt Kalenderbedarf oder gültige HK4-Frostschutzanforderungen und bleibt alleiniger Schreiber von Aktoren und Raumstatus. Normales Ausschalten, Nachtschaltung und Auffangprüfung berücksichtigen diesen Bedarf; die vorbereitete Raum-Aktoren-Liste bleibt erhalten. Skript 2 berechnet wieder ausschließlich Kalender-Heizphasen. Eine zusätzliche raumübergreifende Bedarfsprüfung gemeinsam verwendeter Kanäle ist nicht enthalten.
+- Addon: Frostschutzanforderungen statt fester Schutzstunden in der Raumübersicht anzeigen. HK4-Variablen und Alarm in die Abfragen aufnehmen, eigene Dokumentationslinks und einen Skript-4-Logfilter ergänzen.
+
+### Entfernt
+
+- Feste einstündige `-4`-Frostschutzphasen, die Unterstützung für `HK2-Frostschutz-Aktiv` und `HK2-Alarm-Frostschutz` sowie das bisherige Aktivierungstool. Bereits angelegte CCU-Variablen werden nicht automatisch gelöscht oder umbenannt. Zum Beenden des neuen Frostschutzes das Skript-4-Programm deaktivieren und die Anforderungsliste leeren.
+
+### Behoben
+
+- Lokale Prüfung der Wetter-Abrufzeitzeile an die bereits vorhandene HTML-Struktur der gemeinsamen Hinweisblöcke angepasst. Die Erwartungen an Zeitwerte, Warnungen und fehlende Werte bleiben unverändert.
 
 ## [2026-12-04]
 

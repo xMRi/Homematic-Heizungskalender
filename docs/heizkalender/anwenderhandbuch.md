@@ -103,9 +103,11 @@ Dafür stehen vier Betriebsmodi zur Verfügung:
         ist deshalb eine ausreichende Temperaturhaltung durch die Anlage oder
         eine zusätzliche Schutzregelung sicherzustellen. Eine eingeschaltete
         Therme allein genügt nicht, wenn die Raumaktoren den Heizwasserdurchfluss
-        sperren. Der optionale [HS-Frostschutz](entwickler.md#hk2-frostschutz-aktiv)
-        kann unter 5 °C eine eigene Schutzstunde für den kalten Raum anfordern.
-        Er ist standardmäßig ausgeschaltet und kein garantierter Leitungsschutz.
+        sperren. Das separat einzurichtende
+        [Frostschutzskript 4](entwickler.md#hk4-frostschutz) kann unter 5 °C
+        zusätzlichen Heizbedarf melden. Es arbeitet temperaturgeführt, ohne feste
+        Schutzstunden. Das Programm muss ausdrücklich aktiviert werden und ist
+        kein garantierter Leitungsschutz.
         Frostschutzfunktionen der Heizungsanlage sind davon
         getrennt zu prüfen.
 
@@ -130,8 +132,8 @@ Grundtemperatur als Sollwert am Thermostat. Das Thermostat kann diese Temperatur
 nur halten, wenn die Wärmeversorgung verfügbar ist. Im Modus *Heizen und
 Schalten* werden dagegen die Raumaktoren ausgeschaltet; eine automatische
 Grundtemperaturhaltung ist dort nicht vorhanden. Kalendertermine bestimmen die
-normalen Heizphasen; ein ausdrücklich aktivierter Frostschutz kann zusätzliche
-Schutzphasen erzeugen.
+normalen Heizphasen; ein ausdrücklich aktiviertes Frostschutzprogramm kann
+zusätzlichen Heizbedarf erzeugen.
 
 Dadurch lassen sich 15 bis 25 Prozent Heizenergie sparen, ohne dass jemand vor Ort
 die Heizung manuell bedienen muss.

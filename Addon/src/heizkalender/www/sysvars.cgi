@@ -25,7 +25,7 @@ set rega_script {
     var sv = dom.GetObject(id);
     if (!sv) { continue; }
     string name = sv.Name();
-    if ((name == "HK-Addon-Prefix") || name.StartsWith(addonPrefix # "HK-") || name.StartsWith(addonPrefix # "HK1-") || name.StartsWith(addonPrefix # "HK2-") || name.StartsWith(addonPrefix # "HK3-") || name.StartsWith(addonPrefix # "HKG-Raum-")) {
+    if ((name == "HK-Addon-Prefix") || name.StartsWith(addonPrefix # "HK-") || name.StartsWith(addonPrefix # "HK1-") || name.StartsWith(addonPrefix # "HK2-") || name.StartsWith(addonPrefix # "HK3-") || name.StartsWith(addonPrefix # "HK4-") || name.StartsWith(addonPrefix # "HKG-Raum-")) {
       string val = sv.Value();
       string desc = sv.DPInfo();
       result = result # name # "\t" # val # "\t" # desc # "\n";
@@ -107,6 +107,7 @@ proc room_label {name} {
 set vars_hk1 {}
 set vars_hk2 {}
 set vars_hk3 {}
+set vars_hk4 {}
 set vars_hkg  {}
 
 foreach line [split $raw "\n"] {
@@ -122,6 +123,8 @@ foreach line [split $raw "\n"] {
         lappend vars_hkg $name $val $desc
     } elseif {[string match "HK3-*" $base]} {
         lappend vars_hk3 $name $val $desc
+    } elseif {[string match "HK4-*" $base]} {
+        lappend vars_hk4 $name $val $desc
     } elseif {[string match "HK2-*" $base]} {
         lappend vars_hk2 $name $val $desc
     } elseif {[string match "HK1-*" $base]} {
@@ -165,8 +168,10 @@ set doc_dev_sl2    "${doc_dev}#hk2-schaltliste"
 set doc_dev_alarm_protokoll "${doc_dev}#hk-alarm-protokollsicherung"
 set doc_dev_alarm_wetter "${doc_dev}#hk-alarm-aussentemperatur"
 set doc_dev_alarm_termineinlesen "${doc_dev}#hk1-alarm-termineinlesen"
-set doc_dev_frostschutz "${doc_dev}#hk2-frostschutz-aktiv"
-set doc_dev_frostalarm "${doc_dev}#hk2-alarm-frostschutz"
+set doc_dev_hk4_frostschutz "${doc_dev}#hk4-frostschutz"
+set doc_dev_hk4_frostalarm "${doc_dev}#hk4-alarm-frostschutz"
+set doc_dev_hk4_log "${doc_dev}#hk4-log"
+set doc_dev_hk4_logging "${doc_dev}#hk4-logging"
 
 set doc_links [list \
     HK-Addon-Prefix               $doc_addon_prefix \
@@ -194,13 +199,15 @@ set doc_links [list \
     HK2-Log                       $doc_skripte_log \
     HK2-Logging                   $doc_skripte_log \
     HK3-Log                       $doc_skripte_log \
+    HK4-Frostschutz               $doc_dev_hk4_frostschutz \
+    HK4-Alarm-Frostschutz         $doc_dev_hk4_frostalarm \
+    HK4-Log                       $doc_dev_hk4_log \
+    HK4-Logging                   $doc_dev_hk4_logging \
     HK3-Logging                   $doc_skripte_log \
     HK2-A.Temp.Grenze             $doc_skripte_s2 \
     HK2-Aussentemperatur          $doc_skripte_at \
     HK2-Aussentemperatur-Aktuell  $doc_skripte_at \
     HK2-Aussentemperatur-Abrufzeit $doc_skripte_at_abruf \
-    HK2-Frostschutz-Aktiv         $doc_dev_frostschutz \
-    HK2-Alarm-Frostschutz         $doc_dev_frostalarm \
     HK2-Grundtemperatur           $doc_skripte_s2 \
     HK2-Hand-Grundtemp            $doc_skripte_s2 \
     HK2-Hand-Temp                 $doc_skripte_s2 \
@@ -368,11 +375,7 @@ proc render_hk2schaltliste {val} {
         catch {set ist [format "%.1f" $ist]}
         set sdflag_int 0
         catch {set sdflag_int [expr {int($sdflag)}]}
-        set is_frost 0
-        catch {set is_frost [expr {double($sdflag) == -4.0}]}
-        if {$is_frost} {
-            set sdflag_text "Schutzheizphase (-4)"
-        } elseif {$sdflag_int == -1} {
+        if {$sdflag_int == -1} {
             set sdflag_text "AUS (-1)"
         } elseif {$sdflag_int == -2} {
             set sdflag_text "EIN (-2)"
@@ -408,6 +411,23 @@ proc render_hkgliste {val} {
     append html "  <tr><th>Raum-Systemvariable(n)</th></tr>\n"
     foreach entry $entries {
         if {[string equal $entry ""]} { set entry "(keine Raumzuordnung)" }
+        append html "  <tr><td>[htmlquote $entry]</td></tr>\n"
+    }
+    append html "</table>\n"
+    return $html
+}
+
+# HK4-Frostschutz: Semikolonliste vollstaendiger Raumvariablennamen.
+# Anzeige der unveraenderten Namen; nur exakt leere Felder werden uebersprungen.
+proc render_frostliste {val} {
+    set clean {}
+    foreach entry [split $val ";"] {
+        if {![string equal $entry ""]} { lappend clean $entry }
+    }
+    if {[llength $clean] == 0} { return "<em>(leer)</em>" }
+    set html "<table class=\"hk-table hk-table-inline\">\n"
+    append html "  <tr><th>Angeforderte Raum-Systemvariable(n)</th></tr>\n"
+    foreach entry $clean {
         append html "  <tr><td>[htmlquote $entry]</td></tr>\n"
     }
     append html "</table>\n"
@@ -491,6 +511,8 @@ proc render_table {varlist} {
             set cell [render_rliste $display_val]
         } elseif {[string equal $base "HK2-HKG-Liste"]} {
             set cell [render_hkgliste $display_val]
+        } elseif {[string equal $base "HK4-Frostschutz"]} {
+            set cell [render_frostliste $display_val]
         } elseif {[string equal $base "HK2-Schaltzeiten"]} {
             set cell [render_vlzliste $display_val]
         } elseif {[string match "HK-R*umeHeizkurvenkontrolle" $base]} {
@@ -714,6 +736,12 @@ puts {</fieldset>}
 if {[llength $vars_hk3] > 0} {
     puts {<fieldset><legend>Schalten (HK3-*)</legend>}
     puts [render_table $vars_hk3]
+    puts {</fieldset>}
+}
+
+if {[llength $vars_hk4] > 0} {
+    puts {<fieldset><legend>Frostschutz (HK4-*)</legend>}
+    puts [render_table $vars_hk4]
     puts {</fieldset>}
 }
 

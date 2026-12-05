@@ -40,12 +40,13 @@ flowchart TD
     end
 
     subgraph CCU["CCU3"]
-        SysVar[("Systemvariablen\nHK1-*, HK2-*, HK1-Schaltliste, HK2-Schaltliste, HKG-Raum-*")]
-        Programme[("Programme\nHK-Skript 1, HK-Skript 2, HK-Skript 3, HK-*")]
+        SysVar[("Systemvariablen\nHK1-*, HK2-*, HK3-*, HK4-*, HKG-Raum-*")]
+        Programme[("Programme\nHK-Skript 1, HK-Skript 2, HK-Skript 3, HK-Skript 4, HK-*")]
         Skript1["HK-Skript 1\n(alle 30 min)"]
         ATSkript["HK-Außentemp.-Skript\n(stündlich)"]
         Skript2["HK-Skript 2\nBerechnet Heiz-/Schaltzeiten\n(alle 5 min)"]
         Skript3["HK-Skript 3\nSchaltskript\n(alle 5 min)"]
+        Skript4["HK-Skript 4\nFrostschutzanforderungen\n(alle 30 min)"]
         Aktoren["Thermostate / Aktoren"]
     end
 
@@ -57,7 +58,10 @@ flowchart TD
     ATSkript -->|"schreibt HK2-Aussentemperatur\n+ optional: -Aktuell"| SysVar
     SysVar -->|"liest HK1-Schaltliste"| Skript2
     Skript2 -->|"schreibt HK2-Schaltliste"| SysVar
-    SysVar -->|"liest HK2-Schaltliste"| Skript3
+    SysVar -->|"liest HK2-Schaltliste\nund HK4-Frostschutz"| Skript3
+    SysVar -->|"liest HK2-HKG-Liste\nund Raumkonfiguration"| Skript4
+    Aktoren -.->|"Ist-Temperatur"| Skript4
+    Skript4 -->|"schreibt HK4-Frostschutz\nAlarm und Log"| SysVar
     Skript3 -->|"konfiguriert / schaltet"| Aktoren
     Skript3 -->|"schreibt HKG-Raum-* Status"| SysVar
     Aktoren -.->|"Ist-Temperatur"| Skript2
@@ -71,9 +75,14 @@ Der Laufzeit-Ablauf:
    (ChurchTools, ChurchDesk, iCal oder Google) und schreibt sie in die
    Systemvariable `HK1-Schaltliste`.
 2. **HK-Skript 2** läuft alle 5 Minuten, liest `HK1-Schaltliste`, berechnet die Schaltzeiten und speichert diese in `HK2-Schaltliste`.
-3. **HK-Skript 3** läuft alle 5 Minuten, liest `HK2-Schaltliste` und schaltet die
-   Thermostate entsprechend.
-4. Das **Addon** liest dieselben Systemvariablen lesend aus und stellt sie im
+3. **HK-Skript 3** läuft alle 5 Minuten, liest `HK2-Schaltliste` und die optionale
+   Anforderungsliste `HK4-Frostschutz`. Nur dieses Skript schaltet die Aktoren
+   und schreibt den Raumstatus.
+4. **HK-Skript 4_Frostschutz** prüft bei manuell eingerichtetem, aktivem
+   CCU-Programm alle 30 Minuten die Temperaturquellen der HS-Räume und schreibt
+   ausschließlich Frostschutzanforderungen, Alarm und Log. Es schaltet selbst
+   keine Aktoren und schreibt keinen Raumstatus.
+5. Das **Addon** liest dieselben Systemvariablen lesend aus und stellt sie im
    Browser dar; es schreibt nichts in die Skript-Variablen zurück.
 
 Es wird immer nur eine Skript-1-Variante eingesetzt. Alle Skripte eines
@@ -81,29 +90,35 @@ Release-Standes gehören zusammen und müssen gemeinsam eingespielt werden.
 
 Die hier genannten Systemvariablennamen sind Basisnamen. Bei einer Installation mit Namenspräfix wird dieser direkt vorangestellt, auch bei Raumvariablen und deren Referenzen in Listen. Das Addon wählt die anzuzeigende Installation über die optionale, manuell gepflegte Zeichenketten-Systemvariable [`HK-Addon-Prefix`](../addon/anwenderhandbuch.md#hk-addon-prefix). Diese Auswahlvariable selbst bleibt unpräfigiert und wird weder vom Installer noch von den Initialisierungsskripten angelegt oder geändert. Fehlend oder leer bedeutet die Installation ohne Präfix; die Auswahl ändert keine Heizungssteuerung.
 
-`HK-Skript 1` läuft alle 30 Minuten. `HK-Skript 2` und `HK-Skript 3` laufen beide alle 5 Minuten.
-Dadurch kann es zu gleichzeitigen Laufzeiten kommen. Alle Skripte sind über Verzögerungen so eingestellt dass die Reihenfolge immer `HK-Skript 1` ->`HK-Skript 2` -> `HK-Skript 3` garantiert ist.
+Die Zeitprogramme werden auf der CCU eingerichtet. Skript 1, 2 und 3 bilden
+die Kalenderverarbeitung; Skript 4 aktualisiert unabhängig davon die
+Frostschutzanforderungen. Eine im Skriptcode garantierte Ausführungsreihenfolge
+oder ein garantierter Heizbeginn ergibt sich daraus nicht. Eine neue oder
+entfernte Frostschutzanforderung wirkt beim nächsten regulären Lauf von Skript 3.
 
 ## Alarmmeldungen
 
-Die optionalen Alarm-Systemvariablen ergänzen bereits erkannte Fehler um eine
-sichtbare Meldung. Kalenderveröffentlichung, Wetter-Ersatzverhalten und
+Die optionalen Alarm-Systemvariablen ergänzen bereits erkannte Fehler oder
+neue Frostschutzanforderungen um eine sichtbare Meldung. Kalenderveröffentlichung,
+Wetter-Ersatzverhalten und
 Protokollsicherung behalten ihre bisherigen Abläufe. Es gibt keinen Alarm
 allein wegen eines leeren Kalenders und keine zusätzliche Sensor-Altersprüfung.
 
-`Skripte/HK-Init-Variablen Alarmmeldungen.hsc` legt die vier Variablen manuell
-einschließlich des optionalen Frostschutzalarms als native `OT_ALARMDP`-
-Systemalarme mit binärer Alarmbedingung und inaktivem
+`Skripte/HK-Init-Variablen Alarmmeldungen.hsc` legt die drei bisherigen
+Fehleralarmvariablen manuell an. `Skripte/HK-Init-Skript 4_Frostschutz.hsc`
+richtet zusätzlich `HK4-Alarm-Frostschutz` ein. Beide verwenden native
+`OT_ALARMDP`-Systemalarme mit binärer Alarmbedingung und inaktivem
 Startwert an. `AlType(atSystem)` legt den Systemalarmtyp fest;
 `AlArm(true)` aktiviert die Alarmüberwachung, während `State(false)` den
 Alarmwert zunächst inaktiv hält. Dies beschreibt die gesetzten Eigenschaften,
 nicht einen unabhängig nachgewiesenen identischen WebUI-Anlegeweg. Vorhandene Objekte,
 Beschreibungstexte und aktive Alarme bleiben erhalten.
 
-Der Windows-Installer richtet die drei bisherigen Alarmvariablen ein. Der
-zusätzliche Frostschutzalarm wird manuell eingerichtet; die Installer-Metaskripte
-werden durch diese Erweiterung nicht geändert. Einen Installationspräfix wie in
-den zugehörigen Skripten setzen.
+Der Windows-Installer richtet die drei bisherigen Alarmvariablen ein. Die vier
+neuen HK4-Variablen werden manuell eingerichtet; die Installer-Metaskripte werden
+durch diese Erweiterung nicht geändert. Eine spätere Installer-Anpassung ist
+mit der Installerpflege abzustimmen. Einen Installationspräfix wie in den
+zugehörigen Skripten setzen.
 
 ### HK-Alarm-Protokollsicherung
 
@@ -359,7 +374,7 @@ separatem Stellantrieb.
 | AT-Schwelle | Wie `H`: Heizvorgang wird unterdrückt wenn AT ≥ Grenze |
 | Einschalten | Schaltet die Aktoren ab Feld 7 ein; der Thermostat an Feld 6 dient nur als Temperaturquelle |
 | Ausschalten | Schaltet die Aktoren ab Feld 7 aus; keine Soll- oder Grundtemperaturänderung an der Temperaturquelle |
-| Grundtemperaturhaltung / Frostschutz | Keine geregelte Grundtemperatur. Optionaler, standardmäßig deaktivierter Frostschutz erzeugt bei einem Nicht-0-Messwert unter 5 °C eine eigene einstündige Schutzphase für den kalten HS-Raum. |
+| Grundtemperaturhaltung / Frostschutz | Keine geregelte Grundtemperatur. Das separat aktivierte Skript 4 meldet bei einem Nicht-0-Messwert unter 5 °C Frostschutzbedarf; Skript 3 führt diesen Bedarf aus. |
 | Heizkurvenkontrolle | Aktiv |
 
 !!! warning "HS-Grundtemperatur ist keine geregelte Untergrenze"
@@ -536,92 +551,131 @@ Werte außerhalb des Bereichs 0,3..1,0 werden auf diesen Bereich begrenzt.
 
 Empfehlung: 0,6 für Gebäude mit Brennwertkessel, schwerer Bausubstanz und schwachen Heizkörpern.
 
-### HK2-Frostschutz-Aktiv
+### HK4-Frostschutz
 
-Optionaler Logikschalter für Skript 2 und 3. Fehlend oder FALSE bedeutet Aus;
-`HK-Init-Skript 2+3.hsc` legt ihn bei manueller Einrichtung mit FALSE an.
-Vorhandene Werte bleiben erhalten. Ein Installationspräfix wird vorangestellt.
-Der Windows-Installer legt diese optionale Variable nicht an. Die Einrichtung
-ist daher manuell vorzunehmen; eine spätere Installer-Anpassung bleibt ein
-getrennter Pflegeauftrag.
+Optionale Zeichenkettenvariable mit den Frostschutzanforderungen von
+`HK-Skript 4_Frostschutz.hsc`. `HK-Init-Skript 4_Frostschutz.hsc` legt sie leer
+an. Einträge sind vollständige Raumvariablennamen, getrennt durch Semikolon:
 
-Bei aktiver Freigabe verarbeitet Skript 2 nach der Kalenderberechnung jeden
-konfigurierten HS-Raum aus `HK2-HKG-Liste` einmal, auch ohne Kalendertermine.
-`+`-Zuordnungen werden aufgelöst und doppelte Räume übersprungen. Eine bereits
-laufende eigene Schutzphase wird vollständig und ohne erneute Sensorabfrage
-übernommen.
+```text
+HKG-Raum-A;HKG-Raum-B
+```
 
-Ohne laufende eigene Phase wird der Sensor aus Feld 6 über
-`ACTUAL_TEMPERATURE` oder ersatzweise `TEMPERATURE` gelesen. Ein vorhandener
-Wert unter 5 °C und ungleich 0 löst eine eigene feste Schutzstunde für diesen
-Raum aus. Auch echte 0 °C sind bewusst ausgeschlossen. Es gibt keinen
-Grund-/Außentemperatur-Ersatzwert und keine zusätzliche Altersprüfung.
-H, S und V erhalten keine Schutzphase. Wärmere oder sensorlose HS-Räume
-erhalten keine neue Phase wegen eines anderen kalten Raums.
+Bei einer Installation mit Präfix enthalten die Referenzen diesen Präfix.
+Skript 4 liest `HK2-HKG-Liste`, löst `+`-Zuordnungen auf und prüft jeden
+konfigurierten HS-Raum einmal. Es liest ausschließlich Feld 6 über
+`ACTUAL_TEMPERATURE` oder ersatzweise `TEMPERATURE`. Ein vorhandener Messwert
+unter 5 °C und ungleich 0 erzeugt eine Anforderung. H, S und V bleiben unberührt.
 
-Ein leeres Sensorfeld wird vor dem Objektzugriff übersprungen. Die Prüfung
-steht nach der Übernahme einer laufenden eigenen Schutzphase, damit diese
-auch ohne inzwischen verfügbare Temperaturquelle unverändert erhalten bleibt.
+Die Liste wird bei jedem Lauf aus den aktuellen Messwerten neu aufgebaut.
+Ein Raum ab 5 °C, mit 0 °C, leerer Temperaturquelle oder fehlendem
+Sensor-/Datenpunktobjekt erhält keine Anforderung. Ein bisheriger Eintrag
+wird dann entfernt; eine Diagnose benötigt Logging oder DEBUG. Es gibt keine
+Sensoraltersprüfung und keinen Grund-/Außentemperatur-Ersatzwert.
 
-Beginn und Ende werden mit internem Steuerungswert `-4` im bestehenden
-achtfeldrigen `HK2-Schaltliste`-Format als HomeMatic-Datum-/Zeitwerte gespeichert.
-Während einer laufenden Stunde bleiben Zeiten und Eintrag unverändert, auch
-bei gestiegener Temperatur oder fehlendem Messwert. Ein später kalt werdender
-Raum erhält eine eigene Stunde, ohne andere Endzeiten zu verschieben. Nach
-Ablauf kann eine weitere Stunde beginnen. Es gibt keine zusätzliche
-Phasen-Systemvariable. Schutzphasen verändern weder `HK2-Schaltzeiten` noch
-die automatische Erhöhung der Kalender-Vorlaufzeit.
+Eine Anforderung bleibt während einer regulären Kalenderphase bestehen,
+solange der Raum kalt ist. Skript 3 berücksichtigt normalen Kalenderbedarf
+oder gültigen Frostschutzbedarf und bleibt alleiniger Schreiber von Aktoren
+und Raumstatus. Es validiert die Liste erneut gegen die konfigurierten HS-Räume,
+verwendet die vorbereitete `RaumAktorenListe` und überspringt die Temperaturquelle.
+Normales Terminende, Nachtschaltung und Auffangprüfung dürfen eine gültige
+Anforderung desselben Raums nicht beenden. Wird sie entfernt, bleibt ein
+noch aktiver Kalenderbedarf erhalten; andernfalls greift die Auffangprüfung.
 
-Skript 3 führt gültige `-4`-Phasen nur bei aktiver Freigabe für konfigurierte
-HS-Räume aus. Dauer-Aus wird bei Schutzbeginn dauerhaft aufgehoben, nicht
-gespeichert oder wiederhergestellt. Dauer-Ein und normale Kalenderphasen bleiben
-erhalten. Überlappende Kalender- und Schutzphasen derselben Raumvariable
-verhindern eine vorzeitige normale Abschaltung dieses Raums.
+Frostschutz setzt den Raumstatus auf Ein. Dauer-Aus wird bei Schutzbeginn wie
+bisher dauerhaft aufgehoben, nicht gespeichert oder wiederhergestellt.
+Dauer-Ein bleibt erhalten. Der Raumstatus ist kein Nachweis der Aktorausführung.
+Es gibt keine zusätzliche raumübergreifende Bedarfsprüfung gemeinsam verwendeter
+Schaltkanäle.
 
-Die vorgelagerte `RaumAktorenListe` und die Schaltpfade des allgemeinen
-Skript-3-Stands bleiben erhalten. Die Liste bereitet lediglich die Aktoren
-je Raum vor; sie koordiniert keinen Schaltbedarf zwischen verschiedenen
-Räumen. Eine zusätzliche Prüfung gemeinsam verwendeter Schaltkanäle ist
-nicht Teil dieser Frostschutzfunktion. Der Raumstatus beschreibt den Bedarf,
-nicht die tatsächliche Aktorausführung.
+Die Anforderungen besitzen weder Beginn-/Endzeit noch automatische Gültigkeitsdauer.
+Die alte `-4`-Planung in Skript 2 entfällt; Skript 3 führt verbleibende alte
+`-4`-Einträge nicht mehr aus. Das Format der normalen `HK2-Schaltliste` bleibt
+unverändert. Frostschutz beeinflusst weder Kalender-Vorlaufzeit noch
+`HK2-Schaltzeiten`.
 
-Deaktivierung beendet die Schutzanforderungen, nicht normale Kalenderphasen.
-Das bestehende Ausschaltfenster von 160 Sekunden vor bis 160 Sekunden nach
-dem Ende bleibt erhalten. Die Stunde ist eine geplante, keine sekundengenaue
-Heizdauer; kurze Unterbrechungen zwischen Folgephasen bleiben möglich.
+#### Aktivieren und beenden
+
+Das eigene Initialisierungsskript richtet nur Variablen ein und startet kein
+CCU-Programm. Skript 4 wird manuell als regelmäßig laufendes Programm
+eingerichtet, empfohlen alle 30 Minuten. Der bisherige Schalter
+`HK2-Frostschutz-Aktiv` entfällt. Eine leere Liste bedeutet fehlenden Bedarf,
+nicht zwingend ein deaktiviertes Programm.
+
+Zum Beenden zuerst das CCU-Programm für Skript 4 deaktivieren und anschließend
+`HK4-Frostschutz` in der WebUI leeren. Skript 3 muss weiterlaufen; beim nächsten
+Lauf beendet es ausschließlich den weggefallenen Frostschutzbedarf. Normale
+Kalenderphasen und Dauer-Ein werden dadurch nicht abgeschaltet. Nur das
+Programm zu deaktivieren genügt nicht: Bereits gespeicherte Anforderungen
+bleiben sonst bestehen. Dasselbe gilt bei einem Ausfall von Skript 4.
+
+#### Umstellung von den bisherigen Schutzstunden
+
+Vor einer manuellen CCU-Übernahme die bisherigen Skripte sichern und die
+betroffenen Programme für den Austausch pausieren. Skript 2 ohne die alte
+Frostschutzplanung und Skript 3 mit HK4-Unterstützung gemeinsam übernehmen,
+bevor das neue Skript-4-Programm aktiviert wird. Lokale Präfixe und
+Einstellungen beibehalten.
+
+Eine vorhandene Alarmvariable `HK2-Alarm-Frostschutz` kann vor der neuen
+Initialisierung in der WebUI in `HK4-Alarm-Frostschutz` umbenannt werden,
+mit unverändertem Präfix. So bleiben Objekt und aktiver Alarm erhalten.
+Das Init benennt alte Objekte nicht automatisch um. Es legt die vier HK4-
+Variablen nur an, wenn sie fehlen. Die alte Logikvariable
+`HK2-Frostschutz-Aktiv` wird nicht mehr ausgewertet und nicht automatisch
+gelöscht. Verbleibende alte `-4`-Einträge werden von Skript 3 nicht ausgeführt.
+
+Erst nach Einrichtung der neuen Variablen Skript 2 und 3 wieder regelmäßig
+laufen lassen und das Skript-4-Programm bewusst aktivieren. Eine solche
+produktive Übernahme benötigt eine eigene Freigabe; die lokale Umsetzung
+belegt keinen aktuellen CCU-Konfigurationsstand.
 
 !!! warning "Grenzen der Schutzheizung"
 
-    Die Wärmeversorgung muss verfügbar sein. Die Raumaktoren allein schalten
-    nicht zwingend die Therme ein. Raumluftwerte und Softwarestatus belegen
-    weder Leitungstemperatur noch Heizwasserdurchfluss. Sensorlose Räume,
-    tatsächlich gemessene 0 °C und veraltete hohe Werte können ungeschützt bleiben.
-    Bei gemeinsam verwendeten Schaltkanälen kann die Abschaltung eines anderen
-    Raums auch eine laufende Schutzphase unterbrechen. Die Schutzheizung ist
-    keine Grundtemperaturregelung und kein garantierter Leitungsschutz.
+    Die Wärmeversorgung muss verfügbar sein. Raumluftwerte und Softwarestatus
+    belegen weder Leitungstemperatur noch Heizwasserdurchfluss. Sensorlose Räume,
+    tatsächliche 0 °C und veraltete hohe Messwerte können ungeschützt bleiben.
+    Bei gemeinsam verwendeten Kanälen kann die Abschaltung eines anderen Raums
+    den Aktor ausschalten. Eine dauerhaft stehen gebliebene Anforderung kann
+    dagegen unbegrenzt Heizbedarf erzeugen. Es gibt keine automatische
+    Zeitbegrenzung, keine Grundtemperaturregelung und keinen garantierten Leitungsschutz.
 
-### HK2-Alarm-Frostschutz
+### HK4-Alarm-Frostschutz
 
-Optionaler nativer Systemalarm. Das manuelle
-`HK-Init-Variablen Alarmmeldungen.hsc` ergänzt ihn als vierten Eintrag, inaktiv
-bei Neuanlage. Die drei vorhandenen Fehleralarme und andere bestehende Objekte
-bleiben unverändert. Der Windows-Installer legt diesen zusätzlichen Alarm
-nicht an.
+Optionaler nativer Systemalarm, vom eigenen Skript-4-Init bei Neuanlage inaktiv
+eingerichtet. Skript 4 fasst die im aktuellen Lauf neu hinzugekommenen
+Anforderungen mit Raumnamen und Messwerten zusammen. Bereits vorhandene
+Anforderungen lösen nicht bei jedem Lauf erneut einen Alarm aus. Es gibt
+keine festen Schutzstunden, erfundenen Endzeiten oder unbegrenzte Historie.
 
-Skript 2 fasst alle in einem Lauf neu gestarteten Schutzphasen mit Raumnamen,
-Messwerten, Beginn und Ende in einer Meldung zusammen. Nur neue Starts setzen
-den Alarm und erzeugen bei Logging beziehungsweise DEBUG einen Schutzstart-
-Eintrag, nicht jeder Fünf-Minuten-Lauf. Eine neue Folgephase ist ein neuer
-Schutzstart. Der Beschreibungstext ersetzt die vorige Meldung; es gibt keine
-unbegrenzte Historie, automatische Rücksetzung oder Quittierung.
+Eine fehlende oder falsch typisierte Alarmvariable verhindert das Schreiben
+der Anforderungsliste nicht. Die Diagnose benötigt Logging oder DEBUG.
+Temperaturanstieg, Entfernen eines Listeneintrags und Deaktivieren des Programms
+quittieren den Alarm nicht automatisch. Das Addon zeigt ihn lesend als
+„Alarm Frostschutz“ an.
 
-Eine fehlende oder falsch typisierte Alarmvariable verhindert die Schutzplanung
-nicht. Die zusätzliche Diagnose benötigt Logging oder DEBUG. Das Addon zeigt
-den Alarm über die vorhandene lesende Alarmanzeige als „Alarm Frostschutz“.
-Die manuelle Einrichtung und Ausführung von Skript 2 und 3 müssen als
-zusammengehöriger Stand erfolgen; eine CCU-Übernahme benötigt eigene Freigabe.
-Lokale Quellblock-Mocks stehen unter `Tests/HS-Frostschutz/` und
-`Tests/Frostschutz-Init/`; sie sind kein CCU-Laufzeitnachweis dieser Fassung.
+### HK4-Log
+
+Zeichenkettenvariable für die Protokolleinträge von Skript 4. Das eigene Init
+legt sie leer und mit aktivierter Protokollierung an. Skript 4 beschreibt sie
+bei eingeschaltetem Logging; die allgemeinen Protokollsicherungs- und
+Addon-Logseiten bleiben die Auswertungswege. Im HK-Log steht ein eigener
+Filter für Skript 4 zur Verfügung. Die Variable selbst enthält nur den
+zuletzt geschriebenen Text, keine vollständige Historie.
+
+### HK4-Logging
+
+Optionale Logikvariable zur Freigabe des Skript-4-Loggings, bei manueller
+Neuanlage TRUE wie bei den bisherigen Loggingvariablen. Sie steuert
+`HK4-Log`, nicht die Frostschutzfunktion. Ein fehlendes Logobjekt verhindert
+weder Anforderungen noch Alarmierung. DEBUG bleibt eine getrennte
+Skripteinstellung.
+
+Alle vier HK4-Variablen werden durch `HK-Init-Skript 4_Frostschutz.hsc`
+manuell eingerichtet und bleiben außerhalb der Installer-Metaskripte.
+Vorhandene Objekte und aktive Alarme werden nicht gelöscht oder zurückgesetzt.
+Lokale Quellblock-/Metadatenprüfungen stehen unter `Tests/HS-Frostschutz/`
+und `Tests/Frostschutz-Init/`; sie sind keine CCU-Laufzeitnachweise.
 
 ### HK2-Schaltliste
 

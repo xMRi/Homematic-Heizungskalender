@@ -1,26 +1,21 @@
-"""Begrenzter Mock extrahierter produktiver HSC-Blöcke, kein CCU-Test."""
+"""Ausführung der echten Skript-4-Quelle im begrenzten Mock, kein CCU-Test."""
 import importlib.util
 from pathlib import Path
 import unittest
 
-spec = importlib.util.spec_from_file_location(
-    "schalterfolg", "Tests/Skript3-Schalterfolg/test_schalterfolg.py")
-mock = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mock)
-spec_shared = importlib.util.spec_from_file_location(
-    "hsc_mock", "Tests/HS-Frostschutz/hsc_mock.py")
-shared = importlib.util.module_from_spec(spec_shared)
-spec_shared.loader.exec_module(shared)
-Text, Time = shared.Text, shared.Time
-SOURCE2 = Path("Skripte/HK-Skript 2.hsc").read_text()
-PLANNER = SOURCE2.split("!// HS-Frostschutzplanung:", 1)[1].split(
-    "!// Ende HS-Frostschutzplanung", 1)[0]
-PLANNER = PLANNER.split("\n", 1)[1]
-FLAG2 = SOURCE2.split("boolean FrostschutzAktiv=false;", 1)[1].split(
-    "integer maxVorlauf", 1)[0]
-CODE2 = shared.compile_hsc("boolean FrostschutzAktiv=false;" + FLAG2 + PLANNER)
-SOURCE3 = mock.SOURCE
-FALLBACK, NIGHT = shared.FALLBACK, shared.NIGHT
+spec = importlib.util.spec_from_file_location("hsc", "Tests/HS-Frostschutz/hsc_mock.py")
+hsc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(hsc)
+Text = hsc.Text
+
+
+class Point(hsc.mock.DP):
+    def State(self, *args):
+        value = super().State(*args)
+        return Number(value) if isinstance(value, (int, float)) else value
+
+    def ValueType(self):
+        return 3
 
 
 class Number(float):
@@ -28,385 +23,216 @@ class Number(float):
         return float(self)
 
 
-class Point(mock.DP):
-    def State(self, *args):
-        value = super().State(*args)
-        return Number(value) if isinstance(value, (float, int)) else value
-
-
 class Alarm(Point):
-    def __init__(self, writes, valid=True):
-        super().__init__(writes, "Alarm", False)
-        self.valid, self.messages = valid, []
-        self.value_type = 1
-
     def ValueType(self):
-        return self.value_type
+        return 1
 
     def ValueSubType(self):
-        return 2 if self.valid else 3
+        return 2
 
     def DPInfo(self, text):
-        self.messages.append(text)
+        self.message = text
 
 
 class EmptySensorTrap:
     def DPByHssDP(self, param):
-        raise RuntimeError("Gezielter Mock: Datenpunktzugriff nach leerem Sensornamen")
+        raise AssertionError("Datenpunktzugriff nach leerem Sensornamen")
 
 
-class Dom(mock.Dom):
+class Dom(hsc.mock.Dom):
     def GetObject(self, name):
-        if name == "":
-            self.lookups.append(name)
-            return EmptySensorTrap()
-        return super().GetObject(name)
-
-    def RTUpdate(self, value):
-        self.updates.append(value)
+        return EmptySensorTrap() if name == "" else super().GetObject(name)
 
 
-def plan(temps, flag=True, old="", now=1700000000, prefix="", modes=None,
-         alarm=True, listing=None, at=-4.0, statuses=None, normal="", empty_sensors=()):
+class System:
+    def Date(self):
+        return Text("2026-12-05 12:00:00")
+
+
+def plan(temps, old="", statuses=None, modes=None, listing=None, prefix="", logging=True,
+         alarm=True, missing=(), empty=()):
     writes = []
     objects = {}
-    modes = modes or {}
-    statuses = statuses or {}
+    statuses, modes = statuses or {}, modes or {}
     for name, temp in temps.items():
         room = prefix + "HKG-Raum-" + name
-        sensor = "" if name in empty_sensors else "Sensor-" + name
+        sensor = "" if name in empty else "Sensor-" + name
         objects[room] = Point(writes, room, Text(
-            f"{statuses.get(name, 0)};{modes.get(name, 'HS')};SW;20/12;60;0;{sensor};Aktor-{name}"))
+            f"{statuses.get(name, 0)};{modes.get(name, 'HS')};SW;20/12;60;0;{sensor};Aktor"))
         if temp is not None and sensor:
             param, value = temp if isinstance(temp, tuple) else ("ACTUAL_TEMPERATURE", temp)
-            objects["Sensor-" + name] = mock.Channel({param: Point([], "Sensor", value)})
-    if flag is not None:
-        objects[prefix + "HK2-Frostschutz-Aktiv"] = Point([], "Flag", flag)
-    alarm_obj = Alarm(writes, alarm != "wrong")
-    alarm_obj.value_type = 2 if alarm == "wrong_type" else 1
-    if alarm is not None:
-        objects[prefix + "HK2-Alarm-Frostschutz"] = alarm_obj
+            objects[sensor] = hsc.mock.Channel({param: Point(writes, sensor, value)})
+    for name, value in (("HK4-Frostschutz", Text(old)), ("HK4-Log", Text("")),
+                        ("HK4-Logging", logging), ("HK2-HKG-Liste", Text(listing if listing is not None
+                         else ";".join(prefix + "HKG-Raum-" + n for n in temps)))):
+        if name not in missing:
+            objects[prefix + name] = Point(writes, prefix + name, value)
+    alarm_obj = Alarm(writes, prefix + "HK4-Alarm-Frostschutz", False)
+    if alarm:
+        objects[prefix + "HK4-Alarm-Frostschutz"] = alarm_obj
+    if alarm == "wrong_type":
+        alarm_obj.ValueType = lambda: 3
+    if alarm == "wrong_subtype":
+        alarm_obj.ValueSubType = lambda: 3
     dom = Dom(objects)
-    dom.updates = []
-    log_history = []
-    debug_history = []
-    env = dict(dom=dom, vrp=Text(prefix), NOW=now, SchaltListeAlt=Text(old),
-               SchaltListeNeu=Text(normal), FrostschutzSchwelle=5.0, FrostschutzDauer=3600,
-               VarNamen=Text(listing if listing is not None else ";".join(
-                   prefix + "HKG-Raum-" + name for name in temps)), AT=at,
-               log=True, DEBUG=True, logObj=Point(log_history, "Log", Text("")),
-               WriteLine=debug_history.append, ivtBinary=1, istAlarm=2,
-               log_history=log_history, debug_history=debug_history,
-               Text=Text, Time=Time, SkipEntry=mock.SkipEntry)
-    exec(CODE2, env)
-    return env, dom, alarm_obj, writes
-
-
-def switch(sd=-4, status=2, now=600, end=1200, other="", mode="HS", flag=True):
-    room = "HKG-Raum-Test"
-    row = Text(f"{room};start;end;{sd};{Time(0)};{Time(end)};0.0;4.9")
-    scenario = shared.Scenario({room: (status, mode,
-                                ["Sensor", "Aktor"] if mode == "HS" else ["Aktor"])},
-                               entries=[row] + [Text(x) for x in other.split("#") if x],
-                               now=now, flag=flag)
-    scenario.switch(room, row)
-    return scenario.writes, scenario.env
+    dom.RTUpdate = lambda value: None
+    source = Path("Skripte/HK-Skript 4_Frostschutz.hsc").read_text()
+    source = source.replace('string vrp="";', 'string vrp=testPrefix;')
+    env = dict(dom=dom, system=System(), Text=Text, Time=hsc.Time,
+               ivtString=3, ivtBinary=1, istAlarm=2, testPrefix=Text(prefix), WriteLine=lambda value: None)
+    exec(hsc.compile_hsc(source), env)
+    return env, writes, alarm_obj
 
 
 class FrostschutzTests(unittest.TestCase):
-    def test_prepared_lookup_prefix_groups_duplicates_and_missing_room(self):
-        short, long, absent = "HKG-Raum-A", "HKG-Raum-AA", "HKG-Raum-Abwesend"
-        rooms = {short: (0, "HS", ["Sensor-A", "Aktor-A"]),
-                 long: (0, "HS", ["Sensor-AA", "Aktor-AA"]),
-                 absent: (0, "HS", ["Sensor-Abwesend", "Aktor-Abwesend"])}
-        scenario = shared.Scenario(rooms, now=600, flag=True,
-            listing=f"{short}+{long};{short};{long}")
-        prepared = scenario.env["RaumAktorenListe"]
-        self.assertEqual(prepared, Text(f"\t{short}#Aktor-A\t{long}#Aktor-AA\t"))
-        self.assertFalse(any("Sensor" in str(value) for value in prepared.Split("\t")))
-        for name, actor in ((short, "Aktor-A"), (long, "Aktor-AA")):
-            scenario.writes.clear()
-            row = Text(f"{name};s;e;0;{Time(0)};{Time(1200)};0;20")
-            scenario.switch(name, row)
-            self.assertEqual(scenario.writes[0], (actor, 1))
-            self.assertEqual(scenario.env["AktorenListe"], actor)
-        scenario.writes.clear()
-        row = Text(f"{absent};s;e;-4;{Time(0)};{Time(1200)};0;4.9")
-        scenario.switch(absent, row)
-        self.assertEqual(scenario.writes, [])
-        self.assertNotIn(absent + ";", scenario.env["RVNListeAn"])
-        self.assertFalse(any(str(value).startswith("Sensor") for value in scenario.dom.lookups))
+    def test_threshold_sensor_fallback_and_status_independence(self):
+        env, writes, _ = plan(dict(A=4.9, B=5, C=0, D=None, E=("TEMPERATURE", -2)), statuses={"A": 1})
+        self.assertEqual(env["fsNeu"], "HKG-Raum-A;HKG-Raum-E")
+        self.assertTrue(all(name.startswith("HK4-") for name, value in writes))
 
-    def test_upstream_prepared_actor_list_normal_modes(self):
-        room = "HKG-Raum-Test"
+    def test_groups_exact_names_prefix_dedup_and_metacharacters(self):
+        prefix = "P-'$()<&"
+        listing = prefix + "HKG-Raum-A+" + prefix + "HKG-Raum-A;" + prefix + "HKG-Raum-AA"
+        env, _, _ = plan(dict(A=3, AA=6), prefix=prefix, listing=listing)
+        self.assertEqual(env["fsNeu"], prefix + "HKG-Raum-A")
+
+    def test_invalid_and_warm_remove_previous_request(self):
+        env, _, _ = plan(dict(A=6, B=3, C=None, D=2), modes={"B": "H"}, empty=("D",),
+                         old="HKG-Raum-A;HKG-Raum-B;HKG-Raum-C;HKG-Raum-D;Ghost")
+        self.assertEqual(env["fsNeu"], "")
+
+    def test_only_new_starts_alarm_and_logging_independent(self):
+        for logging in (False, True):
+            env, writes, alarm = plan(dict(A=3), old="HKG-Raum-A", logging=logging)
+            self.assertFalse(alarm.value)
+            self.assertEqual(env["fsNeu"], "HKG-Raum-A")
+            self.assertFalse(any(name == "HK4-Alarm-Frostschutz" for name, value in writes))
+        for missing in ((), ("HK4-Logging",), ("HK4-Log",)):
+            env, _, _ = plan(dict(A=3), alarm=False, missing=missing)
+            self.assertEqual(env["fsNeu"], "HKG-Raum-A")
+
+    def test_new_alarm_has_temperature(self):
+        _, _, alarm = plan(dict(A=3))
+        self.assertTrue(alarm.value)
+        self.assertIn("3", alarm.message)
+
+    def test_wrong_alarm_type_does_not_abort_and_multiple_starts_collected(self):
+        for alarm in (False, "wrong_type", "wrong_subtype"):
+            env, _, alarm_obj = plan(dict(A=2, B=4), alarm=alarm)
+            self.assertEqual(env["fsNeu"], "HKG-Raum-A;HKG-Raum-B")
+            self.assertFalse(alarm_obj.value)
+        _, _, alarm_obj = plan(dict(A=2, B=4))
+        self.assertIn("HKG-Raum-A", alarm_obj.message)
+        self.assertIn("HKG-Raum-B", alarm_obj.message)
+        self.assertIn("2", alarm_obj.message)
+        self.assertIn("4", alarm_obj.message)
+
+    def test_logging_false_suppresses_native_log_not_requirement(self):
+        env, writes, alarm = plan(dict(A=3, B=0), logging=False)
+        self.assertEqual(env["fsNeu"], "HKG-Raum-A")
+        self.assertTrue(alarm.value)
+        self.assertFalse(any(name == "HK4-Log" for name, value in writes))
+
+    def test_removed_warm_request_logged_without_alarm_or_off_claim(self):
+        for logging in (True, False):
+            env, writes, alarm = plan(dict(A=6), old="HKG-Raum-A", logging=logging)
+            self.assertEqual(env["fsNeu"], "")
+            logs = [value for name, value in writes if name == "HK4-Log"]
+            self.assertEqual(bool(logs), logging)
+            if logging:
+                self.assertIn("HKG-Raum-A", ";".join(logs))
+                self.assertRegex(";".join(logs), r"(?i)anforderung.*(beendet|entfällt|entfallen)")
+                self.assertNotIn("Heizung Aus", ";".join(logs))
+            self.assertFalse(any(name == "HK4-Alarm-Frostschutz" for name, value in writes))
+
+
+def switch3(status=0, requests="HKG-Raum-A", entries="", mode="HS", night=False, listing=None):
+    writes = []
+    room = "HKG-Raum-A"
+    fields = "Sensor;Aktor" if mode == "HS" else "Aktor"
+    objects = {room: Point(writes, room, Text(f"{status};{mode};SW;20/12;60;0;{fields}")),
+               "Sensor": hsc.mock.Channel({"STATE": Point(writes, "Sensor", 0)}),
+               "Aktor": hsc.mock.Channel({"STATE": Point(writes, "Aktor", status == 1),
+                                          "SET_POINT_TEMPERATURE": Point(writes, "Aktor", 12)})}
+    if mode == "V":
+        objects["Aktor"] = Point(writes, "Aktor", 1 if status == 1 else 0)
+    if requests is not None:
+        objects["HK4-Frostschutz"] = Point(writes, "HK4-Frostschutz", Text(requests))
+    dom = hsc.mock.Dom(objects)
+    source = Path("Skripte/HK-Skript 3.hsc").read_text()
+    read = source[source.index('object objFrostschutz='):source.index('string AktAktor;')]
+    source = read + source[source.index('string RVNListe = VarNamen.Replace'):]
+    env = dict(dom=dom, Text=Text, Time=hsc.Time, int=int, system=hsc.System(),
+               VarNamen=Text(room if listing is None else listing),
+               SListe=Text(entries), NOW=3600 if night else 1200, vrp=Text(""),
+               log=False, DEBUG=False, WriteLine=lambda value: None, GTStandard=12,
+               Flag_Hand_Grundtemp=night, Flag_Hand_Temp=False, AGFParamIP=Text("SET_POINT_TEMPERATURE"))
+    # Uninitialisierte HSC-Strings haben den leeren Wert, nicht Python None.
+    source = source.replace('string  RVNListeAn;', 'string RVNListeAn="";')
+    exec(hsc.compile_hsc(source), env)
+    return writes, objects, env
+
+
+class Skript3Tests(unittest.TestCase):
+    def test_normal_calendar_modes_and_fallback_with_missing_hk4(self):
+        active = hsc.entry("HKG-Raum-A", start=0, end=2400)
         for mode in ("H", "S", "HS", "V"):
-            actors = ["Sensor", "Aktor"] if mode == "HS" else ["Aktor"]
-            row = Text(f"{room};s;e;0;{Time(0)};{Time(1200)};0;20")
-            scenario = shared.Scenario({room: (0, mode, actors)},
-                                       entries=[row], now=600, flag=False)
-            if mode == "V":
-                scenario.dom.objects["Aktor"] = shared.Point(scenario.writes, "Aktor", 0)
-            scenario.switch(room, row)
-            self.assertEqual(scenario.writes[0], ("Aktor", 20 if mode == "H" else 1))
-            self.assertNotIn("Sensor", scenario.dom.lookups)
-            scenario.writes.clear()
-            scenario.env["RVNListeAn"] = Text("")
-            exec(FALLBACK, scenario.env)
-            self.assertEqual(scenario.writes[-1], ("Aktor", 12 if mode == "H" else 0))
-            self.assertNotIn("Sensor", scenario.dom.lookups)
+            with self.subTest(mode=mode):
+                writes, objects, env = switch3(requests=None, mode=mode, entries=active)
+                self.assertIn(("Aktor", 20 if mode == "H" else 1), writes)
+                self.assertEqual(env["FrostschutzListe"], "")
+                self.assertTrue(objects["HKG-Raum-A"].State().startswith("1;"))
+                writes, objects, _ = switch3(status=1, requests=None, mode=mode)
+                self.assertIn(("Aktor", 12 if mode == "H" else 0), writes)
+                self.assertTrue(objects["HKG-Raum-A"].State().startswith("0;"))
 
-    def test_unconfigured_minus_four_and_deactivation_keep_calendar(self):
-        room = "HKG-Raum-Test"
-        row = Text(f"{room};s;e;-4;{Time(0)};{Time(1200)};0;4.9")
-        scenario = shared.Scenario({room: (0, "HS", ["Sensor", "Aktor"])},
-                                   entries=[row], now=600, flag=True)
-        scenario.env["VarNamen"] = Text("HKG-Raum-Anderer")
-        scenario.switch(room, row)
-        self.assertEqual(scenario.writes, [])
-        for calendar in (False, True):
-            normal = Text(f"{room};s;e;0;{Time(0)};{Time(2000)};0;20")
-            scenario = shared.Scenario({room: (1, "HS", ["Sensor", "Aktor"])},
-                entries=[row] + ([normal] if calendar else []), now=600, flag=False)
-            scenario.switch(room, row)
-            if calendar:
-                scenario.switch(room, normal)
-            exec(FALLBACK, scenario.env)
-            self.assertEqual(scenario.off(), [] if calendar else ["Aktor"])
-            self.assertNotIn("Sensor", scenario.dom.lookups)
+    def test_groups_dedup_exact_lookup_with_missing_hk4(self):
+        active = hsc.entry("HKG-Raum-A", start=0, end=2400)
+        writes, _, env = switch3(requests=None, entries=active,
+                                listing="HKG-Raum-AA+HKG-Raum-A;HKG-Raum-A")
+        self.assertEqual(env["RaumAktorenListe"].count("\tHKG-Raum-A#"), 1)
+        self.assertEqual(writes.count(("Aktor", 1)), 1)
+        writes, _, _ = switch3(requests=None, entries=hsc.entry("HKG-Raum-AA", end=2400))
+        self.assertNotIn(("Aktor", 1), writes)
 
-    def test_five_empty_sensor_fields_keep_normal_entries_and_only_real_cold_phase(self):
-        empty = ["Leer" + str(i) for i in range(5)]
-        temps = dict.fromkeys(empty, None)
-        temps.update(Kalt=4.9, Warm=20)
-        normal = "HKG-Raum-Normal;s;e;0;s;e;0;20#"
-        env, dom, alarm, _ = plan(temps, empty_sensors=empty, normal=normal)
-        self.assertTrue(env["SchaltListeNeu"].startswith(normal))
-        rows = env["SchaltListeNeu"][len(normal):].strip("#").split("#")
-        self.assertEqual(len(rows), 1)
-        self.assertTrue(rows[0].startswith("HKG-Raum-Kalt;"))
-        self.assertNotIn("", dom.lookups)
-        self.assertEqual(len(alarm.messages), 1)
-        self.assertIn("HKG-Raum-Kalt", alarm.messages[0])
-        self.assertNotIn("Leer", alarm.messages[0])
+    def test_frost_without_calendar_status_0_and_2_and_sensor_never_actor(self):
+        for status in (0, 2):
+            writes, objects, env = switch3(status=status)
+            self.assertIn(("Aktor", 1), writes)
+            self.assertTrue(objects["HKG-Raum-A"].State().startswith("1;"))
+            self.assertFalse(any(name == "Sensor" for name, value in writes))
+            self.assertIn("HKG-Raum-A;", env["RVNListeAn"])
 
-    def test_empty_sensor_prefix_groups_and_deduplication(self):
-        env, dom, alarm, _ = plan({"Leer": None, "Kalt": 4.9}, prefix="P-",
-            empty_sensors=("Leer",),
-            listing="P-HKG-Raum-Leer+P-HKG-Raum-Kalt;P-HKG-Raum-Leer;P-HKG-Raum-Kalt")
-        self.assertEqual(dom.lookups.count("P-HKG-Raum-Leer"), 1)
-        self.assertNotIn("", dom.lookups)
-        self.assertEqual(env["SchaltListeNeu"].count(";-4;"), 1)
-        self.assertEqual(len(alarm.messages), 1)
+    def test_status_3_preserved_and_night_does_not_switch_off(self):
+        for status in (0, 1, 2, 3):
+            writes, objects, _ = switch3(status=status, night=True)
+            self.assertFalse(any(name == "Aktor" and value == 0 for name, value in writes))
+            if status == 3:
+                self.assertTrue(objects["HKG-Raum-A"].State().startswith("3;"))
 
-    def test_active_own_phase_with_empty_sensor_field_is_retained_before_guard(self):
-        old = plan({"A": 4.9})[0]["SchaltListeNeu"]
-        env, dom, alarm, _ = plan({"A": None}, empty_sensors=("A",), old=old, now=1700000300)
-        self.assertEqual(env["SchaltListeNeu"], old)
-        self.assertNotIn("", dom.lookups)
-        self.assertEqual(alarm.messages, [])
-
-    def test_later_cold_room_gets_independent_hour_and_alarm(self):
-        now = 1700000000
-        first = plan({"A": 4.9, "B": 20}, now=now)[0]["SchaltListeNeu"]
-        env, dom, alarm, writes = plan({"A": 20, "B": -2}, old=first, now=now+900)
-        second = env["SchaltListeNeu"]
-        rows = {row.split(";")[0]: row for row in second.strip("#").split("#")}
-        self.assertEqual(rows["HKG-Raum-A"] + "#", first)
-        fields = rows["HKG-Raum-B"].split(";")
-        self.assertEqual(fields[4:6], [str(Time(now+900)), str(Time(now+4500))])
-        self.assertNotIn("Sensor-A", dom.lookups)
-        self.assertIn("Sensor-B", dom.lookups)
-        self.assertEqual(writes, [("Alarm", True)])
-        self.assertEqual(dom.updates, [1])
-        self.assertEqual(len(alarm.messages), 1)
-        self.assertIn("HKG-Raum-B (-2.0 Grad)", alarm.messages[0])
-        self.assertNotIn("HKG-Raum-A", alarm.messages[0])
-        retained, dom, alarm, _ = plan({"A": 0, "B": None}, old=second, now=now+1800)
-        self.assertEqual(retained["SchaltListeNeu"], second)
-        self.assertFalse(any(str(x).startswith("Sensor-") for x in dom.lookups))
-        self.assertEqual(alarm.messages, [])
-        expired_a = plan({"A": 20, "B": None}, old=second, now=now+3600)[0]["SchaltListeNeu"]
-        self.assertEqual(expired_a, rows["HKG-Raum-B"] + "#")
-        self.assertEqual(plan({"A": 20, "B": 20}, old=second, now=now+4500)[0]["SchaltListeNeu"], "")
-        renewed, _, alarm, _ = plan({"A": 20, "B": -2}, old=second, now=now+4500)
-        fields = renewed["SchaltListeNeu"].strip("#").split(";")
-        self.assertEqual(fields[4:6], [str(Time(now+4500)), str(Time(now+8100))])
-        self.assertEqual(len(alarm.messages), 1)
-
-    def test_phase_lookup_is_per_room_and_rejects_future_invalid_or_other_flags(self):
-        now = 1700000000
-        def row(name, start, end, sd=-4):
-            return f"HKG-Raum-{name};{Time(start)};{Time(end)};{sd};{Time(start)};{Time(end)};-4.0;4.9#"
-        for old in (row("B", now-300, now+3300),
-                    row("A", now+300, now+3900), row("A", now+300, now-300),
-                    row("A", now-300, now+3300, sd=-4.5),
-                    row("A", now-300, now+3300, sd=0)):
-            self.assertEqual(plan({"A": 20}, old=old, now=now)[0]["SchaltListeNeu"], "")
-            fresh = plan({"A": 4.9}, old=old, now=now)[0]["SchaltListeNeu"]
-            self.assertEqual(fresh.strip("#").split(";")[4:6],
-                             [str(Time(now)), str(Time(now+3600))])
-        own = row("A", now-300, now+3300)
-        env, dom, _, _ = plan({"A": None}, old=own + own, now=now)
-        self.assertEqual(env["SchaltListeNeu"], own)
-        self.assertNotIn("Sensor-A", dom.lookups)
-
-    def test_status_modes_configured_rooms_and_existing_calendar_preserved(self):
-        normal = "HKG-Raum-Normal;s;e;0;s;e;0;20#"
-        env, _, _, _ = plan({"A": 4.9, "B": 4.8}, statuses={"A": 2, "B": 3}, normal=normal)
-        self.assertTrue(env["SchaltListeNeu"].startswith(normal))
-        self.assertIn("HKG-Raum-A;", env["SchaltListeNeu"])
-        self.assertIn("HKG-Raum-B;", env["SchaltListeNeu"])
-        self.assertEqual(plan({"A": 4.9}, listing="HKG-Raum-Missing")[0]["SchaltListeNeu"], "")
-        self.assertEqual(plan({"A": 4.9}, flag=False, normal=normal)[0]["SchaltListeNeu"], normal)
-        old = plan({"A": 4.9})[0]["SchaltListeNeu"]
+    def test_invalid_non_hs_missing_empty_and_prefix_requests(self):
         for mode in ("H", "S", "V"):
-            self.assertEqual(plan({"A": 4.9}, modes={"A": mode}, old=old)[0]["SchaltListeNeu"], "")
-        self.assertEqual(plan({"A": 4.9}, old=old, listing="")[0]["SchaltListeNeu"], "")
+            _, _, env = switch3(mode=mode)
+            self.assertEqual(env["FrostschutzGueltig"], ";")
+        for requests in (None, "", "HKG-Raum-AA", "Ghost"):
+            writes, _, env = switch3(requests=requests)
+            self.assertNotIn(("Aktor", 1), writes)
+            self.assertEqual(env["FrostschutzGueltig"], ";")
 
-    def test_calendar_minus_four_is_defensively_excluded(self):
-        # Enger ausführbarer Quellbeleg, kein vollständiger Kalenderberechnungs-Mock.
-        gate = next(line.strip() for line in SOURCE2.splitlines()
-                    if line.strip().startswith("if (SDFlag==-4)"))
-        code = shared.compile_hsc("foreach(testFlag, testFlags){ SDFlag=testFlag; "
-                                  + gate + " accepted=accepted # SDFlag; }")
-        env = dict(testFlags=[-4, 0, -1, -2, -3], accepted=Text(""), Text=Text)
-        exec(code, env)
-        self.assertEqual(env["accepted"], "0-1-2-3")
+    def test_removed_frost_with_empty_calendar_switches_off(self):
+        writes, objects, _ = switch3(status=1, requests="")
+        self.assertIn(("Aktor", 0), writes)
+        self.assertTrue(objects["HKG-Raum-A"].State().startswith("0;"))
 
-    def test_disabled_no_sensor_reads(self):
-        for flag in (None, False):
-            env, dom, alarm, _ = plan({"Kalt": 4.9}, flag=flag)
-            self.assertEqual(env["SchaltListeNeu"], "")
-            self.assertFalse(any(str(x).startswith("Sensor") for x in dom.lookups))
-            self.assertEqual(alarm.messages, [])
-
-    def test_cold_hs_only_dedup_prefix_and_fields(self):
-        env, _, alarm, writes = plan({"A": 4.9, "B": -1, "C": None, "D": 1, "E": 20},
-            prefix="X-", modes={"D": "H"},
-            listing="X-HKG-Raum-A+X-HKG-Raum-B;;X-HKG-Raum-A;X-HKG-Raum-C;X-HKG-Raum-D;X-HKG-Raum-E")
-        rows = env["SchaltListeNeu"].strip("#").split("#")
-        self.assertEqual(len(rows), 2)
-        self.assertEqual({row.split(";")[0] for row in rows}, {"X-HKG-Raum-A", "X-HKG-Raum-B"})
-        for row in rows:
-            fields = row.split(";")
-            self.assertEqual(len(fields), 8)
-            self.assertEqual(fields[3], "-4")
-            for i in (1, 2, 4, 5):
-                Text(fields[i]).ToTime()
-            self.assertEqual(fields[1:3], fields[4:6])
-        self.assertEqual(len(alarm.messages), 1)
-        self.assertIn("X-HKG-Raum-A (4.9 Grad)", alarm.messages[0])
-        self.assertIn("X-HKG-Raum-B (-1.0 Grad)", alarm.messages[0])
-        self.assertEqual(writes, [("Alarm", True)])
-        self.assertEqual(env["log_history"], [("Log", alarm.messages[0])])
-        self.assertEqual(env["debug_history"], alarm.messages)
-
-    def test_threshold_negative_and_sensor_fallback(self):
-        for temp in (0, 5, 8, None):
-            self.assertEqual(plan({"A": temp})[0]["SchaltListeNeu"], "")
-        for temp in (-1, ("TEMPERATURE", 4.9)):
-            self.assertTrue(plan({"A": temp})[0]["SchaltListeNeu"])
-        for mode in ("H", "S", "V"):
-            self.assertEqual(plan({"A": 1}, modes={"A": mode})[0]["SchaltListeNeu"], "")
-
-    def test_deadline_unchanged_warm_zero_and_renewal(self):
-        old = plan({"A": 4.9, "B": 20})[0]["SchaltListeNeu"]
-        for delta in range(300, 3600, 300):
-            for temp in (0, 4.9, 22, None):
-                env, dom, alarm, _ = plan({"A": temp, "B": 22}, old=old, now=1700000000+delta)
-                self.assertEqual(env["SchaltListeNeu"], old)
-                self.assertNotIn("Sensor-A", dom.lookups)
-                self.assertEqual(alarm.messages, [])
-                self.assertEqual(env["log_history"], [])
-                self.assertEqual(env["debug_history"], [])
-        env, _, alarm, _ = plan({"A": 4.9, "B": 20}, old=old, now=1700003600)
-        self.assertNotEqual(env["SchaltListeNeu"], old)
-        self.assertEqual(len(alarm.messages), 1)
-        self.assertEqual(env["log_history"], [("Log", alarm.messages[0])])
-        self.assertEqual(env["debug_history"], alarm.messages)
-        self.assertEqual(plan({"A": 20}, old=old, now=1700003600)[0]["SchaltListeNeu"], "")
-        self.assertEqual(plan({"A": 1}, old=old, flag=False)[0]["SchaltListeNeu"], "")
-        added = plan({"A": 20, "B": 20, "C": None}, old=old, now=1700000300)[0]["SchaltListeNeu"]
-        self.assertEqual(added, old)
-
-    def test_alarm_failure_does_not_abort(self):
-        for alarm in (None, "wrong", "wrong_type"):
-            env, dom, obj, _ = plan({"A": 4.9}, alarm=alarm)
-            self.assertTrue(env["SchaltListeNeu"])
-            self.assertIn("Alarmvariable fehlt", env["logObj"].value)
-            self.assertEqual(len(env["log_history"]), 2)
-            self.assertTrue(env["log_history"][0][1].startswith("Frostschutz gestartet:"))
-            self.assertEqual(len(env["debug_history"]), 2)
-            self.assertEqual(obj.messages, [])
-            self.assertEqual(dom.updates, [])
-
-    def test_at_decimal_not_phase_and_no_substitute(self):
-        old = "HKG-Raum-A;start;end;0;start;end;-4.0;0.0#"
-        self.assertEqual(plan({"A": 0}, old=old, at=-20)[0]["SchaltListeNeu"], "")
-        block = PLANNER
-        self.assertNotIn("GT", block)
-        self.assertNotIn("kernel", block)
-        self.assertNotIn("HK2VLZListe", block)
-        self.assertNotIn("maxVorlauf", block)
-
-    def test_switch_status_and_guards(self):
-        writes, _ = switch()
-        self.assertEqual(writes[0], ("Aktor", 1))
-        self.assertTrue(writes[-1][1].startswith("1;"))
-        writes, _ = switch(status=1, now=1200)
-        self.assertEqual(writes[0], ("Aktor", 0))
-        self.assertTrue(writes[-1][1].startswith("0;"))
-        self.assertEqual(switch(status=3)[0], [])
-        for mode in ("H", "S", "V"):
-            self.assertEqual(switch(mode=mode)[0], [])
-        self.assertEqual(switch(flag=False)[0], [])
-        self.assertEqual(switch(flag=None)[0], [])
-        self.assertEqual(switch(sd=-4.5)[0], [])
-
-    def test_overlap_both_directions_and_timing(self):
-        for sd, other_sd in ((0, -4), (-4, 0)):
-            other = f"HKG-Raum-Test;s;e;{other_sd};{Time(1000)};{Time(2000)};0.0;4.9#"
-            self.assertEqual(switch(sd=sd, status=1, now=1200, other=other)[0], [])
-        for delta in (-160, 160):
-            self.assertEqual(switch(status=1, now=1200+delta)[0], [])
-        for delta in (-159, 159):
-            self.assertEqual(switch(status=1, now=1200+delta)[0][0], ("Aktor", 0))
-
-    def test_night_and_heating_curve_source_guards(self):
-        writes, env = switch(status=1)
-        writes.clear()
-        exec(NIGHT, env)
-        self.assertEqual(writes, [])
-        curve = Path("Skripte/HK-Heizkurvenkontrolle.hsc").read_text()
-        self.assertIn("if (SDFlag>=0)", curve)
-        self.assertFalse(int(-4) >= 0)
-
-    def test_fallback_protects_active_fs_and_cleans_removed_phase(self):
-        writes, env = switch(status=2)
-        self.assertIn("HKG-Raum-Test;", env["RVNListeAn"])
-        writes.clear()
-        class System:
-            def IsVar(self, name):
-                return False
-        env.update(vrp=Text(""), system=System(), AGFParamIP=Text("SET_POINT_TEMPERATURE"),
-                   GTStandard=12)
-        exec(FALLBACK, env)
-        self.assertEqual(writes, [])
-        env["RVNListeAn"] = Text("")
-        exec(FALLBACK, env)
-        self.assertTrue(writes[0][1].startswith("0;"))
-        self.assertEqual(writes[-1], ("Aktor", 0))
-
-    def test_alarm_never_automatically_cleared(self):
-        env, _, alarm, _ = plan({"A": 4.9})
-        old = env["SchaltListeNeu"]
-        for flag, temp, now in ((True, 20, 1700000300),
-                                (True, 20, 1700003600),
-                                (False, 1, 1700000300)):
-            _, _, _, writes = plan({"A": temp}, flag=flag, now=now, old=old)
-            self.assertEqual(writes, [])
-        self.assertNotIn("State(false)", PLANNER)
-        self.assertIn("Frostschutz gestartet", alarm.messages[0])
+    def test_calendar_or_frost_and_old_minus_four(self):
+        active = hsc.entry("HKG-Raum-A", start=0, end=2400)
+        expired = hsc.entry("HKG-Raum-A", start=0, end=1200)
+        for requests, entries in (("", active), ("HKG-Raum-A", expired)):
+            writes, objects, _ = switch3(status=1, requests=requests, entries=entries)
+            self.assertNotIn(("Aktor", 0), writes)
+        old = hsc.entry("HKG-Raum-A", start=0, end=2400, sd=-4)
+        writes, _, _ = switch3(status=0, requests="", entries=old)
+        self.assertNotIn(("Aktor", 1), writes)
 
 
 if __name__ == "__main__":

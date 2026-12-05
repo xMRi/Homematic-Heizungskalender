@@ -121,17 +121,26 @@ Hinzu kommt das SVG-(i)-Symbol. Schlägt die technische Alarmabfrage fehl, ersch
 Hinweis statt einer vermeintlich leeren Alarmliste. Die Fehlerdetails werden
 nicht als Rohdaten ausgegeben.
 
-Interne Frostschutz-Einträge werden in der Terminspalte von `index.cgi` mit
-**Frostschutz:** beschriftet. `sysvars.cgi` zeigt **Schutzheizphase (-4)**.
-Jeder betroffene HS-Raum besitzt eigene Phasenzeiten. Der native
-Frostschutzalarm erscheint in der bestehenden Alarmanzeige als
-**Alarm Frostschutz**. Dieser zusätzliche Alarm muss manuell eingerichtet
-werden. Die Variablen und ihre Grenzen sind unter
-[HK2-Frostschutz-Aktiv](../heizkalender/entwickler.md#hk2-frostschutz-aktiv)
-und [HK2-Alarm-Frostschutz](../heizkalender/entwickler.md#hk2-alarm-frostschutz)
-beschrieben. Die Systemvariablenansicht gibt die unveränderten ReGa-Werte beider
-Variablen einschließlich leerer Werte HTML-sicher aus, ohne Interpretation als
-Quittierung. Die Anzeige schaltet keine Heizung und quittiert keinen Alarm.
+Für Einträge in `HK4-Frostschutz` zeigt die Raumübersicht
+**Frostschutz angefordert** an. Normale Kalendertermine bleiben daneben
+sichtbar. Die Anforderung besitzt keine feste Endzeit und ist kein Nachweis
+eines bereits eingeschalteten Aktors. Raumstatus und tatsächliche
+Aktorausführung bleiben davon zu unterscheiden.
+
+Der native Alarm `HK4-Alarm-Frostschutz` erscheint in der bestehenden
+Alarmanzeige als **Alarm Frostschutz**. In der Systemvariablenansicht sind
+alle vier HK4-Variablen mit eigenen Info-Links enthalten:
+[HK4-Frostschutz](../heizkalender/entwickler.md#hk4-frostschutz),
+[HK4-Alarm-Frostschutz](../heizkalender/entwickler.md#hk4-alarm-frostschutz),
+[HK4-Log](../heizkalender/entwickler.md#hk4-log) und
+[HK4-Logging](../heizkalender/entwickler.md#hk4-logging).
+Sie werden durch das eigene Skript-4-Init manuell angelegt.
+
+Die Anzeige ist lesend: Sie aktiviert kein Programm, schaltet keine Heizung
+und quittiert keinen Alarm. Eine leere Anforderungsliste bedeutet nicht
+zwingend, dass das CCU-Programm deaktiviert ist. Das Abschaltverfahren ist
+unter [HK4-Frostschutz](../heizkalender/entwickler.md#aktivieren-und-beenden)
+beschrieben. Im HK-Log kann die Quelle **Skript 4** separat gefiltert werden.
 
 ### Manuelle Anzeigeprüfung
 

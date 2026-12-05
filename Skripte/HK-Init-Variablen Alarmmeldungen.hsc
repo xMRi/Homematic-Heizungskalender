@@ -8,7 +8,7 @@
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
 !//
-!// TT:  2026-12-05 Optionalen Einzelraum-Frostschutz auf die aktuelle Alarmbasis übertragen.
+!// TT:  2026-12-05 Frostalarm in die eigenständige Init 4 auslagern, drei Basisalarme unverändert erhalten.
 !// TT:  2026-12-04 Alarmvariable in HK1-Alarm-Termineinlesen umbenennen und Kommentar zur Alarmkonfiguration präzisieren.
 !// TT:  2026-12-03 Drei native Systemalarme mit binärer Bedingung inaktiv anlegen, vorhandene Objekte unverändert erhalten.
 !//
@@ -25,17 +25,15 @@ string vrp="";
 !// Namen der Variablen, die angelegt werden sollen
 string nm=  "HK-Alarm-Protokollsicherung;" #
             "HK-Alarm-Aussentemperatur;" #
-            "HK1-Alarm-Termineinlesen;" #
-            "HK2-Alarm-Frostschutz";
+            "HK1-Alarm-Termineinlesen";
 
 !// Beschreibungstexte positionsgleich pflegen, keine unbeabsichtigten Semikolon-Feldtrenner.
 string be=  "Letzter gemeldeter Fehler der Protokollsicherung. Quittierung über die CCU-WebUI.;" #
             "Letzter endgültiger Open-Meteo-Abruffehler. Quittierung über die CCU-WebUI.;" #
-            "Letzte fehlende oder nicht verarbeitbare ChurchTools-Kalenderantwort. Quittierung über die CCU-WebUI.;" #
-            "Frostschutz: Meldung neuer Schutzheizphasen mit den betroffenen HS-Räumen. Quittierung über die CCU-WebUI.";
+            "Letzte fehlende oder nicht verarbeitbare ChurchTools-Kalenderantwort. Quittierung über die CCU-WebUI.";
 
 !//------------------------------------------------------------------------------------------------
-!// Ab hier Anlage der optionalen Alarmvariablen, alle vier mit demselben Alarmtyp.
+!// Ab hier Anlage der optionalen Alarmvariablen, alle drei mit demselben Alarmtyp.
 
 integer i=0;
 string name;

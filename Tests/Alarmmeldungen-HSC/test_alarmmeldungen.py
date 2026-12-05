@@ -217,7 +217,7 @@ class System:
 
 
 NAMES = ("HK-Alarm-Protokollsicherung", "HK-Alarm-Aussentemperatur", "HK1-Alarm-Termineinlesen")
-INIT_NAMES = NAMES + ("HK2-Alarm-Frostschutz",)
+INIT_NAMES = NAMES
 
 
 def environment(name, prefix="", present=True, value_type=1, subtype=2, active=False, text=""):
@@ -472,11 +472,10 @@ class AlarmTests(unittest.TestCase):
             "Letzter gemeldeter Fehler der Protokollsicherung. Quittierung über die CCU-WebUI.",
             "Letzter endgültiger Open-Meteo-Abruffehler. Quittierung über die CCU-WebUI.",
             "Letzte fehlende oder nicht verarbeitbare ChurchTools-Kalenderantwort. Quittierung über die CCU-WebUI.",
-            "Frostschutz: Meldung neuer Schutzheizphasen mit den betroffenen HS-Räumen. Quittierung über die CCU-WebUI.",
         ])
         self.assertIn("!// Stand:    05.12.2026", INIT)
-        self.assertEqual(len(env["dom"].creations), 4)
-        self.assertEqual(env["dom"].creations, [env["OT_ALARMDP"]]*4)
+        self.assertEqual(len(env["dom"].creations), 3)
+        self.assertEqual(env["dom"].creations, [env["OT_ALARMDP"]]*3)
         ids = []
         for name in INIT_NAMES:
             obj = env["dom"].objects[env["vrp"]+name]
@@ -496,7 +495,7 @@ class AlarmTests(unittest.TestCase):
                 ("AlArm", obj.ID(), True),
             ])
             obj.active, obj.text = True, Text("manuell erhaltener Text")
-        self.assertEqual(len(set(ids)), 4)
+        self.assertEqual(len(set(ids)), 3)
         self.assertEqual(env["dom"].container.ids, ids)
         self.assertFalse(any(field == "State" and value is True for _, field, value in env["dom"].writes))
         self.assertNotIn("DeleteObject", INIT)
@@ -510,7 +509,7 @@ class AlarmTests(unittest.TestCase):
         self.assertEqual(env["dom"].updates, [])
         self.assertEqual(env["dom"].native_calls, [])
         self.assertTrue(all(env["dom"].objects[env["vrp"]+name].active for name in INIT_NAMES))
-        self.assertEqual(len(env["dom"].creations), 4)
+        self.assertEqual(len(env["dom"].creations), 3)
         self.assertEqual(env["dom"].objects[env["vrp"]+NAMES[0]].value_type, 3)
 
     def test_original_program_text_unchanged_outside_marked_alarm_additions(self):

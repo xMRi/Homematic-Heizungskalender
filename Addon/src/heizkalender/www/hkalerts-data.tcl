@@ -63,7 +63,7 @@ proc hk_alerts_read {} {
                 if ((alertVar.ValueType() == ivtBinary) && (alertVar.ValueSubType() == istAlarm)) {
                     if (alertVar.Value()) {
                         alertName = alertVar.Name();
-                        if (((alertName.StartsWith(addonPrefix # "HK-")) || (alertName.StartsWith(addonPrefix # "HK1-"))) || ((alertName.StartsWith(addonPrefix # "HK2-")) || (alertName.StartsWith(addonPrefix # "HK3-")))) {
+                        if (((alertName.StartsWith(addonPrefix # "HK-")) || (alertName.StartsWith(addonPrefix # "HK1-"))) || ((alertName.StartsWith(addonPrefix # "HK2-")) || ((alertName.StartsWith(addonPrefix # "HK3-")) || (alertName.StartsWith(addonPrefix # "HK4-"))))) {
                             alertName = alertName.Substr(addonPrefix.Length());
                             alertDescription = alertVar.DPInfo();
                             alertName = alertName.Replace("%", "%25").Replace("\t", "%09").Replace("\r", "%0D").Replace("\n", "%0A").Replace("{", "%7B").Replace("}", "%7D");
@@ -91,7 +91,7 @@ proc hk_alerts_read {} {
         set fields [split $row "\t"]
         if {[llength $fields] != 3 || ![string equal [lindex $fields 1] "1"]} { error "Ungueltiger Alarmeintrag" }
         set name [hk_alerts_decode [lindex $fields 0]]
-        if {![regexp {^HK([123])?-} $name]} { error "Ungueltiger Alarmname" }
+        if {![regexp {^HK([1234])?-} $name]} { error "Ungueltiger Alarmname" }
         lappend entries [list $name [hk_alerts_decode [lindex $fields 2]]]
     }
     return [lsort -ascii -index 0 $entries]

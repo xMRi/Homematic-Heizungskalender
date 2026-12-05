@@ -92,16 +92,22 @@ HTML-Ausgaben dürfen nicht nochmals als Rohtext escaped werden. Die bisherigen
 Seitenhinweise behalten ihre alte Farbgebung und linke Markierung ohne
 vollständige Umrandung; SVG-(i) und kleine Rundungen kommen hinzu.
 
-Der interne Steuerungswert `-4` im unveränderten achtfeldrigen
-Schaltlistenformat wird in der Terminspalte von `index.cgi` mit „Frostschutz:“
-beschriftet. `sysvars.cgi` zeigt „Schutzheizphase (-4)“. Reihenfolge und Ableitung
-der Heizzeiten bleiben erhalten; die Phasen sind raumbezogen und keine
-Kalenderbuchungen. `sysvars.cgi` verlinkt die beiden Frostschutzvariablen auf
-ihre eigenen Dokumentationsanker und gibt ihre unveränderten ReGa-Werte,
-einschließlich leerer Werte, HTML-sicher und ohne Interpretation als Quittierung
-aus. Der Alarmtitel „Alarm Frostschutz“ nutzt dieselbe bestehende Anzeige,
-ohne neue Datenabfrage oder Zustandsverwaltung. Lokale CGI-Mocktests stehen
-unter `Tests/Addon-Frostschutz/`.
+`index.cgi` liest die optionale Anforderungsliste `HK4-Frostschutz` derselben
+Installation und zeigt bei exakt passenden Raumvariablennamen
+„Frostschutz angefordert“ an. Kalendertermine, Sortierung und Ableitung der
+normalen Heizzeiten bleiben erhalten. Anforderungen sind keine Kalenderbuchungen,
+haben keine festen Endzeiten und belegen keine Aktorausführung. Die bisherige
+Darstellung interner `-4`-Schutzphasen entfällt.
+
+Alarm- und Systemvariablenabfragen berücksichtigen zusätzlich den Namensbereich
+`HK4-*`, weiterhin mit dem gewählten Installationspräfix. `sysvars.cgi`
+verlinkt `HK4-Frostschutz`, `HK4-Alarm-Frostschutz`, `HK4-Log` und `HK4-Logging`
+auf jeweils eigene Dokumentationsanker und zeigt ihre Werte HTML-sicher an.
+Der Alarmtitel „Alarm Frostschutz“ verwendet die bestehende Alarmanzeige.
+Die HK-Logseite bietet einen eigenen Quellenfilter für Skript 4; HK4-Namen
+werden in der Syslog-Ansicht als Heizkalender-Einträge kenntlich gemacht.
+Lokale CGI-/Daten-Mocktests stehen unter `Tests/Addon-Frostschutz/` und
+`Tests/Addon-Alarmmeldungen/`.
 
 Beide Tcl-Dateien, alle sieben CGIs und das Stylesheet gehören zu demselben
 Addon-Stand und müssen gemeinsam übertragen werden. Der Paketbau und die

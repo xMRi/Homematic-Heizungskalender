@@ -65,6 +65,9 @@ class Time:
     def __str__(self):
         return datetime.fromtimestamp(self.value, timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
+    def Format(self, pattern):
+        return Text(datetime.fromtimestamp(self.value, timezone.utc).strftime(pattern))
+
 
 def compile_hsc(block):
     """Vorhandenen Mock-Ansatz um AUS-Schleifen, Literale und Zeittexte erweitern.
@@ -109,6 +112,7 @@ def compile_hsc(block):
         # Numerische Zeitpunkte und boolesche Werte sind im Mock Python-Werte.
         token = re.sub(r"\b(\w+)\.ToTime\(\)", r"Time(\1)", token)
         token = token.replace("istZustand.ToInteger()", "int(istZustand)")
+        token = token.replace("SDFlag.ToFloat()", "float(SDFlag)")
         token = re.sub(r"^(real|boolean|string|integer|object|var)\s+", "", token)
         if re.fullmatch(r"\w+", token) and token not in ("else", "continue", "break"):
             token += " = None"
@@ -126,24 +130,6 @@ def compile_hsc(block):
         token = re.sub(r'"(?:\\.|[^"\\])*"', lambda m: "Text(" + m[0] + ")", token)
         lines.append("    " * indent + token)
     return compile("\n".join(lines), "<Begrenzter HSC-Mock>", "exec")
-
-
-PREPARE = compile_hsc(SOURCE.split('string RVNListe = VarNamen.Replace',1)[1].split('!// Beginn aussere Schleife',1)[0].join(['string RVNListe = VarNamen.Replace', '']))
-FLAG3 = compile_hsc("boolean FrostschutzAktiv=false;" + SOURCE.split(
-    "boolean FrostschutzAktiv=false;", 1)[1].split("boolean istFrostschutz", 1)[0])
-ENTRY_GATE = "fsRaumKonfiguriert=" + SOURCE.split("  fsRaumKonfiguriert=", 1)[1].split(
-    "  GT =", 1)[0]
-MAIN_LOOP = SOURCE.split('foreach(SLEintrag,SListe.Split("#")){', 1)[1]
-ACTOR_LOOKUP = 'string RaumSchluessel =' + MAIN_LOOP.split(
-    '  string RaumSchluessel =', 1)[1].split('  object objRVN =', 1)[0]
-SWITCH = compile_hsc("foreach(testOnce, testLoop){\n" + ACTOR_LOOKUP + ENTRY_GATE + SOURCE.split(
-    "  !//Ausschalten (Status ==> 0)", 1)[1].split(
-    "\n}\n!// Ende äußere Schleife", 1)[0] + "\n}")
-FALLBACK = compile_hsc(SOURCE.split('!// Laufe über alle Räume und prüfe',1)[1].split('\n',1)[1].split('!// -----------------------------------------------------------------',1)[0])
-night = SOURCE.split("    if (aktuellerSchaltZustand!=1){", 1)[1].split(
-    '\n  if(log){logObj.State("Ende Nachtabschaltung', 1)[0]
-NIGHT = compile_hsc("foreach(testOnce, testLoop){\n" + ACTOR_LOOKUP + "if (aktuellerSchaltZustand!=1){"
-                    + night.rsplit("}", 1)[0] + "\n}")
 
 
 class Number(float):
@@ -173,46 +159,3 @@ class System:
 
 def entry(room, start=0, end=2000, sd=0):
     return Text(f"{room};s;e;{sd};{Time(start)};{Time(end)}")
-
-
-class Scenario:
-    def __init__(self, rooms=None, entries=None, now=1200, flag=None, listing=None):
-        self.writes = []
-        rooms = rooms or {"A": (1, "S", ["X"]), "B": (1, "S", ["X"])}
-        objects = {}
-        for name, (status, mode, actors) in rooms.items():
-            objects[name] = Point(self.writes, name, Text(
-                ";".join([str(status), mode, "SW", "20/12", "60", "0"] + actors)))
-            for actor in actors:
-                if actor and actor not in objects:
-                    objects[actor] = Channel(len(objects) + 100,
-                                              Point(self.writes, actor, 1))
-        if flag is not None:
-            objects["HK2-Frostschutz-Aktiv"] = Point([], "Flag", flag)
-        self.dom = mock.Dom(objects)
-        entries = entries if entries is not None else [entry("A", end=1200), entry("B")]
-        self.env = dict(dom=self.dom, VarNamen=Text(";".join(rooms) if listing is None else listing),
-                        SListe=Text("#".join(entries)), NOW=now,
-                        Text=Text, Time=Time, int=int, testLoop=[0],
-                        log=False, DEBUG=False, RVNListeAn=Text(""),
-                        Flag_Hand_Temp=False, GTStandard=12, vrp=Text(""),
-                        system=System(), AGFParamIP=Text("SET_POINT_TEMPERATURE"),
-                         logObj=Point([], "Log", Text("")), WriteLine=lambda text: None)
-        exec(PREPARE, self.env)
-        exec(FLAG3, self.env)
-
-    def switch(self, name, row=None, night=False):
-        rvi = self.dom.objects[name].State()
-        mode = rvi.StrValueByIndex(";", 1)
-        row = row or entry(name, end=1200)
-        self.env.update(RVN=Text(name), RVI=rvi, HSFlag=mode,
-                        aktuellerSchaltZustand=rvi.StrValueByIndex(";", 0).ToInteger(),
-                        SLEintrag=row, SDFlag=row.StrValueByIndex(";", 3).ToFloat(),
-                        EIN=row.StrValueByIndex(";", 4).ToTime().ToInteger(),
-                        AUS=row.StrValueByIndex(";", 5).ToTime().ToInteger(),
-                        Param=Text("SET_POINT_TEMPERATURE" if mode == "H" else "STATE"),
-                        GT=12, RTemp=20, RaumLogName=Text(name))
-        exec(NIGHT if night else SWITCH, self.env)
-
-    def off(self):
-        return [name for name, value in self.writes if value == 0]

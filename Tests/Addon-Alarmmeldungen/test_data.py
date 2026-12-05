@@ -8,7 +8,7 @@ ROOT = Path("build/alarmmeldungen")
 ROOT.mkdir(parents=True, exist_ok=True)
 MODULE = "Addon/src/heizkalender/www/hkalerts-data.tcl"
 spec = importlib.util.spec_from_file_location(
-    "alarm_mock", "Tests/Skript3-Gemeinsame-Aktoren/test_gemeinsame_aktoren.py")
+    "alarm_mock", "Tests/HS-Frostschutz/hsc_mock.py")
 mock = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mock)
 
@@ -80,8 +80,20 @@ class DataTests(unittest.TestCase):
     def test_selection(self):
         variables = [Variable("HK2-B"), Variable("HK-A"), Variable("HK3-Off", False),
                      Variable("HK2-Logic", subtype=0), Variable("HK2-String", kind=20),
-                     Variable("HKG-Raum-A"), Variable("UNREACH"), Variable("XHK2-Other")]
-        self.assertEqual(read_body(run_query(variables)), "2\n484b2d41\n\n484b322d42\n\n")
+                     Variable("HKG-Raum-A"), Variable("UNREACH"), Variable("XHK2-Other"),
+                     Variable("HK4-Alarm-Frostschutz", description="Frost"),
+                     Variable("HK4-Aus", False), Variable("HK5-Fremd"), Variable("XHK4-Other")]
+        self.assertEqual(read_body(run_query(variables)),
+                         "3\n484b2d41\n\n484b322d42\n\n"
+                         + "HK4-Alarm-Frostschutz".encode().hex() + "\n" + "Frost".encode().hex() + "\n")
+
+    def test_hk4_prefix_exact(self):
+        for prefix in ["", "A-", 'x\";[]$\\{}%-']:
+            body = run_query([Variable(prefix + "HK4-Alarm-Frostschutz"),
+                              Variable("other-HK4-Alarm-Frostschutz"),
+                              Variable("HK4-Alarm-Frostschutz") if prefix else Variable("HK5-X")], prefix)
+            expected = "1\n" + "HK4-Alarm-Frostschutz".encode().hex() + "\n\n"
+            self.assertEqual(read_body(body), expected)
 
     def test_prefix(self):
         for prefix in [None, "", "A-", 'x\";[]$\\{}%-']:

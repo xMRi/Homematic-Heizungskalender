@@ -88,6 +88,16 @@ class PageTests(unittest.TestCase):
                 self.assertNotIn("SECRET-QUERY-ERROR", html)
                 self.assertNotIn('class="hk-alert hk-alert-warning"', html)
 
+    def test_hk4_frost_alarm_title_on_all_pages(self):
+        for page in PAGES:
+            with self.subTest(page=page):
+                html = self.render(page, "HKALERTS_V1\nHK4-Alarm-Frostschutz\t1\tKalt <Saal>\nHKALERTS_END\n")
+                blocks = re.findall(r'<div class="hk-alert hk-alert-warning"[^>]*>(.*?)</div>', html, re.S)
+                self.assertEqual(len(blocks), 1)
+                self.assertIn("<span>Alarm Frostschutz</span>", blocks[0])
+                self.assertIn("Kalt &lt;Saal&gt;", blocks[0])
+                self.assertNotIn("quitt", blocks[0].lower())
+
     def test_linebreak_css(self):
         css = (ROOT / "Addon/src/heizkalender/www/heizkalender.css").read_text()
         self.assertRegex(css, r"\.hk-alert-text\s*\{[^}]*white-space:\s*pre-line")
@@ -104,7 +114,8 @@ class PageTests(unittest.TestCase):
         prefix = 'Test[.*]-'
         alarms = [("HK-Alarm-Protokollsicherung", "hk-alarm-protokollsicherung"),
                   ("HK-Alarm-Aussentemperatur", "hk-alarm-aussentemperatur"),
-                  ("HK1-Alarm-Termineinlesen", "hk1-alarm-termineinlesen")]
+                  ("HK1-Alarm-Termineinlesen", "hk1-alarm-termineinlesen"),
+                  ("HK4-Alarm-Frostschutz", "hk4-alarm-frostschutz")]
         description = 'Text <>&" sicher'
         body = "===PREFIX===" + prefix + "\n" + "".join(
             prefix + name + "\ttrue\t" + description + "\n" for name, anchor in alarms)
@@ -113,7 +124,7 @@ class PageTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertRegex(html, re.escape(prefix + name) + r' <a href="[^"]+#' + anchor
                                  + r'" target="_blank" class="hk-doc-link"')
-        self.assertEqual(html.count('Text &lt;&gt;&amp;&quot; sicher'), 3)
+        self.assertEqual(html.count('Text &lt;&gt;&amp;&quot; sicher'), 4)
         self.assertNotIn(description, html)
         self.assertNotIn('class="hk-alert hk-alert-warning"', html)
 

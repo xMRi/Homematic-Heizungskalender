@@ -145,6 +145,10 @@ set rega_script {
     string abruf = "";
     if (sv6) { abruf = sv6.Value(); }
     result = result # "\n===ABRUF===\n" # abruf;
+    var sv7 = dom.GetObject(addonPrefix # "HK4-Frostschutz");
+    string frost = "";
+    if (sv7) { frost = sv7.Value(); }
+    result = result # "\n===FROST===\n" # frost;
     WriteLine(result);
 }
 
@@ -161,6 +165,19 @@ if {[string equal [string range $raw 0 11] "===PREFIX==="]} {
     set prefix_end [string first "\n" $raw]
     set addon_prefix [string trimright [string range $raw 12 [expr {$prefix_end - 1}]] "\r"]
     set raw [string range $raw [expr {$prefix_end + 1}] end]
+}
+
+# Frostschutzanforderungen (optional): Semikolonliste vollstaendiger Raumvariablennamen.
+set frost_sep "\n===FROST===\n"
+set frost_requests {}
+set pf [string first $frost_sep $raw]
+if {$pf >= 0} {
+    # Nur das Zeilenende der WriteLine-Ausgabe entfernen; Namen bleiben unveraendert.
+    set frost_raw [string trimright [string range $raw [expr {$pf + [string length $frost_sep]}] end] "\r\n"]
+    set raw [string range $raw 0 [expr {$pf - 1}]]
+    foreach frost_item [split $frost_raw ";"] {
+        if {![string equal $frost_item ""]} { lappend frost_requests $frost_item }
+    }
 }
 
 # Abrufzeit der Aussentemperatur (optional) als letzten, eigenen Abschnitt abtrennen,
@@ -231,14 +248,14 @@ proc entries_for_room {varname rooms_var} {
     return [lsort -index 0 -integer $rooms($varname)]
 }
 
-# Nur interne Schutzphasen beschriften; Sortierung und Phasenzeiten bleiben erhalten.
+# Termintext eines Schaltlisteneintrags (Zeiten sind intern formatiert).
 proc format_phase_termin {entry} {
-    set text [format_termin [format_ts [lindex $entry 0]] [format_ts [lindex $entry 1]]]
-    set flag 0.0
-    if {![catch {set flag [expr {double([lindex $entry 3])}]}]} {
-        if {$flag == -4.0} { set text "Frostschutz: $text" }
-    }
-    return $text
+    return [format_termin [format_ts [lindex $entry 0]] [format_ts [lindex $entry 1]]]
+}
+
+# Frostschutz angefordert: exakter Namensvergleich mit dem vollstaendigen Raumvariablennamen.
+proc frost_requested {varname requests} {
+    return [expr {[lsearch -exact $requests $varname] >= 0}]
 }
 
 # ---------------------------------------------------------------------------
@@ -514,6 +531,10 @@ if {[llength $raeume] == 0} {
             set termin_cell [format_phase_termin $entry]
         } else {
             set termin_cell ""
+        }
+        # Anforderung aus HK4-Frostschutz: nur Hinweis, keine Aussage zum Aktorzustand.
+        if {[frost_requested $varname $frost_requests]} {
+            set termin_cell "<div><strong>Frostschutz angefordert</strong></div>$termin_cell"
         }
 
         set modus_str [format_hsflag $modus]

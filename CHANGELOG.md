@@ -13,7 +13,16 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-06]
+
+### Geändert
+
+- HeizkalenderInstallation: Version 5.3.2
+- HeizkalenderInstallation: Anlegen von Alarm Variablen etwas korrigiert. Internal(false) gesetzt und Wertezuweisung erst am Ende, des Anlegens.
+
 ## [2026-12-05]
+
+### Geändert
 
 - Alarmvariable von `HK1-Alarm-Termineinlesen` umbenannt nach `HK1-Alarm-Termineinlesen`
 - HeizkalenderInstallation: Umbennenung der Alarmvariablen
@@ -22,6 +31,8 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [2026-12-04]
 
+### Geändert
+
 - Skript 1: Google, ChurchDesk, iCal-Variante Aktivierung von Alarmvariablen ergänzt 
 - HeizkalenderInstallation: Version 5.3.0
 - HeizkalenderInstallation: Anlegen neuer Alarmvariablen
@@ -29,6 +40,8 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Skript 3: Optimierung der Nutzung der Aktorenliste. Zentrale Verwaltung Doppelten Code entfernt.
 
 ## [2026-12-02]
+
+### Geändert
 
 - HeizkalenderInstallation: Version 5.2.2
 - HeizkalenderInstallation: Export Funktion für alle Skripte eingebaut. (Option -export)

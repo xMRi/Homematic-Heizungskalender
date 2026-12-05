@@ -1,6 +1,6 @@
 !// Skript 1 um die Termine aus ChurchDesk auszulesen (iCal)
 !//================================================================================================
-!// Stand:    04.12.2026
+!// Stand:    05.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -14,6 +14,7 @@
 !// Skript sollte alle 30min laufen
 !//
 
+!// MRi: 2026-12-05 Alarmvariable in HK-Alarm-Termineinlesen umbenennen 
 !// MRi: 2026-12-04 Im Fehlerfall alte Schaltliste behalten. Alarm Variablen eingeführt.
 !// TT:  2026-11-21 Zertifikatsprüfung nicht mehr deaktivieren; Abruffehler mit Hinweis auf fehlende Ressourcentermine protokollieren.
 !// MRi: 2026-11-07 Schaltliste bis 30 Minuten nach dem spätesten raumbezogenen Ausschaltzeitpunkt halten.
@@ -233,7 +234,7 @@ foreach(RIdEintrag,RIdListe.Split(";")){
     }
     
     !// Alarm
-    object objAlarm=dom.GetObject(vrp # "HK1-Alarm-Termineinlesen");
+    object objAlarm=dom.GetObject(vrp # "HK-Alarm-Termineinlesen");
     boolean alarmGueltig=false;
     string alarmText = "ChurchDesk-iCal Termindaten konnten nach " # iMaxRetries # " Versuchen nicht gelesen werden.";
     if (objAlarm) {

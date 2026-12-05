@@ -164,13 +164,13 @@ set doc_dev_raeume_hkk "${doc_dev}#hk-raumeheizkurvenkontrolle"
 set doc_dev_sl2    "${doc_dev}#hk2-schaltliste"
 set doc_dev_alarm_protokoll "${doc_dev}#hk-alarm-protokollsicherung"
 set doc_dev_alarm_wetter "${doc_dev}#hk-alarm-aussentemperatur"
-set doc_dev_alarm_termineinlesen "${doc_dev}#hk1-alarm-termineinlesen"
+set doc_dev_alarm_termineinlesen "${doc_dev}#hk-alarm-termineinlesen"
 
 set doc_links [list \
     HK-Addon-Prefix               $doc_addon_prefix \
     HK-Alarm-Protokollsicherung   $doc_dev_alarm_protokoll \
     HK-Alarm-Aussentemperatur     $doc_dev_alarm_wetter \
-    HK1-Alarm-Termineinlesen       $doc_dev_alarm_termineinlesen \
+    HK-Alarm-Termineinlesen       $doc_dev_alarm_termineinlesen \
     HK-Log                        $doc_skripte_log \
     HK-Logging                    $doc_skripte_log \
     HK-LogHeizkurvenkontrolle     $doc_skripte_log \

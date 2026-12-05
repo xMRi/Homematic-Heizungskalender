@@ -13,6 +13,13 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-05]
+
+- Alarmvariable von `HK1-Alarm-Termineinlesen` umbenannt nach `HK1-Alarm-Termineinlesen`
+- HeizkalenderInstallation: Umbennenung der Alarmvariablen
+- HeizkalenderInstallation: Version 5.3.1
+- Addon: Version 0.13.2
+
 ## [2026-12-04]
 
 - Skript 1: Google, ChurchDesk, iCal-Variante Aktivierung von Alarmvariablen ergänzt 

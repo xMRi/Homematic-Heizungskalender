@@ -4,13 +4,17 @@
 # Rein lesende HTML-Ausgabe direkt unter dem Menue (nav.hk-nav).
 # Die Daten liefert hkalerts-data.tcl ueber hk_alerts_read.
 # Feste Ausgabetexte und Icons sind ASCII-basiert (SVG und Entities).
-# Externe Texte folgen weiterhin der ISO-8859-1-Verarbeitung der CGIs.
+# Deutsche Umlaute externer Texte werden als ASCII-HTML-Entities ausgegeben.
 
 set hk_alerts_dir [file dirname [info script]]
 
 # Eigene Maskierung, kollidiert nicht mit htmlquote der CGI-Seiten.
 proc hk_alerts_htmlquote {s} {
-    return [string map {& &amp; < &lt; > &gt; \" &quot;} $s]
+    # Ein Durchlauf: erzeugte Entities nicht erneut maskieren, rohe Entities bleiben Text.
+    # Unicode-Escapes vermeiden Nicht-ASCII-Literale im Tcl-Quelltext der Ausgabe.
+    return [string map [list & &amp\; < &lt\; > &gt\; \" &quot\; \
+        \u00e4 &auml\; \u00f6 &ouml\; \u00fc &uuml\; \
+        \u00c4 &Auml\; \u00d6 &Ouml\; \u00dc &Uuml\; \u00df &szlig\;] $s]
 }
 
 proc hk_alerts_icon_warning {} {

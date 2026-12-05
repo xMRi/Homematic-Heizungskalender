@@ -128,6 +128,13 @@ das Warnsymbol sichtbar. Die Anforderung besitzt keine feste Endzeit und ist kei
 eines bereits eingeschalteten Aktors. Raumstatus und tatsächliche
 Aktorausführung bleiben davon zu unterscheiden.
 
+![Raumübersicht beim HK4-Test vom 05.12.2026: UG-Raum 1 mit Warnsymbol vor dem Termin und korrekt dargestelltem Frostschutzalarm](images/raumuebersicht-frostschutz.png)
+
+Die Aufnahme vom 05.12.2026 zeigt einen kontrollierten Test mit intern
+simulierten 2,4 °C für UG-Raum 1. Die Isttemperatur von 16,5 °C ist der echte
+Sensorwert, die 2,4 °C im Alarm sind keine echte Frostmessung. Das Warnsymbol
+kennzeichnet die Anforderung; Status Ein allein bestätigt keine Wärmeversorgung.
+
 Der native Alarm `HK4-Alarm-Frostschutz` erscheint in der bestehenden
 Alarmanzeige als **Alarm Frostschutz**. In der Systemvariablenansicht sind
 alle vier HK4-Variablen mit eigenen Info-Links enthalten:

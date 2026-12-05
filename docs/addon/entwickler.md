@@ -77,7 +77,10 @@ Native ReGa-Ausgaben auf der CCU verwenden CRLF-Zeilenenden. Der Reader
 normalisiert diese Protokoll-Zeilenenden vor der Markerprüfung. Kodierte
 Zeilenumbrüche in Meldungstexten bleiben davon unberührt.
 
-`hk_alerts_html` maskiert Namen und Meldungen vor der HTML-Ausgabe. Jede gesetzte
+`hk_alerts_html` maskiert Namen und Meldungen vor der HTML-Ausgabe. Deutsche
+Umlaute und ß werden dabei als ASCII-HTML-Entities ausgegeben; gespeicherte
+Alarmtexte bleiben unverändert. Rohe Entity-Texte werden weiterhin maskiert,
+bereits erzeugte Entities nicht erneut. Jede gesetzte
 Variable erhält eine eigene kompakte Warnbox mit 4-Pixel-Rundungen. Eine feste Zuordnung
 liefert die Titel der drei bekannten Alarmbereiche; unbekannte Namen werden
 weiterhin maskiert ausgegeben. Bei leerer Liste entfallen alle Boxen.

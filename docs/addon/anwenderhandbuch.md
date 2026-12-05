@@ -121,9 +121,10 @@ Hinzu kommt das SVG-(i)-Symbol. Schlägt die technische Alarmabfrage fehl, ersch
 Hinweis statt einer vermeintlich leeren Alarmliste. Die Fehlerdetails werden
 nicht als Rohdaten ausgegeben.
 
-Für Einträge in `HK4-Frostschutz` zeigt die Raumübersicht
-**Frostschutz angefordert** an. Normale Kalendertermine bleiben daneben
-sichtbar. Die Anforderung besitzt keine feste Endzeit und ist kein Nachweis
+Für Einträge in `HK4-Frostschutz` zeigt die Raumübersicht ein Warnsymbol vor
+dem Kalendertermin. Symbol und Termintext erscheinen dunkel-orange wie die
+Alarmwarnung; die zusätzliche Textzeile entfällt. Ohne Kalendertermin bleibt
+das Warnsymbol sichtbar. Die Anforderung besitzt keine feste Endzeit und ist kein Nachweis
 eines bereits eingeschalteten Aktors. Raumstatus und tatsächliche
 Aktorausführung bleiben davon zu unterscheiden.
 

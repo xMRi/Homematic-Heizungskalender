@@ -519,8 +519,14 @@ if {[llength $raeume] == 0} {
         }
 
         # Termin-Spalte: ein - aus, bei mehreren Eintraegen als <details> aufklappbar
+        # Anforderung aus HK4-Frostschutz: nur Warnsymbol vor dem Termin, keine Aussage zum Aktorzustand.
+        set frost_on [frost_requested $varname $frost_requests]
+        set frost_mark ""
+        if {$frost_on} {
+            set frost_mark "<span class=\"hk-frost-mark\" role=\"img\" aria-label=\"Frostschutz angefordert\" title=\"Frostschutz angefordert\">[hk_alerts_icon_warning]</span>"
+        }
         if {[llength $entries] > 1} {
-            set first_termin [format_phase_termin [lindex $entries 0]]
+            set first_termin "$frost_mark[format_phase_termin [lindex $entries 0]]"
             set termin_cell "<details class=\"hk-termin-details\" open><summary>$first_termin</summary>"
             foreach e [lrange $entries 1 end] {
                 set t [format_phase_termin $e]
@@ -528,13 +534,12 @@ if {[llength $raeume] == 0} {
             }
             append termin_cell "</details>"
         } elseif {[llength $entries] == 1} {
-            set termin_cell [format_phase_termin $entry]
+            set termin_cell "$frost_mark[format_phase_termin $entry]"
         } else {
-            set termin_cell ""
+            set termin_cell $frost_mark
         }
-        # Anforderung aus HK4-Frostschutz: nur Hinweis, keine Aussage zum Aktorzustand.
-        if {[frost_requested $varname $frost_requests]} {
-            set termin_cell "<div><strong>Frostschutz angefordert</strong></div>$termin_cell"
+        if {$frost_on} {
+            set termin_cell "<div class=\"hk-frost-request\">$termin_cell</div>"
         }
 
         set modus_str [format_hsflag $modus]

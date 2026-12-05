@@ -94,7 +94,10 @@ vollständige Umrandung; SVG-(i) und kleine Rundungen kommen hinzu.
 
 `index.cgi` liest die optionale Anforderungsliste `HK4-Frostschutz` derselben
 Installation und zeigt bei exakt passenden Raumvariablennamen
-„Frostschutz angefordert“ an. Kalendertermine, Sortierung und Ableitung der
+das bestehende Warnsymbol vor dem Termin an. Symbol und Termintext erhalten
+die dunkel-orange Warnfarbe, ohne zusätzliche sichtbare Textzeile. Die Bedeutung
+„Frostschutz angefordert“ bleibt über die zugängliche Beschriftung erhalten;
+ohne Kalendertermin erscheint nur das Warnsymbol. Kalendertermine, Sortierung und Ableitung der
 normalen Heizzeiten bleiben erhalten. Anforderungen sind keine Kalenderbuchungen,
 haben keine festen Endzeiten und belegen keine Aktorausführung. Die bisherige
 Darstellung interner `-4`-Schutzphasen entfällt.

@@ -24,6 +24,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Skript 4: Bewusst leere Temperaturquellen ohne wiederkehrenden Logeintrag überspringen. Diagnosen für eingetragene, aber fehlende Sensoren oder Temperaturdatenpunkte und für 0-Grad-Messwerte sowie die Protokollierung entfallener Anforderungen bleiben erhalten.
 - Skript 3 berücksichtigt Kalenderbedarf oder gültige HK4-Frostschutzanforderungen und bleibt alleiniger Schreiber von Aktoren und Raumstatus. Normales Ausschalten, Nachtschaltung und Auffangprüfung berücksichtigen diesen Bedarf; die vorbereitete Raum-Aktoren-Liste bleibt erhalten. Skript 2 berechnet wieder ausschließlich Kalender-Heizphasen. Eine zusätzliche raumübergreifende Bedarfsprüfung gemeinsam verwendeter Kanäle ist nicht enthalten.
 - Addon: Frostschutzanforderungen statt fester Schutzstunden in der Raumübersicht anzeigen. HK4-Variablen und Alarm in die Abfragen aufnehmen, eigene Dokumentationslinks und einen Skript-4-Logfilter ergänzen.
+- Addon-Raumübersicht: Frostschutzbedarf mit dem vorhandenen Warnsymbol vor dem Termin markieren, Symbol und Termintext dunkel-orange darstellen. Die zusätzliche sichtbare Textzeile entfällt; ohne Kalendertermin bleibt das Warnsymbol sichtbar.
 
 ### Entfernt
 

@@ -126,6 +126,18 @@
   margin-top: -1em;
 }
 
+/* Raumuebersicht: Frostschutz-Anforderung, Symbol und Termin in Warnfarbe */
+.hk-frost-request,
+.hk-frost-request summary {
+  color: #7d4e00;
+}
+
+.hk-frost-mark {
+  display: inline-block;
+  margin-right: 5px;
+  vertical-align: -2px;
+}
+
 .hk-alert-text {
   white-space: pre-line;
 }

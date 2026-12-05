@@ -191,9 +191,12 @@ class FrostschutzAddonTests(unittest.TestCase):
                         prefix, [("Saal", status), ("Bistro", status)],
                         f"{prefix}HKG-Raum-Saal;"))
                     cells = self.request_cells(out)
-                    self.assertEqual(cells["Saal"], "<div><strong>Frostschutz angefordert</strong></div>")
+                    self.assertEqual(out.count('class="hk-frost-mark"'), 1)
+                    self.assertTrue(cells["Saal"].startswith('<div class="hk-frost-request"><span class="hk-frost-mark" role="img" aria-label="Frostschutz angefordert"'))
+                    self.assertTrue(cells["Saal"].endswith("</svg></span></div>"))
+                    self.assertNotIn("<strong>", cells["Saal"])
+                    self.assertEqual(re.sub("<.*?>", "", cells["Saal"]), "")
                     self.assertEqual(cells["Bistro"], "")
-                    self.assertEqual(out.count("Frostschutz angefordert"), 1)
                     self.assertIn(label, room_row("Saal", out))
                     # Anforderung, keine Ende-, Dauer- oder Aktorzusage.
                     for text in ("bis", "Ende", "4 Stunden", "4&nbsp;Stunden", "eingeschaltet", "aktiv"):
@@ -211,7 +214,10 @@ class FrostschutzAddonTests(unittest.TestCase):
                     out = self.render("index.cgi", prefix, self.index_body(
                         prefix, [("Saal", 0)], room, entries))
                     cell = self.request_cells(out)["Saal"]
-                    self.assertTrue(cell.startswith("<div><strong>Frostschutz angefordert</strong></div>"))
+                    self.assertTrue(cell.startswith('<div class="hk-frost-request">'))
+                    self.assertNotIn("<strong>", cell)
+                    if entries == normal:
+                        self.assertRegex(cell, r'</svg></span><span[^>]*>25\.11\.2026|</svg></span>25\.11\.2026')
                     self.assertIn("25.11.2026", cell)
                     self.assertIn("08:00", cell)
                     self.assertIn("60&nbsp;min", out)
@@ -219,7 +225,7 @@ class FrostschutzAddonTests(unittest.TestCase):
                         self.assertIn('<details class="hk-termin-details" open>', cell)
                         self.assertLess(cell.index("08:00"), cell.index("26.11.2026"))
                     self.assertNotIn("Frostschutz:", out)
-                    self.assertEqual(out.count("Frostschutz angefordert"), 1)
+                    self.assertEqual(out.count('class="hk-frost-mark"'), 1)
 
     def test_index_exact_matching_and_prefix(self):
         for prefix in PREFIXES:
@@ -276,7 +282,7 @@ class FrostschutzAddonTests(unittest.TestCase):
             prefix, [("<b>x</b>", 0)], hostile + ";<script>alert(1)</script>"))
         self.assertIn("&lt;b&gt;x&lt;/b&gt;", out)
         self.assertNotIn("<script>alert", out)
-        self.assertEqual(out.count("Frostschutz angefordert"), 1)
+        self.assertEqual(out.count('class="hk-frost-mark"'), 1)
         self.assertNotIn("&amp;amp;", out)
 
     def test_index_requested_room_with_other_remaining_rooms(self):

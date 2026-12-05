@@ -1,6 +1,6 @@
 !// Skript 1 um die Termine aus ChurchDesk auszulesen (API)
 !//================================================================================================
-!// Stand:    04.12.2026
+!// Stand:    05.12.2026
 !// Autoren:  Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -17,6 +17,7 @@
 !// "öffentlich" werden aktuell von der API zurückgegegeben.
 !// ***********************************************************************************************
 
+!// MRi: 2026-12-05 Alarmvariable in HK-Alarm-Termineinlesen umbenennen 
 !// MRi: 2026-12-04 Alarmvariablen eingeführt
 !// MRi: 2026-11-07 Schaltliste bis 30 Minuten nach dem spätesten raumbezogenen Ausschaltzeitpunkt halten.
 !// TT:  2026-10-25 Bugfix: Fehlendes quit; bei HTTP-Fehler. Ohne quit; lief das Skript mit
@@ -170,7 +171,7 @@ if (stdout=="[]"){
   }
   
   !// Alarm
-  object objAlarm=dom.GetObject(vrp # "HK1-Alarm-Termineinlesen");
+  object objAlarm=dom.GetObject(vrp # "HK-Alarm-Termineinlesen");
   boolean alarmGueltig=false;
   string alarmText = "ChurchDesk-API Termindaten konnten nicht gelesen werden.";
   if (objAlarm) {

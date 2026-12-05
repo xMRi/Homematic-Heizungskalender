@@ -540,6 +540,7 @@ bool CHeizkalenderInstallationApp::AnalyseLoadedData()
 	const aVarsZumUmbenennen[] = 
 	{
 		_T("HK1-ICS-CD-Churchdesk-ID"),	_T("HK1-CD-OrganisationsId"),
+		_T("HK1-Alarm-Termineinlesen"),	_T("HK-Alarm-Termineinlesen"),
 	};
 
 	for (auto const &e : aVarsZumUmbenennen)
@@ -1923,16 +1924,16 @@ oSV.DPArchive(%s);
 				);
 			}
 
-			// Wert geändert? 
-			if (e.m_bNew || e.m_bModified || e.m_strContent!=e.m_strContentOld)
+			// Wert geändert? (Aber nicht für Alarm Variablen, die haben einen eigenen Typ)
+			if ((e.m_bNew || e.m_bModified || e.m_strContent!=e.m_strContentOld) && e.m_dataSubType!=DataSubType::istAlarm)
 			{
 				strUpdateVar.AppendFormat("oSV.Variable(%s);\n",
 					CStringA{ e.m_dataType==DataType::ivtString ? QuoteString(e.m_strContent) : e.m_strContent }.GetString()
 				);
 			}
 
-			// Prüfe ob sich die Beschreibung geändert hat.
-			if (pSysVarDefault && e.m_strDescription!=pSysVarDefault->m_strDescription)
+			// Prüfe ob sich die Beschreibung geändert hat. Aber nicht für Alarm Variablen.
+			if (pSysVarDefault && e.m_strDescription!=pSysVarDefault->m_strDescription && e.m_dataSubType!=DataSubType::istAlarm)
 			{
 				strUpdateVar.AppendFormat("oSV.DPInfo(%s);\n",
 					CStringA{ QuoteString(e.m_strDescription) }.GetString()

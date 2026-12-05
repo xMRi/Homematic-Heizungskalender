@@ -573,6 +573,11 @@ Sensor-/Datenpunktobjekt erhält keine Anforderung. Ein bisheriger Eintrag
 wird dann entfernt; eine Diagnose benötigt Logging oder DEBUG. Es gibt keine
 Sensoraltersprüfung und keinen Grund-/Außentemperatur-Ersatzwert.
 
+Bewusst leere Sensorfelder werden ohne wiederkehrende Diagnose übersprungen.
+Bei eingetragener, aber fehlender Temperaturquelle, fehlendem Temperaturdatenpunkt
+oder einem Messwert von 0 bleibt die Diagnose über Logging beziehungsweise DEBUG
+erhalten. Der Entfall einer bisherigen Anforderung wird weiterhin protokolliert.
+
 Eine Anforderung bleibt während einer regulären Kalenderphase bestehen,
 solange der Raum kalt ist. Skript 3 berücksichtigt normalen Kalenderbedarf
 oder gültigen Frostschutzbedarf und bleibt alleiniger Schreiber von Aktoren

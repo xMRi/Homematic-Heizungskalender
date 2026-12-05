@@ -21,5 +21,10 @@ beschreiben. Skript 3 prüft Kalender-ODER-Frostbedarf, Status 0/2/3,
 HS-Sensorausschluss, ungültige Anforderungen, Nachtschaltung, Auffanglogik und
 den Ausschluss alter Steuerwerte `-4`.
 
+Leere Sensorfelder werden ohne Objektabfrage und Diagnose übersprungen. Eine alte
+Anforderung entfällt dabei mit genau einem Entfallprotokoll. Bei konfigurierten
+fehlenden Sensorobjekten, fehlenden Temperaturdatenpunkten und Nullwerten bleiben
+die Diagnosen erhalten.
+
 Dies sind lokale Quellcode-Mocks, keine CCU-Laufzeittests. Zeitzonen,
 Funkbestätigung und Sensorausfallalter werden nicht nachgewiesen.

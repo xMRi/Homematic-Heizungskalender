@@ -4,13 +4,16 @@
 !// Copyright (C) 2026 by Team Heizkalender
 !// GNU General Public License Version 3 (GPLv3) oder neuer.
 !// Keine Garantie oder Haftung. Nutzung auf eigene Verantwortung.
-!// TT:  2026-12-05 Frostbedarf unabhängig vom Kalender ermitteln, Starts mit Messwert alarmieren und Anforderungsentfall protokollieren.
-!// Regelmäßig alle 30 Minuten aufrufen. Das CCU-Programm manuell einrichten und aktivieren.
+!// TT:  2026-12-05 Frostbedarf unabhängig vom Kalender ermitteln, Starts mit Messwert alarmieren und Anforderungsentfall protokollieren; bewusst leere Sensorfelder ohne wiederholte Diagnose überspringen und Ablauf erläutern.
+!// Regelmäßig alle 60 Minuten aufrufen. Das CCU-Programm manuell einrichten und aktivieren.
 !// Dieses Skript schaltet keine Aktoren und ändert keine Raumzustände.
 !// Zum Deaktivieren Programm 4 stoppen und HK4-Frostschutz leeren.
+!// Präfix wie in Skript 2 und 3 setzen; DEBUG ergänzt Ausgaben beim manuellen Test.
 string vrp="";
 boolean DEBUG=false;
 
+!// Eingänge und Ausgaben: Raumzuordnungen lesen, nur eigene HK4-Variablen schreiben.
+!// HK4-Logging steuert die Protokollierung, nicht die Frostschutzprüfung.
 object fsListe=dom.GetObject(vrp # "HK4-Frostschutz");
 object fsKonfig=dom.GetObject(vrp # "HK2-HKG-Liste");
 object fsLog=dom.GetObject(vrp # "HK4-Log");
@@ -22,6 +25,8 @@ if (fsLog && fsLogging) {
 }
 string fsAlt="";
 if (fsListe) { fsAlt=fsListe.State(); }
+!// Die neue Liste vollständig aus aktuellen Messwerten aufbauen, nicht alte Einträge verlängern.
+!// fsAlt dient nur zum Erkennen neuer und entfallener Anforderungen.
 string fsNeu="";
 string fsStarts="";
 string fsGeprueft=";";
@@ -35,6 +40,8 @@ string fsWerte;
 string fsKanal;
 string fsDiagnose;
 real fsIst;
+!// Raumgruppen auflösen und jeden vollständigen Raumvariablennamen nur einmal prüfen.
+!// Semikolons um die Namen verhindern Treffer auf ähnlich benannte Räume.
 foreach(fsRaum,fsRaeume.Split(";")) {
   if ((fsRaum=="") || fsGeprueft.Contains(";" # fsRaum # ";")) { continue; }
   fsGeprueft=fsGeprueft # fsRaum # ";";
@@ -42,18 +49,24 @@ foreach(fsRaum,fsRaeume.Split(";")) {
   if (!fsObjRaum) { continue; }
   fsWerte=fsObjRaum.State();
   if (fsWerte.StrValueByIndex(";",1)!="HS") { continue; }
+  !// Im HS-Raum ist Feld 6 die Temperaturquelle, die folgenden Felder sind Schaltaktoren.
   fsKanal=fsWerte.StrValueByIndex(";",6);
+  !// Bewusst sensorlose Räume still überspringen; alte Anforderungen entfallen unten weiterhin.
+  if (fsKanal=="") { continue; }
   fsDiagnose="";
   fsSensor=dom.GetObject(fsKanal);
-  if ((fsKanal=="") || (!fsSensor)) {
+  if (!fsSensor) {
     fsDiagnose="Temperaturquelle fehlt";
   } else {
+    !// Je nach Gerät heißt der Isttemperatur-Datenpunkt unterschiedlich.
     fsDP=fsSensor.DPByHssDP("ACTUAL_TEMPERATURE");
     if (!fsDP) { fsDP=fsSensor.DPByHssDP("TEMPERATURE"); }
     if (!fsDP) {
       fsDiagnose="Temperaturdatenpunkt fehlt";
     } else {
       fsIst=fsDP.State().ToFloat();
+      !// 0 gilt bewusst als ungültiger Messwert; negative Werte lösen dagegen Bedarf aus.
+      !// Kein Ersatzwert und keine Sensoraltersprüfung. Ab 5 Grad entfällt der Bedarf.
       if ((fsIst!=0.0) && (fsIst<5.0)) {
         if (fsNeu!="") { fsNeu=fsNeu # ";"; }
         fsNeu=fsNeu # fsRaum;
@@ -70,6 +83,8 @@ foreach(fsRaum,fsRaeume.Split(";")) {
     if (DEBUG) { WriteLine(fsRaum # ": " # fsDiagnose); }
   }
 }
+!// Skript 3 liest die Liste beim nächsten Lauf und übernimmt allein Aktoren und Raumstatus.
+!// Die gespeicherten Anforderungen haben keinen automatischen Zeitablauf.
 if (fsListe) { fsListe.State(fsNeu); }
 !// Nur den Anforderungsentfall melden, nicht den tatsächlichen Heizungszustand.
 fsGeprueft=";";
@@ -82,11 +97,15 @@ foreach(fsRaum,fsAlt.Split(";")) {
   }
 }
 string fsMeldung;
+!// Nur neu hinzugekommene Anforderungen gemeinsam melden, bestehende nicht erneut alarmieren.
+!// Entfallener Bedarf quittiert einen bereits gesetzten Alarm nicht automatisch.
 if (fsStarts!="") {
   fsMeldung="Neue Frostschutzanforderung: " # fsStarts # ". Beginn " # system.Date() # ", bis zur nächsten Prüfung ohne Frostbedarf.";
   if (fsLogAn) { fsLog.State(fsMeldung); }
   if (DEBUG) { WriteLine(fsMeldung); }
   boolean fsAlarmGueltig=false;
+  !// Die optionale Alarmvariable muss den nativen Alarmtyp besitzen.
+  !// Ein fehlender oder falscher Alarm verhindert die oben geschriebene Anforderung nicht.
   if (fsAlarm) {
     fsAlarmGueltig=((fsAlarm.ValueType()==ivtBinary) && (fsAlarm.ValueSubType()==istAlarm));
   }

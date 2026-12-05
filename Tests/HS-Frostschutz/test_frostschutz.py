@@ -34,14 +34,11 @@ class Alarm(Point):
         self.message = text
 
 
-class EmptySensorTrap:
-    def DPByHssDP(self, param):
-        raise AssertionError("Datenpunktzugriff nach leerem Sensornamen")
-
-
 class Dom(hsc.mock.Dom):
     def GetObject(self, name):
-        return EmptySensorTrap() if name == "" else super().GetObject(name)
+        if name == "":
+            raise AssertionError("Objektzugriff mit leerem Sensornamen")
+        return super().GetObject(name)
 
 
 class System:
@@ -85,6 +82,40 @@ def plan(temps, old="", statuses=None, modes=None, listing=None, prefix="", logg
 
 
 class FrostschutzTests(unittest.TestCase):
+    def test_empty_sensor_without_request_is_silent_and_never_looked_up(self):
+        env, writes, alarm = plan(dict(A=3), empty=("A",))
+        self.assertEqual(env["fsNeu"], "")
+        self.assertFalse(alarm.value)
+        self.assertFalse(any(name == "HK4-Log" for name, value in writes))
+        self.assertTrue(all(name == "HK4-Frostschutz" for name, value in writes))
+
+    def test_empty_sensor_removes_old_request_with_one_removal_log(self):
+        env, writes, alarm = plan(dict(A=3), empty=("A",), old="HKG-Raum-A")
+        self.assertEqual(env["fsNeu"], "")
+        self.assertIn(("HK4-Frostschutz", ""), writes)
+        logs = [value for name, value in writes if name == "HK4-Log"]
+        self.assertEqual(logs, ["Frostschutzanforderung entfallen: HKG-Raum-A"])
+        self.assertNotIn("Temperaturquelle fehlt", ";".join(logs))
+        self.assertFalse(alarm.value)
+        self.assertTrue(all(name in ("HK4-Frostschutz", "HK4-Log")
+                            for name, value in writes))
+
+    def test_configured_invalid_sensors_keep_diagnostics(self):
+        for temp, diagnostic in (
+                (None, "Temperaturquelle fehlt"),
+                (("STATE", 3), "Temperaturdatenpunkt fehlt"),
+                (0, "Temperaturwert 0 wird nicht als Frostbedarf verwendet")):
+            with self.subTest(temp=temp):
+                env, writes, alarm = plan(dict(A=temp))
+                self.assertEqual(env["fsNeu"], "")
+                logs = [value for name, value in writes if name == "HK4-Log"]
+                self.assertEqual(len(logs), 1)
+                self.assertIn(diagnostic, logs[0])
+                self.assertIn("HKG-Raum-A", logs[0])
+                self.assertFalse(alarm.value)
+                self.assertTrue(all(name in ("HK4-Frostschutz", "HK4-Log")
+                                    for name, value in writes))
+
     def test_threshold_sensor_fallback_and_status_independence(self):
         env, writes, _ = plan(dict(A=4.9, B=5, C=0, D=None, E=("TEMPERATURE", -2)), statuses={"A": 1})
         self.assertEqual(env["fsNeu"], "HKG-Raum-A;HKG-Raum-E")

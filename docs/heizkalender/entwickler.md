@@ -126,13 +126,13 @@ Geokoordinaten und das Alter eines vorhandenen Temperaturwerts sind nicht
 Teil dieses Alarmfalls. Temperaturwerte, Abrufzeitstempel und die bisherige
 Heizungsberechnung werden durch die Alarmierung nicht verändert.
 
-### HK1-Alarm-Termineinlesen
+### HK-Alarm-Termineinlesen
 
 Alle `HK-Skript 1 <Varianten> .hsc` setzen den Alarm im bereits vorhandenen Fehlerzweig, nach Log- und DEBUG-Ausgabe und vor dem Abbruch. 
 Eine gültige leere Antwort löst keinen Alarm aus. Eine etwaige Sonderbefehlsperre
 bleibt unverändert.
 
-Tritt beim Einlesen der Termine ein Fehler auf, setzen alle Skriptvarianten die Alarmvariable `HK1-Alarm-Termineinlesen`. Bereits eingelesene Termine bleiben erhalten, sofern sie noch nicht abgelaufen sind. Der Heizkalender kann die Heizung für diese Termine weiterhin wie geplant schalten. Ein kurzfristiger Ausfall der Internetverbindung beeinträchtigt den Heizbetrieb daher nicht, solange die anstehenden Termine bereits eingelesen wurden.
+Tritt beim Einlesen der Termine ein Fehler auf, setzen alle Skriptvarianten die Alarmvariable `HK-Alarm-Termineinlesen`. Bereits eingelesene Termine bleiben erhalten, sofern sie noch nicht abgelaufen sind. Der Heizkalender kann die Heizung für diese Termine weiterhin wie geplant schalten. Ein kurzfristiger Ausfall der Internetverbindung beeinträchtigt den Heizbetrieb daher nicht, solange die anstehenden Termine bereits eingelesen wurden.
 
 ### Wiederholungen und Quittierung
 

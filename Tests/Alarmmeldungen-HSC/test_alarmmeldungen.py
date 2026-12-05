@@ -212,7 +212,7 @@ class System:
         return Text("0" if pattern else "2026-12-02 00:00:00")
 
 
-NAMES = ("HK-Alarm-Protokollsicherung", "HK-Alarm-Aussentemperatur", "HK1-Alarm-Termineinlesen")
+NAMES = ("HK-Alarm-Protokollsicherung", "HK-Alarm-Aussentemperatur", "HK-Alarm-Termineinlesen")
 
 
 def environment(name, prefix="", present=True, value_type=1, subtype=2, active=False, text=""):
@@ -341,7 +341,7 @@ class AlarmTests(unittest.TestCase):
         self.assertEqual(CT.count('stdout.StartsWith("{\\"data\\":[")'), 1)
         log_pos = CT.index('logObj.State("Fehler beim Lesen der Event-Daten von ChurchTools!")')
         debug_pos = CT.index('WriteLine("Fehler beim Lesen der Event-Daten von ChurchTools!")')
-        alarm_pos = CT.index('object objAlarm=dom.GetObject(vrp # "HK1-Alarm-Termineinlesen")')
+        alarm_pos = CT.index('object objAlarm=dom.GetObject(vrp # "HK-Alarm-Termineinlesen")')
         quit_pos = CT.index("quit;", alarm_pos)
         self.assertTrue(log_pos < debug_pos < alarm_pos < quit_pos)
         env, alarm = environment(NAMES[2])

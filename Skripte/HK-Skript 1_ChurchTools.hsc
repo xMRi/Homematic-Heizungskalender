@@ -1,6 +1,6 @@
 !// Skript 1 um die Termine aus ChurchTools auszulesen (API)
 !//================================================================================================
-!// Stand:    04.12.2026
+!// Stand:    05.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -15,6 +15,7 @@
 !// Skript sollte alle 30min laufen
 !//
 
+!// MRi: 2026-12-05 Alarmvariable in HK-Alarm-Termineinlesen umbenennen 
 !// MRi: 2026-12-04 Alarmvariablen eingeführt
 !// TT:  2026-12-04 Alarmvariable für das Termineinlesen in HK1-Alarm-Termineinlesen umbenennen.
 !// TT:  2026-12-03 Alarm direkt nach Log und DEBUG im bestehenden Fehlerzweig setzen, doppelte Präfixprüfung entfernen.
@@ -193,7 +194,7 @@ if (stdout.Contains("\"meta\":{\"count\":0}")){
     WriteLine("Fehler beim Lesen der Event-Daten von ChurchTools!");
   }
   !// Alarm
-  object objAlarm=dom.GetObject(vrp # "HK1-Alarm-Termineinlesen");
+  object objAlarm=dom.GetObject(vrp # "HK-Alarm-Termineinlesen");
   boolean alarmGueltig=false;
   string alarmText="Fehler beim Lesen der Event-Daten von ChurchTools!";
   if (objAlarm) {

@@ -162,7 +162,7 @@ einen Namenspräfix wie in den betroffenen produktiven Skripten setzen.
 | --- | --- |
 | [HK-Alarm-Protokollsicherung](../heizkalender/entwickler.md#hk-alarm-protokollsicherung) | Nicht verfügbares Sicherungsverzeichnis oder erkannter Schreibfehler |
 | [HK-Alarm-Aussentemperatur](../heizkalender/entwickler.md#hk-alarm-aussentemperatur) | Open-Meteo-Abruf nach zehn erfolglosen Versuchen |
-| [HK1-Alarm-Termineinlesen](../heizkalender/entwickler.md#hk1-alarm-termineinlesen) | Fehler beim Einlesen der Kalenderdaten |
+| [HK-Alarm-Termineinlesen](../heizkalender/entwickler.md#hk-alarm-termineinlesen) | Fehler beim Einlesen der Kalenderdaten |
 
 Die Alarmierung ergänzt Meldungen, verändert aber nicht das bisherige
 Sicherungs-, Wetter- oder Kalenderverhalten. Gleichlautende bereits gesetzte
@@ -183,7 +183,7 @@ Es wird für den Betrieb des Heizkalenders eine der nachfolgenden Datenquellen (
 
 Alle diese Skripte bedienen die Variable `HK1-Schaltliste`. In dieser Variable werden aktuelle Termine eingetragen, die durch das Berechnungsskript 2 berücksichtigt werden sollen.
 
-Tritt beim Einlesen der Termine ein Fehler auf, setzen alle Skriptvarianten die Alarmvariable `HK1-Alarm-Termineinlesen`. Bereits eingelesene Termine bleiben erhalten, sofern sie noch nicht abgelaufen sind. Der Heizkalender kann die Heizung für diese Termine weiterhin wie geplant schalten. Ein kurzfristiger Ausfall der Internetverbindung beeinträchtigt den Heizbetrieb daher nicht, solange die anstehenden Termine bereits eingelesen wurden.
+Tritt beim Einlesen der Termine ein Fehler auf, setzen alle Skriptvarianten die Alarmvariable `HK-Alarm-Termineinlesen`. Bereits eingelesene Termine bleiben erhalten, sofern sie noch nicht abgelaufen sind. Der Heizkalender kann die Heizung für diese Termine weiterhin wie geplant schalten. Ein kurzfristiger Ausfall der Internetverbindung beeinträchtigt den Heizbetrieb daher nicht, solange die anstehenden Termine bereits eingelesen wurden.
 
 ### HK-Skript 1_ChurchDeskAPI.hsc
 

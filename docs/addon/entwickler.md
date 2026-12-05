@@ -92,6 +92,17 @@ HTML-Ausgaben dürfen nicht nochmals als Rohtext escaped werden. Die bisherigen
 Seitenhinweise behalten ihre alte Farbgebung und linke Markierung ohne
 vollständige Umrandung; SVG-(i) und kleine Rundungen kommen hinzu.
 
+Der interne Steuerungswert `-4` im unveränderten achtfeldrigen
+Schaltlistenformat wird in der Terminspalte von `index.cgi` mit „Frostschutz:“
+beschriftet. `sysvars.cgi` zeigt „Schutzheizphase (-4)“. Reihenfolge und Ableitung
+der Heizzeiten bleiben erhalten; die Phasen sind raumbezogen und keine
+Kalenderbuchungen. `sysvars.cgi` verlinkt die beiden Frostschutzvariablen auf
+ihre eigenen Dokumentationsanker und gibt ihre unveränderten ReGa-Werte,
+einschließlich leerer Werte, HTML-sicher und ohne Interpretation als Quittierung
+aus. Der Alarmtitel „Alarm Frostschutz“ nutzt dieselbe bestehende Anzeige,
+ohne neue Datenabfrage oder Zustandsverwaltung. Lokale CGI-Mocktests stehen
+unter `Tests/Addon-Frostschutz/`.
+
 Beide Tcl-Dateien, alle sieben CGIs und das Stylesheet gehören zu demselben
 Addon-Stand und müssen gemeinsam übertragen werden. Der Paketbau und die
 Installation übernehmen das gesamte `www`-Verzeichnis, einschließlich der

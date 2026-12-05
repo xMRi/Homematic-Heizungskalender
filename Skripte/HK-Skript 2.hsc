@@ -1,6 +1,6 @@
 !// Skript 2 zur Berechnung der Schaltzeiten
 !//================================================================================================
-!// Stand:    30.11.2026
+!// Stand:    05.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -14,6 +14,7 @@
 !//
 !// Skript sollte alle 5min laufen
 !//
+!// TT:  2026-12-05 Optionalen Einzelraum-Frostschutz auf die aktuelle Alarmbasis übertragen.
 !// TT:  2026-11-30 Ungenutzte Deklaration entfernt, Ressourcenzuordnungsfehler korrekt
 !//                 beschreiben und Kommentare zu festen S/V-Raumversätzen präzisieren.
 !//                 Berechnung und Behandlung fehlerhafter Einträge unverändert lassen.
@@ -69,6 +70,10 @@ if (svKA) {
     if ((Kurvenanpassung > 1.0)) { Kurvenanpassung = 1.0; }
 }
 
+!// Frostschutz: feste Schutztemperatur und Dauer jeder Raumphase in Sekunden.
+real FrostschutzSchwelle = 5.0;
+integer FrostschutzDauer = 3600;
+
 !//#######---Ende Variabler Bereich---#############################################################
 !//Im Folgenden Hier keine Veränderungen vornehmen!
 
@@ -90,6 +95,9 @@ object objDP;
 string HK2VLZListe="";
 string SchaltListeAlt=dom.GetObject(vrp # "HK2-Schaltliste").State();
 string SchaltListeNeu="";
+boolean FrostschutzAktiv=false;
+object objFrostschutzAktiv=dom.GetObject(vrp # "HK2-Frostschutz-Aktiv");
+if (objFrostschutzAktiv) { FrostschutzAktiv=objFrostschutzAktiv.State(); }
 integer maxVorlauf = 0;
 
 !// Kernellaufzeit nur bei 0°C ohne alte Planung einmal je Skriptlauf lesen.
@@ -172,6 +180,8 @@ foreach(TLEintrag,TerminListe){
   integer EIN     = EIN_Org.ToTime().ToInteger();
   integer AUS     = AUS_Org.ToTime().ToInteger();
   real SDFlag     = SDFlag_Org.ToFloat();
+  !// Reservierter interner Schutzwert darf nicht aus Kalenderdaten entstehen.
+  if (SDFlag==-4) { continue; }
 
   !// Nun suchen wir über die Ressource Id den Raum Index und den Namen. Leider hat dieser auch einen
   !// Raumname optional, das gestaltet die Suche etwas schwieriger
@@ -510,7 +520,7 @@ foreach(TLEintrag,TerminListe){
             continue;
           }
 
-          !// Nur einmal je Skriptlauf die Kernel Laufzeit lesen. Bei einem Fehler keine Neuberechnung in diesem 
+          !// Nur einmal je Skriptlauf die Kernel Laufzeit lesen. Bei einem Fehler keine Neuberechnung in diesem
           !// Durchlauf. Ansonsten nach 1h Notberechnung zulassen.
           if (!kernelLaufzeitGelesen){
             kernelLaufzeitGelesen = true;
@@ -602,10 +612,10 @@ foreach(TLEintrag,TerminListe){
           mindestHinweis = " [Mindest]";
           offsetTempAn = (gesamtOffsetKorr-gesamtOffset)+offsetTempAn;
         }
-        
+
         !// Merke Dir die länsgte Vorlaufzeit-Anzeige (Wert ist negativ in Sekunden)
         maxVorlauf = maxVorlauf.Max(0-((offsetRaumAn + offsetTempAn)/60)).ToInteger();
-        
+
         string logText = RaumLogName # " - Heizen - AT " # AT.ToString(1) # "°C / GT " # GT.ToString(1) # "°C / IST " # ISTTemperatur.ToString(1) # "°C / ZIEL " # RTemp.ToString(1) # "°C" # HUMText # " - " # EIN.ToTime().Format("%X").Substr(0,5) # " ";
         if (offsetRaumAn>0){ logText=logText#"+"; }elseif(offsetRaumAn==0){ logText=logText#"-"; }
         logText = logText # (offsetRaumAn/60).ToInteger() #"min ";
@@ -628,9 +638,9 @@ foreach(TLEintrag,TerminListe){
           strTemp = " - Variable setzen - ";
         }
 
-        !// Merke Dir die länsgte Vorlaufzeit-Anzeige 
+        !// Merke Dir die länsgte Vorlaufzeit-Anzeige
         maxVorlauf = maxVorlauf.Max(0-(offsetRaumAn/60)).ToInteger();
-        
+
         !// Reale Schaltzeiten berechnen
         string logText = RaumLogName # strTemp #EIN.ToTime().Format("%X").Substr(0,5) # " ";
         if (offsetRaumAn>0){ logText=logText#"+"; }elseif(offsetRaumAn==0){ logText=logText#"-"; }
@@ -684,6 +694,89 @@ foreach(TLEintrag,TerminListe){
 }
 !// Ende äußere Schleife---------------------------------------------
 
+!// HS-Frostschutzplanung: ausschließlich alte Schaltliste als Phasenzustand.
+if (FrostschutzAktiv) {
+  integer fsStart=NOW;
+  integer fsEnde=(NOW+FrostschutzDauer);
+  boolean fsLaeuft=false;
+  string fsGeprueft=";";
+  string fsRaum;
+  string fsNeueStarts="";
+  string fsAltEintrag;
+  integer fsAltStart;
+  integer fsAltEnde;
+  !// Alle Raumzuordnungen prüfen: + löst Gruppen auf, doppelte Räume nur einmal lesen.
+  foreach(fsRaum,VarNamen.Replace("+",";").Split(";")) {
+    !// Leere Zuordnungen und bereits geprüfte Räume überspringen.
+    if (!fsRaum) { continue; }
+    if (fsGeprueft.Contains(";" # fsRaum # ";")) { continue; }
+    fsGeprueft=fsGeprueft # fsRaum # ";";
+    object fsObjRaum=dom.GetObject(fsRaum);
+    !// Ohne vorhandene Raumkonfiguration keine Prüfung und kein Schutzeintrag.
+    if (!fsObjRaum) { continue; }
+    string fsWerte=fsObjRaum.State();
+    !// Ausschließlich HS überwachen und beheizen; H, S und V bleiben unberührt.
+    if (fsWerte.StrValueByIndex(";",1)!="HS") { continue; }
+    fsLaeuft=false;
+    !// Nur die eigene aktive Stunde vollständig übernehmen, ohne Sensorabfrage oder Verlängerung.
+    !// Eine andere Raumphase darf weder Start noch Ende dieses Raums vorgeben.
+    foreach(fsAltEintrag,SchaltListeAlt.Split("#")) {
+      if ((fsAltEintrag.StrValueByIndex(";",0)==fsRaum) && (fsAltEintrag.StrValueByIndex(";",3).ToFloat()==-4)) {
+        fsAltStart=fsAltEintrag.StrValueByIndex(";",4).ToTime().ToInteger();
+        fsAltEnde=fsAltEintrag.StrValueByIndex(";",5).ToTime().ToInteger();
+        if ((fsAltStart<=NOW) && (NOW<fsAltEnde) && (fsAltEnde>fsAltStart)) {
+          SchaltListeNeu=SchaltListeNeu # fsAltEintrag # "#";
+          fsLaeuft=true;
+          break;
+        }
+      }
+    }
+    if (fsLaeuft) { continue; }
+    !// Ohne Temperaturquelle keinen Datenpunktzugriff versuchen; laufende Stunden bleiben oben erhalten.
+    if (fsWerte.StrValueByIndex(";",6)=="") { continue; }
+    real fsIst=0.0;
+    object fsSensor=dom.GetObject(fsWerte.StrValueByIndex(";",6));
+    object fsDP;
+    !// Nur den echten Sensorwert lesen. Ohne Sensor/Datenpunkt bleibt fsIst bei 0.
+    !// ACTUAL_TEMPERATURE bevorzugen, ansonsten TEMPERATURE verwenden.
+    if (fsSensor) {
+      fsDP=fsSensor.DPByHssDP("ACTUAL_TEMPERATURE");
+      if (!fsDP) { fsDP=fsSensor.DPByHssDP("TEMPERATURE"); }
+      if (fsDP) { fsIst=fsDP.State().ToFloat(); }
+    }
+    !// Auch ein echter Nullwert bleibt bewusst ohne Auslösung, kein Ersatzwert.
+    if ((fsIst!=0.0) && (fsIst<FrostschutzSchwelle)) {
+      !// Nur dieser kalte Raum erhält eine neue feste Stunde im bestehenden Acht-Feld-Format.
+      SchaltListeNeu=SchaltListeNeu # fsRaum # ";" # fsStart.ToTime() # ";" # fsEnde.ToTime() # ";-4;" # fsStart.ToTime() # ";" # fsEnde.ToTime() # ";" # AT.ToString(1) # ";" # fsIst.ToString(1) # "#";
+      if (fsNeueStarts!="") { fsNeueStarts=fsNeueStarts # ", "; }
+      fsNeueStarts=fsNeueStarts # fsRaum # " (" # fsIst.ToString(1) # " Grad)";
+    }
+  }
+  !// Nur neue Starts gemeinsam melden, nicht laufende Phasen alle fünf Minuten erneut alarmieren.
+  if (fsNeueStarts!="") {
+    object fsAlarm=dom.GetObject(vrp # "HK2-Alarm-Frostschutz");
+    string fsMeldung="Frostschutz gestartet: " # fsNeueStarts # ", Beginn " # fsStart.ToTime() # ", Ende " # fsEnde.ToTime();
+    if(log) {logObj.State(fsMeldung);}
+    if(DEBUG) {WriteLine(fsMeldung);}
+    boolean fsAlarmGueltig=false;
+    !// Die optionale Zielvariable muss vorhanden und tatsächlich vom Typ Alarm sein.
+    if (fsAlarm) {
+      fsAlarmGueltig=((fsAlarm.ValueType()==ivtBinary) && (fsAlarm.ValueSubType()==istAlarm));
+    }
+    if (fsAlarmGueltig) {
+      !// Aktuellen Meldungstext ersetzen und Alarm setzen, niemals automatisch quittieren.
+      fsAlarm.DPInfo(fsMeldung);
+      fsAlarm.State(true);
+      dom.RTUpdate(1);
+    } else {
+      !// Diagnosewarnung ohne Abbruch: Die Schutzphase bleibt trotzdem in der Schaltliste.
+      if(log) {logObj.State(fsMeldung # ": Alarmvariable fehlt oder ist kein Alarmtyp");}
+      if(DEBUG) {WriteLine(fsMeldung # ": Alarmvariable fehlt oder ist kein Alarmtyp");}
+    }
+  }
+}
+!// Ende HS-Frostschutzplanung
+
 !// -----------------------------------------------------------------
 
 if(DEBUG){WriteLine("SchaltListeNeu=" # SchaltListeNeu);}
@@ -709,13 +802,13 @@ if(objVLZ) {
 
 !// -----------------------------------------------------------------
 
-!// Kontrolle der HK1-Vorlaufzeit, ob diese im Rahmen der maxVorlauf Werte liegen, die wir errechnet haben und damit 
+!// Kontrolle der HK1-Vorlaufzeit, ob diese im Rahmen der maxVorlauf Werte liegen, die wir errechnet haben und damit
 !// benötigen. Wenn nicht wird HK1-Vorlaufzeit auf den errechneten höheren Wert gesetzt.
 
 object objVorlaufzeit = dom.GetObject(vrp#"HK1-Vorlaufzeit");
 if(objVorlaufzeit) {
   !// Maximalen Vorlauf auf 30min aufrunden
-  maxVorlauf = (((maxVorlauf.ToInteger()+29)/30)*30).ToInteger();  
+  maxVorlauf = (((maxVorlauf.ToInteger()+29)/30)*30).ToInteger();
   !// Prüfe aktuellen Vorlauf der für das einlesen der Termine benötigt wird
   integer zeitVorlauf = objVorlaufzeit.State().ToInteger();
   if (zeitVorlauf<maxVorlauf){

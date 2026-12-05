@@ -91,15 +91,19 @@ sichtbare Meldung. Kalenderveröffentlichung, Wetter-Ersatzverhalten und
 Protokollsicherung behalten ihre bisherigen Abläufe. Es gibt keinen Alarm
 allein wegen eines leeren Kalenders und keine zusätzliche Sensor-Altersprüfung.
 
-`Skripte/HK-Init-Variablen Alarmmeldungen.hsc` legt die drei Variablen manuell
-als native `OT_ALARMDP`-Systemalarme mit binärer Alarmbedingung und inaktivem
+`Skripte/HK-Init-Variablen Alarmmeldungen.hsc` legt die vier Variablen manuell
+einschließlich des optionalen Frostschutzalarms als native `OT_ALARMDP`-
+Systemalarme mit binärer Alarmbedingung und inaktivem
 Startwert an. `AlType(atSystem)` legt den Systemalarmtyp fest;
 `AlArm(true)` aktiviert die Alarmüberwachung, während `State(false)` den
 Alarmwert zunächst inaktiv hält. Dies beschreibt die gesetzten Eigenschaften,
 nicht einen unabhängig nachgewiesenen identischen WebUI-Anlegeweg. Vorhandene Objekte,
 Beschreibungstexte und aktive Alarme bleiben erhalten.
 
-Der Windows-Installer richtet diese auch ein.
+Der Windows-Installer richtet die drei bisherigen Alarmvariablen ein. Der
+zusätzliche Frostschutzalarm wird manuell eingerichtet; die Installer-Metaskripte
+werden durch diese Erweiterung nicht geändert. Einen Installationspräfix wie in
+den zugehörigen Skripten setzen.
 
 ### HK-Alarm-Protokollsicherung
 
@@ -128,7 +132,7 @@ Heizungsberechnung werden durch die Alarmierung nicht verändert.
 
 ### HK1-Alarm-Termineinlesen
 
-Alle `HK-Skript 1 <Varianten> .hsc` setzen den Alarm im bereits vorhandenen Fehlerzweig, nach Log- und DEBUG-Ausgabe und vor dem Abbruch. 
+Alle `HK-Skript 1 <Varianten> .hsc` setzen den Alarm im bereits vorhandenen Fehlerzweig, nach Log- und DEBUG-Ausgabe und vor dem Abbruch.
 Eine gültige leere Antwort löst keinen Alarm aus. Eine etwaige Sonderbefehlsperre
 bleibt unverändert.
 
@@ -355,7 +359,7 @@ separatem Stellantrieb.
 | AT-Schwelle | Wie `H`: Heizvorgang wird unterdrückt wenn AT ≥ Grenze |
 | Einschalten | Schaltet die Aktoren ab Feld 7 ein; der Thermostat an Feld 6 dient nur als Temperaturquelle |
 | Ausschalten | Schaltet die Aktoren ab Feld 7 aus; keine Soll- oder Grundtemperaturänderung an der Temperaturquelle |
-| Grundtemperaturhaltung / Frostschutz | Keine kalenderunabhängige Regelung: Ein Unterschreiten der Grundtemperatur oder einer Schutztemperatur erzeugt keine zusätzliche Heizphase. |
+| Grundtemperaturhaltung / Frostschutz | Keine geregelte Grundtemperatur. Optionaler, standardmäßig deaktivierter Frostschutz erzeugt bei einem Nicht-0-Messwert unter 5 °C eine eigene einstündige Schutzphase für den kalten HS-Raum. |
 | Heizkurvenkontrolle | Aktiv |
 
 !!! warning "HS-Grundtemperatur ist keine geregelte Untergrenze"
@@ -531,6 +535,93 @@ Fehlt die Variable auf der CCU, verwendet `HK-Skript 2` automatisch den Wert 0,8
 Werte außerhalb des Bereichs 0,3..1,0 werden auf diesen Bereich begrenzt.
 
 Empfehlung: 0,6 für Gebäude mit Brennwertkessel, schwerer Bausubstanz und schwachen Heizkörpern.
+
+### HK2-Frostschutz-Aktiv
+
+Optionaler Logikschalter für Skript 2 und 3. Fehlend oder FALSE bedeutet Aus;
+`HK-Init-Skript 2+3.hsc` legt ihn bei manueller Einrichtung mit FALSE an.
+Vorhandene Werte bleiben erhalten. Ein Installationspräfix wird vorangestellt.
+Der Windows-Installer legt diese optionale Variable nicht an. Die Einrichtung
+ist daher manuell vorzunehmen; eine spätere Installer-Anpassung bleibt ein
+getrennter Pflegeauftrag.
+
+Bei aktiver Freigabe verarbeitet Skript 2 nach der Kalenderberechnung jeden
+konfigurierten HS-Raum aus `HK2-HKG-Liste` einmal, auch ohne Kalendertermine.
+`+`-Zuordnungen werden aufgelöst und doppelte Räume übersprungen. Eine bereits
+laufende eigene Schutzphase wird vollständig und ohne erneute Sensorabfrage
+übernommen.
+
+Ohne laufende eigene Phase wird der Sensor aus Feld 6 über
+`ACTUAL_TEMPERATURE` oder ersatzweise `TEMPERATURE` gelesen. Ein vorhandener
+Wert unter 5 °C und ungleich 0 löst eine eigene feste Schutzstunde für diesen
+Raum aus. Auch echte 0 °C sind bewusst ausgeschlossen. Es gibt keinen
+Grund-/Außentemperatur-Ersatzwert und keine zusätzliche Altersprüfung.
+H, S und V erhalten keine Schutzphase. Wärmere oder sensorlose HS-Räume
+erhalten keine neue Phase wegen eines anderen kalten Raums.
+
+Ein leeres Sensorfeld wird vor dem Objektzugriff übersprungen. Die Prüfung
+steht nach der Übernahme einer laufenden eigenen Schutzphase, damit diese
+auch ohne inzwischen verfügbare Temperaturquelle unverändert erhalten bleibt.
+
+Beginn und Ende werden mit internem Steuerungswert `-4` im bestehenden
+achtfeldrigen `HK2-Schaltliste`-Format als HomeMatic-Datum-/Zeitwerte gespeichert.
+Während einer laufenden Stunde bleiben Zeiten und Eintrag unverändert, auch
+bei gestiegener Temperatur oder fehlendem Messwert. Ein später kalt werdender
+Raum erhält eine eigene Stunde, ohne andere Endzeiten zu verschieben. Nach
+Ablauf kann eine weitere Stunde beginnen. Es gibt keine zusätzliche
+Phasen-Systemvariable. Schutzphasen verändern weder `HK2-Schaltzeiten` noch
+die automatische Erhöhung der Kalender-Vorlaufzeit.
+
+Skript 3 führt gültige `-4`-Phasen nur bei aktiver Freigabe für konfigurierte
+HS-Räume aus. Dauer-Aus wird bei Schutzbeginn dauerhaft aufgehoben, nicht
+gespeichert oder wiederhergestellt. Dauer-Ein und normale Kalenderphasen bleiben
+erhalten. Überlappende Kalender- und Schutzphasen derselben Raumvariable
+verhindern eine vorzeitige normale Abschaltung dieses Raums.
+
+Die vorgelagerte `RaumAktorenListe` und die Schaltpfade des allgemeinen
+Skript-3-Stands bleiben erhalten. Die Liste bereitet lediglich die Aktoren
+je Raum vor; sie koordiniert keinen Schaltbedarf zwischen verschiedenen
+Räumen. Eine zusätzliche Prüfung gemeinsam verwendeter Schaltkanäle ist
+nicht Teil dieser Frostschutzfunktion. Der Raumstatus beschreibt den Bedarf,
+nicht die tatsächliche Aktorausführung.
+
+Deaktivierung beendet die Schutzanforderungen, nicht normale Kalenderphasen.
+Das bestehende Ausschaltfenster von 160 Sekunden vor bis 160 Sekunden nach
+dem Ende bleibt erhalten. Die Stunde ist eine geplante, keine sekundengenaue
+Heizdauer; kurze Unterbrechungen zwischen Folgephasen bleiben möglich.
+
+!!! warning "Grenzen der Schutzheizung"
+
+    Die Wärmeversorgung muss verfügbar sein. Die Raumaktoren allein schalten
+    nicht zwingend die Therme ein. Raumluftwerte und Softwarestatus belegen
+    weder Leitungstemperatur noch Heizwasserdurchfluss. Sensorlose Räume,
+    tatsächlich gemessene 0 °C und veraltete hohe Werte können ungeschützt bleiben.
+    Bei gemeinsam verwendeten Schaltkanälen kann die Abschaltung eines anderen
+    Raums auch eine laufende Schutzphase unterbrechen. Die Schutzheizung ist
+    keine Grundtemperaturregelung und kein garantierter Leitungsschutz.
+
+### HK2-Alarm-Frostschutz
+
+Optionaler nativer Systemalarm. Das manuelle
+`HK-Init-Variablen Alarmmeldungen.hsc` ergänzt ihn als vierten Eintrag, inaktiv
+bei Neuanlage. Die drei vorhandenen Fehleralarme und andere bestehende Objekte
+bleiben unverändert. Der Windows-Installer legt diesen zusätzlichen Alarm
+nicht an.
+
+Skript 2 fasst alle in einem Lauf neu gestarteten Schutzphasen mit Raumnamen,
+Messwerten, Beginn und Ende in einer Meldung zusammen. Nur neue Starts setzen
+den Alarm und erzeugen bei Logging beziehungsweise DEBUG einen Schutzstart-
+Eintrag, nicht jeder Fünf-Minuten-Lauf. Eine neue Folgephase ist ein neuer
+Schutzstart. Der Beschreibungstext ersetzt die vorige Meldung; es gibt keine
+unbegrenzte Historie, automatische Rücksetzung oder Quittierung.
+
+Eine fehlende oder falsch typisierte Alarmvariable verhindert die Schutzplanung
+nicht. Die zusätzliche Diagnose benötigt Logging oder DEBUG. Das Addon zeigt
+den Alarm über die vorhandene lesende Alarmanzeige als „Alarm Frostschutz“.
+Die manuelle Einrichtung und Ausführung von Skript 2 und 3 müssen als
+zusammengehöriger Stand erfolgen; eine CCU-Übernahme benötigt eigene Freigabe.
+Lokale Quellblock-Mocks stehen unter `Tests/HS-Frostschutz/` und
+`Tests/Frostschutz-Init/`; sie sind kein CCU-Laufzeitnachweis dieser Fassung.
 
 ### HK2-Schaltliste
 

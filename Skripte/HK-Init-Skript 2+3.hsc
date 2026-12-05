@@ -1,6 +1,6 @@
 !// Script zum Erzeugen der Systemvariablen des Heizkalenders für Skript 2+3
 !//================================================================================================
-!// Stand:    30.11.2026
+!// Stand:    05.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -18,6 +18,7 @@
 !// Ich (MRi) habe diesen Code dann erweitert, korrigiert und verbessert um sie an die Nutzung in
 !// meiner Gemeinde anzupassen.
 !//
+!// TT:  2026-12-05 Optionalen Einzelraum-Frostschutz auf die aktuelle Alarmbasis übertragen.
 !// TT:  2026-11-30 Namenspräfix mit # verketten, entsprechend der HomeMatic-Stringsyntax.
 !// TT:  2026-11-23 Beschreibung der Abrufzeit an lesbaren lokalen Datum-/Zeittext angepasst.
 !// TT:  2026-11-21 Optionale HK2-Aussentemperatur-Abrufzeit als Zeichenkette mit leerem Startwert ergaenzt.
@@ -51,7 +52,8 @@ string nm=  "HK2-HKG-Liste;" #
             "HK2-Schaltliste;" #
             "HK2-Schaltzeiten;" #
             "HK2-Aussentemperatur-Aktuell;" #
-            "HK2-Aussentemperatur-Abrufzeit";
+            "HK2-Aussentemperatur-Abrufzeit;" #
+            "HK2-Frostschutz-Aktiv";
 
 !// Beschreibungstexte
 string be=  "Liste der HK-Raum-Variablen;" #
@@ -67,7 +69,8 @@ string be=  "Liste der HK-Raum-Variablen;" #
             "Berechnete Schaltzeiten pro Raum von Skript 2 für den Schaltvorgang. Hier bitte nichts verändern!;" #
             "Berechnete Schaltzeiten pro Raum von Skript 2 für das Addon. Hier bitte nichts verändern!;" #
             "Aktuelle Außentemperatur (letzte volle Stunde, von Open-Meteo). Wird vom AT-Skript geschrieben.;" #
-            "Letzter erfolgreicher Open-Meteo-Abruf als lokaler Datum-/Zeittext JJJJ-MM-TT HH:MM:SS. Wird vom AT-Skript geschrieben, nicht manuell ändern.";
+            "Letzter erfolgreicher Open-Meteo-Abruf als lokaler Datum-/Zeittext JJJJ-MM-TT HH:MM:SS. Wird vom AT-Skript geschrieben, nicht manuell ändern.;" #
+            "Aktiviert einstündige Schutzheizphasen für einzelne HS-Räume mit Raumtemperaturen unter 5 °C. 0 °C werden nicht als Auslöser verwendet.";
 
 !// Typen
 string tp=  "string;" #
@@ -83,7 +86,8 @@ string tp=  "string;" #
             "string;" #
             "string;" #
             "integer;" #
-            "string";
+            "string;" #
+            "boolean";
 
 !// Vorgabe Werte
 !// Komma wird ersetzt durch Semikolon
@@ -100,7 +104,8 @@ string vl=  ";" #
             ";" #
             ";" #
             "0.0;" #
-            "";
+            ";" #
+            "0";
 
 !// Einheit (z.B. °C)
 string vu=  ";" #
@@ -116,6 +121,7 @@ string vu=  ";" #
             ";" #
             ";" #
             "°C;" #
+            ";" #
             "";
 
 !// Zusätzliche Info Texte für
@@ -134,7 +140,8 @@ string wr=  ";" #
             ";" #
             ";" #
             "-50+50;" #
-            "";
+            ";" #
+            "Aus+Ein";
 
 !// Protokollierungs Flags
 string pr=  "1;" #
@@ -150,7 +157,8 @@ string pr=  "1;" #
             "1;" #
             "0;" #
             "1;" #
-            "0";
+            "0;" #
+            "1";
 
 !//------------------------------------------------------------------------------------------------
 !// Ab hier Standard Code zum erzeugen von Variablen

@@ -131,7 +131,7 @@ def run(mode, actors, missing=(), missing_dp=(), manual=False, value=12,
             objects[name] = dp if mode == "V" else Channel(
                 {} if name in missing_dp else {parameter: dp})
     dom = Dom(objects)
-    env = dict(SDFlag=0, EIN=0, AUS=1200, NOW=600, RVNListeAn=Text(""),
+    env = dict(istFrostschutz=False, SDFlag=0, EIN=0, AUS=1200, NOW=600, RVNListeAn=Text(""),
                RVN=room, aktuellerSchaltZustand=status, HSFlag=mode,
                AktorenListe=actor_list, Param=parameter, dom=dom, RVI=rvi,
                GT=12, RTemp=20, Flag_Hand_Temp=manual, log=logging, DEBUG=logging,

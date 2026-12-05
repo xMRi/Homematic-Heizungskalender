@@ -6,7 +6,7 @@ import re
 import unittest
 
 spec = importlib.util.spec_from_file_location(
-    "hsc_mock", "Tests/Skript3-Gemeinsame-Aktoren/test_gemeinsame_aktoren.py")
+    "hsc_mock", "Tests/HS-Frostschutz/hsc_mock.py")
 mock = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mock)
 PROTOCOL = Path("Skripte/HK-SystemProtokoll sichern.hsc").read_text()
@@ -49,11 +49,15 @@ def compile_hsc(block):
 
 def alarm_marker(area):
     # Auch ein kurzer Marker ohne Doppelpunkt ist gültig; Erläuterungen sind optional.
-    return r"!// Alarm-" + re.escape(area) + r"(?:[ \t]*:[^\n]*|[ \t]*)\n"
+    return r"!// Alarm" + ("" if area == "ChurchTools" else "-" + re.escape(area)) + r"(?:[ \t]*:[^\n]*|[ \t]*)\n"
+
+
+def alarm_end_marker(area):
+    return r"!// Ende Alarm" + ("" if area == "ChurchTools" else "-" + re.escape(area))
 
 
 def marked(source, area):
-    return re.findall(alarm_marker(area) + r"(.*?)!// Ende Alarm-" + re.escape(area),
+    return re.findall(alarm_marker(area) + r"(.*?)" + alarm_end_marker(area),
                       source, re.S)
 
 
@@ -213,6 +217,7 @@ class System:
 
 
 NAMES = ("HK-Alarm-Protokollsicherung", "HK-Alarm-Aussentemperatur", "HK1-Alarm-Termineinlesen")
+INIT_NAMES = NAMES + ("HK2-Alarm-Frostschutz",)
 
 
 def environment(name, prefix="", present=True, value_type=1, subtype=2, active=False, text=""):
@@ -462,17 +467,18 @@ class AlarmTests(unittest.TestCase):
         env, _ = environment(NAMES[0], present=False)
         env["vrp"] = Text("P-';")
         exec(INIT_CODE, env)
-        self.assertEqual(env["nm"].split(";"), list(NAMES))
+        self.assertEqual(env["nm"].split(";"), list(INIT_NAMES))
         self.assertEqual(env["be"].split(";"), [
             "Letzter gemeldeter Fehler der Protokollsicherung. Quittierung über die CCU-WebUI.",
             "Letzter endgültiger Open-Meteo-Abruffehler. Quittierung über die CCU-WebUI.",
             "Letzte fehlende oder nicht verarbeitbare ChurchTools-Kalenderantwort. Quittierung über die CCU-WebUI.",
+            "Frostschutz: Meldung neuer Schutzheizphasen mit den betroffenen HS-Räumen. Quittierung über die CCU-WebUI.",
         ])
-        self.assertIn("!// Stand:    04.12.2026", INIT)
-        self.assertEqual(len(env["dom"].creations), 3)
-        self.assertEqual(env["dom"].creations, [env["OT_ALARMDP"]]*3)
+        self.assertIn("!// Stand:    05.12.2026", INIT)
+        self.assertEqual(len(env["dom"].creations), 4)
+        self.assertEqual(env["dom"].creations, [env["OT_ALARMDP"]]*4)
         ids = []
-        for name in NAMES:
+        for name in INIT_NAMES:
             obj = env["dom"].objects[env["vrp"]+name]
             ids.append(obj.ID())
             self.assertFalse(obj.active)
@@ -490,7 +496,7 @@ class AlarmTests(unittest.TestCase):
                 ("AlArm", obj.ID(), True),
             ])
             obj.active, obj.text = True, Text("manuell erhaltener Text")
-        self.assertEqual(len(set(ids)), 3)
+        self.assertEqual(len(set(ids)), 4)
         self.assertEqual(env["dom"].container.ids, ids)
         self.assertFalse(any(field == "State" and value is True for _, field, value in env["dom"].writes))
         self.assertNotIn("DeleteObject", INIT)
@@ -503,8 +509,8 @@ class AlarmTests(unittest.TestCase):
         self.assertEqual(env["dom"].writes, [])
         self.assertEqual(env["dom"].updates, [])
         self.assertEqual(env["dom"].native_calls, [])
-        self.assertTrue(all(env["dom"].objects[env["vrp"]+name].active for name in NAMES))
-        self.assertEqual(len(env["dom"].creations), 3)
+        self.assertTrue(all(env["dom"].objects[env["vrp"]+name].active for name in INIT_NAMES))
+        self.assertEqual(len(env["dom"].creations), 4)
         self.assertEqual(env["dom"].objects[env["vrp"]+NAMES[0]].value_type, 3)
 
     def test_original_program_text_unchanged_outside_marked_alarm_additions(self):
@@ -512,9 +518,17 @@ class AlarmTests(unittest.TestCase):
                     (WEATHER, "Wetter", "8499eb51cf7e630a1fae66c05622d02944039f86653e3273584598d976cbb798"),
                     (CT, "ChurchTools", "3c4a7d7a3f49e8ebeb1a62631e18994a10693859dc0f033634da2cca724a9bba"))
         for source, area, digest in expected:
-            stripped = re.sub(alarm_marker(area) + r".*?!// Ende Alarm-" + re.escape(area), "", source, flags=re.S)
+            blocks = marked(source, area)
+            self.assertTrue(blocks, area)
+            stripped = re.sub(alarm_marker(area) + r".*?" + alarm_end_marker(area), "", source, flags=re.S)
+            for block in blocks:
+                self.assertNotIn(block, stripped)
+            if area == "ChurchTools":
+                self.assertNotIn('object objAlarm=dom.GetObject', stripped)
             code = "\n".join(line.split("!//", 1)[0] for line in stripped.splitlines())
             code = re.sub(r"\s+", " ", code).strip()
+            if area == "ChurchTools":
+                self.assertNotIn('HK1-Alarm-Termineinlesen', code)
             self.assertEqual(hashlib.sha256(code.encode()).hexdigest(), digest)
 
 

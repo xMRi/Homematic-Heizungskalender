@@ -90,20 +90,23 @@ Dafür stehen vier Betriebsmodi zur Verfügung:
 
     Typische Komponenten sind Thermostate zur Temperaturmessung und Schaltaktoren zur Steuerung der Heizung.
 
-    !!! warning "HS: keine automatische Grundtemperaturhaltung und kein kalenderunabhängiger Frostschutz"
+    !!! warning "HS: keine automatische Grundtemperaturhaltung"
 
         Außerhalb der geplanten Heizphasen schaltet der Heizkalender die
         Schaltaktoren aus, sofern kein weiterer aktiver Termin oder Dauer-Ein
-        besteht. Eine unterschrittene Raum- oder Grundtemperatur schaltet sie
-        nicht automatisch wieder ein. Die Grundtemperatur dient in diesem Modus
+        besteht. Ohne zusätzlich aktivierten Frostschutz schaltet eine
+        unterschrittene Raum- oder Grundtemperatur sie nicht automatisch wieder
+        ein. Die Grundtemperatur dient in diesem Modus
         der Vorheizberechnung, nicht als aktiv geregelte Temperaturuntergrenze.
 
         Bei längeren terminfreien Zeiten, etwa während der Weihnachtsferien,
         ist deshalb eine ausreichende Temperaturhaltung durch die Anlage oder
         eine zusätzliche Schutzregelung sicherzustellen. Eine eingeschaltete
         Therme allein genügt nicht, wenn die Raumaktoren den Heizwasserdurchfluss
-        sperren. Ein kalenderunabhängiger Frostschutz für HS ist derzeit nicht
-        implementiert. Frostschutzfunktionen der Heizungsanlage sind davon
+        sperren. Der optionale [HS-Frostschutz](entwickler.md#hk2-frostschutz-aktiv)
+        kann unter 5 °C eine eigene Schutzstunde für den kalten Raum anfordern.
+        Er ist standardmäßig ausgeschaltet und kein garantierter Leitungsschutz.
+        Frostschutzfunktionen der Heizungsanlage sind davon
         getrennt zu prüfen.
 
 - **Schalten**
@@ -126,8 +129,9 @@ Im Modus *Heizen* setzt der Heizkalender außerhalb der Nutzungszeiten die
 Grundtemperatur als Sollwert am Thermostat. Das Thermostat kann diese Temperatur
 nur halten, wenn die Wärmeversorgung verfügbar ist. Im Modus *Heizen und
 Schalten* werden dagegen die Raumaktoren ausgeschaltet; eine automatische
-Grundtemperaturhaltung oder ein kalenderunabhängiger Frostschutz ist dort nicht
-vorhanden. Kalendertermine bestimmen die normalen Heizphasen.
+Grundtemperaturhaltung ist dort nicht vorhanden. Kalendertermine bestimmen die
+normalen Heizphasen; ein ausdrücklich aktivierter Frostschutz kann zusätzliche
+Schutzphasen erzeugen.
 
 Dadurch lassen sich 15 bis 25 Prozent Heizenergie sparen, ohne dass jemand vor Ort
 die Heizung manuell bedienen muss.

@@ -1,6 +1,6 @@
 !// Skript 3 für das Schalten der Heizgruppen
 !//================================================================================================
-!// Stand:    04.12.2026
+!// Stand:    05.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -14,6 +14,7 @@
 !//
 !// Skript sollte alle 5min laufen
 !//
+!// TT:  2026-12-05 Optionale Einzelraum-Schutzphasen wie Kalenderphasen schalten, ohne raumübergreifende Aktorprüfung.
 !// MRi: 2026-12-04 Aktorenlisten einmal je Raum aufbauen und für alle drei Schaltpfade verwenden.
 !// TT:  2026-11-23 Zusätzliche Normal-EIN-Vorprüfung zurückgenommen; Einzelaktor-Ansteuerung und bisheriges Statusverhalten wiederhergestellt.
 !// TT:  2026-11-22 Upstream-Stand und lokale Normal-EIN-Prüfung zusammengeführt.
@@ -86,6 +87,11 @@ boolean Flag_Hand_Temp=dom.GetObject(vrp # "HK2-Hand-Temp").State();
 boolean Flag_Hand_Grundtemp=dom.GetObject(vrp # "HK2-Hand-Grundtemp").State();
 real GTStandard=dom.GetObject(vrp # "HK2-Grundtemperatur").State().ToFloat();
 real GT=GTStandard;
+boolean FrostschutzAktiv=false;
+object objFrostschutzAktiv=dom.GetObject(vrp # "HK2-Frostschutz-Aktiv");
+if (objFrostschutzAktiv) { FrostschutzAktiv=objFrostschutzAktiv.State(); }
+boolean istFrostschutz=false;
+boolean fsRaumKonfiguriert=false;
 string AktAktor;
 string AktorenListe;
 object objAktor;
@@ -222,6 +228,9 @@ foreach(SLEintrag,SListe.Split("#")){
   !// Aktoren, Heizen oder Schalten oder beides
   !// Grundtemperatur individuell bestimmen
   string HSFlag = RVI.StrValueByIndex(";",1);
+  fsRaumKonfiguriert=(";" # VarNamen.Replace("+",";") # ";").Contains(";" # RVN # ";");
+  istFrostschutz=((SDFlag==-4) && FrostschutzAktiv && (HSFlag=="HS") && fsRaumKonfiguriert);
+  if ((SDFlag==-4) && (!istFrostschutz)) { continue; }
   GT = RVI.StrValueByIndex(";",3).StrValueByIndex("/",1).ToFloat();
   if(GT==0){
     GT=GTStandard;
@@ -256,6 +265,8 @@ foreach(SLEintrag,SListe.Split("#")){
       strTemp1 = "Sonderfunktion \"AUS\": " # GT.ToString(1);
     }elseif(SDFlag==-2){
       strTemp1 = "Sonderfunktion \"EIN\": " # RTemp.ToString(1);
+    }elseif(istFrostschutz){
+      strTemp1 = "Frostschutz";
     }else{
       strTemp1 = "Sonderfunktion \"RESET\": " # GT.ToString(1);
     }
@@ -379,7 +390,7 @@ foreach(SLEintrag,SListe.Split("#")){
   !//Ausschalten (Status ==> 0)
   !//Liegt der Ausschaltzeitpunkt des aktuellen Schaltlistenelement in der Vergangenheit dann Raumvariable durchgehen und Aktoren auf Grundtemp bringen WENN Heizung
   !//noch nicht ausgeschaltet ist.
-  if(SDFlag>=0){
+  if((SDFlag>=0) || istFrostschutz){
     !// Nur wenn der Ausschaltzeitpunkt erreicht wurde, schalten wir
     if(((AUS-160)<NOW) && ((AUS+160)>NOW)){
       !// Aber auch nur wenn er aktuell an ist, sonst müssen wir nicht ausschalten
@@ -395,7 +406,7 @@ foreach(SLEintrag,SListe.Split("#")){
           string grdEntry = grdRest.StrValueByIndex("#", 0);
           if (grdEntry != SLEintrag) {
             integer grdSD = grdEntry.StrValueByIndex(";", 3).ToInteger();
-            if (grdSD >= 0) {
+            if ((grdSD >= 0) || ((grdEntry.StrValueByIndex(";",3).ToFloat()==-4) && FrostschutzAktiv && (HSFlag=="HS") && fsRaumKonfiguriert)) {
               integer grdEIN = grdEntry.StrValueByIndex(";", 4).ToTime().ToInteger();
               integer grdAUS = grdEntry.StrValueByIndex(";", 5).ToTime().ToInteger();
               if ((grdEIN <= NOW) && (grdAUS > NOW)) {
@@ -463,7 +474,7 @@ foreach(SLEintrag,SListe.Split("#")){
 
   !//Einschalten (Status ==> 1)
   !//Liegt der Einschaltzeitpunkt in der Vergangenheit UND Ausschaltzeitpunkt in der Zukunft Heizung einschalten WENN diese noch nicht eingeschaltet ist.
-  if(SDFlag>=0){
+  if((SDFlag>=0) || istFrostschutz){
     !// Sollte die Außentemperatur über unserem Schwellenwert liegen, Heizen wir nicht.
     !// Und wir schalten nur ein wenn die Einschaltzeit mehr als 5min beträgt
     if(((EIN+300)<AUS) && (EIN<=NOW) && (AUS>NOW)){
@@ -472,7 +483,7 @@ foreach(SLEintrag,SListe.Split("#")){
         RVNListeAn=RVNListeAn # RVN # ";";
       }
       !// Wir schalten aber nur, wenn er noch nicht geschaltet ist
-      if(aktuellerSchaltZustand==0){
+      if((aktuellerSchaltZustand==0) || ((aktuellerSchaltZustand==2) && istFrostschutz)){
         foreach(AktAktor,AktorenListe.Split(";")){
           objAktor = dom.GetObject(AktAktor);
           if (objAktor){

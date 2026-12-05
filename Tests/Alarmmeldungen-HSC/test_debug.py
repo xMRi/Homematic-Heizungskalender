@@ -12,10 +12,11 @@ CODE = mock.compile_hsc(SOURCE)
 
 
 class DebugTests(unittest.TestCase):
-    def test_two_existing_alarm_variables_receive_exact_example_messages(self):
+    def test_three_existing_alarm_variables_receive_exact_example_messages(self):
         env, _ = mock.environment(mock.NAMES[0])
         dom = env["dom"]
         dom.objects[mock.NAMES[1]] = mock.Alarm(mock.NAMES[1], dom)
+        dom.objects["HK2-Alarm-Frostschutz"] = mock.Alarm("HK2-Alarm-Frostschutz", dom)
         other = mock.Alarm(mock.NAMES[2], dom, active=True, text="unverändert")
         dom.objects[other.name] = other
         messages = []
@@ -26,11 +27,14 @@ class DebugTests(unittest.TestCase):
             (mock.NAMES[0], "State", True),
             (mock.NAMES[1], "DPInfo", "Open-Meteo: Nach 10 Versuchen keine verarbeitbaren Temperaturdaten erhalten."),
             (mock.NAMES[1], "State", True),
+            ("HK2-Alarm-Frostschutz", "DPInfo", "Frostschutz gestartet: UG-Raum 1 (3.8 Grad), UG-Raum 2 (4.1 Grad), UG-Büro (2.9 Grad), Beginn 2026-12-03 12:00:00, Ende 2026-12-03 13:00:00"),
+            ("HK2-Alarm-Frostschutz", "State", True),
         ])
         self.assertEqual(dom.updates, [1])
         self.assertEqual(messages, [
             "Test Skript: Alarm Protokollsicherung gesetzt.",
             "Test Skript: Alarm Außentemperatur gesetzt.",
+            "Test Skript: Alarm Frostschutz mit drei Beispielräumen gesetzt.",
         ])
         self.assertEqual(dom.creations, [])
         self.assertEqual(other.text, "unverändert")
@@ -40,7 +44,7 @@ class DebugTests(unittest.TestCase):
         self.assertIn("Skripte/HK-Init-Variablen Alarmmeldungen.hsc", SOURCE)
         self.assertIn("Manuell ausführen", SOURCE)
         code = "\n".join(line for line in SOURCE.splitlines() if line and not line.startswith("!//"))
-        self.assertEqual(len(code.splitlines()), 10)
+        self.assertEqual(len(code.splitlines()), 14)
         for forbidden in ("if (", "foreach", "CreateObject", "system.Exec", "anzahlTestAlarme", "HK-Addon-Prefix"):
             self.assertNotIn(forbidden, code)
 

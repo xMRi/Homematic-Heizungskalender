@@ -222,13 +222,23 @@ foreach entry [split $schaltliste_raw "#"] {
     set start_ts [parse_hk2_ts [lindex $fields 1]]
     set end_ts [parse_hk2_ts [lindex $fields 2]]
     if {$start_ts <= 0 || $end_ts <= 0} { continue }
-    lappend sl_by_room($rvar) [list $start_ts $end_ts [parse_hk2_ts [lindex $fields 4]]]
+    lappend sl_by_room($rvar) [list $start_ts $end_ts [parse_hk2_ts [lindex $fields 4]] [lindex $fields 3]]
 }
 
 proc entries_for_room {varname rooms_var} {
     upvar $rooms_var rooms
     if {![info exists rooms($varname)]} { return {} }
     return [lsort -index 0 -integer $rooms($varname)]
+}
+
+# Nur interne Schutzphasen beschriften; Sortierung und Phasenzeiten bleiben erhalten.
+proc format_phase_termin {entry} {
+    set text [format_termin [format_ts [lindex $entry 0]] [format_ts [lindex $entry 1]]]
+    set flag 0.0
+    if {![catch {set flag [expr {double([lindex $entry 3])}]}]} {
+        if {$flag == -4.0} { set text "Frostschutz: $text" }
+    }
+    return $text
 }
 
 # ---------------------------------------------------------------------------
@@ -493,17 +503,15 @@ if {[llength $raeume] == 0} {
 
         # Termin-Spalte: ein - aus, bei mehreren Eintraegen als <details> aufklappbar
         if {[llength $entries] > 1} {
-            set first_termin [format_termin \
-                [format_ts [lindex [lindex $entries 0] 0]] \
-                [format_ts [lindex [lindex $entries 0] 1]]]
+            set first_termin [format_phase_termin [lindex $entries 0]]
             set termin_cell "<details class=\"hk-termin-details\" open><summary>$first_termin</summary>"
             foreach e [lrange $entries 1 end] {
-                set t [format_termin [format_ts [lindex $e 0]] [format_ts [lindex $e 1]]]
+                set t [format_phase_termin $e]
                 append termin_cell "<div>$t</div>"
             }
             append termin_cell "</details>"
         } elseif {[llength $entries] == 1} {
-            set termin_cell [format_termin $ein_str $aus_str]
+            set termin_cell [format_phase_termin $entry]
         } else {
             set termin_cell ""
         }

@@ -125,6 +125,13 @@ Dieses Skript legt alle Systemvariablen an, die für das Berechnungs- und das Sc
 | HK2-Schaltliste | Hier werden von `HK-Skript 2` errechneten Schaltzeiten eingetragen, die von dann vom Schaltskript `HK-Skript 3` verwendet werden |
 | HK2-Schaltzeiten | Wird von `HK-Skript 2` am Ende jedes Laufs geschrieben (optional, nur wenn die Variable vorhanden ist). Enthält die berechneten Schaltzeiten aller Räume des letzten Skriptlaufs. Format: `RaumVarName;VorlaufMin;HeizenAb;TerminAb;TerminBis;NachlaufMin~...` (Einträge durch `~` getrennt). Bei Multi-Raum-Zuordnungen ein Eintrag pro Raum mit individueller Vorheizzeit. Im Addon über die Systemvariablenansicht einsehbar; die Raumübersicht verwendet stattdessen direkt `HK2-Schaltliste`. Nicht manuell setzen. |
 
+Die optionale Logikvariable `HK2-Frostschutz-Aktiv` wird durch
+`HK-Init-Skript 2+3.hsc` bei manueller Einrichtung mit FALSE angelegt.
+Sie schaltet eigene Schutzstunden für kalte HS-Räume unter 5 °C frei,
+ausgenommen Messwert 0. Einrichtung und Grenzen stehen unter
+[HK2-Frostschutz-Aktiv](../heizkalender/entwickler.md#hk2-frostschutz-aktiv).
+Der Windows-Installer richtet diese zusätzliche Variable nicht ein.
+
 ### HK-Init-Variablen Logging.hsc
 
 Dieses Skript legt alle Systemvariablen an, die für die Protokollierung über das Systemprotokoll benötigt werden.
@@ -163,14 +170,16 @@ einen Namenspräfix wie in den betroffenen produktiven Skripten setzen.
 | [HK-Alarm-Protokollsicherung](../heizkalender/entwickler.md#hk-alarm-protokollsicherung) | Nicht verfügbares Sicherungsverzeichnis oder erkannter Schreibfehler |
 | [HK-Alarm-Aussentemperatur](../heizkalender/entwickler.md#hk-alarm-aussentemperatur) | Open-Meteo-Abruf nach zehn erfolglosen Versuchen |
 | [HK1-Alarm-Termineinlesen](../heizkalender/entwickler.md#hk1-alarm-termineinlesen) | Fehler beim Einlesen der Kalenderdaten |
+| [HK2-Alarm-Frostschutz](../heizkalender/entwickler.md#hk2-alarm-frostschutz) | Zusammengefasste Meldung neu gestarteter HS-Schutzphasen, native Neuanlage inaktiv |
 
 Die Alarmierung ergänzt Meldungen, verändert aber nicht das bisherige
 Sicherungs-, Wetter- oder Kalenderverhalten. Gleichlautende bereits gesetzte
 Alarme werden nicht erneut gesetzt. Ein späterer Erfolg setzt sie nicht
 automatisch zurück. Die Quittierung und verbleibenden Grenzen sind in der
 [Entwicklerdokumentation](../heizkalender/entwickler.md#wiederholungen-und-quittierung)
-beschrieben. Die Variablen bleiben ein manueller Einrichtungspfad, ohne
-Änderung an den Installer-Metaskripten.
+beschrieben. Der Windows-Installer richtet die drei bisherigen Alarmvariablen
+ein. Der zusätzliche Frostschutzalarm wird manuell eingerichtet; die
+Installer-Metaskripte bleiben durch diese Erweiterung unverändert.
 
 ## Skripte zum Einlesen der Termindaten aus diversen Quellen
 

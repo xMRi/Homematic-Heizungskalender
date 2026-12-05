@@ -13,9 +13,18 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Optionaler, standardmäßig deaktivierter Einzelraum-Frostschutz für HS-Räume: Skript 2 plant bei einem Messwert unter 5 °C und ungleich 0 eine eigene feste Schutzstunde. Neue Schutzstarts werden im nativen Alarm `HK2-Alarm-Frostschutz` zusammengefasst. Die beiden zusätzlichen Systemvariablen werden manuell eingerichtet.
+
+### Geändert
+
+- Skript 3 führt freigegebene Schutzphasen auf Basis der vorgelagerten Raum-Aktoren-Liste aus. Überlappende Kalender- und Schutzphasen desselben Raums bleiben berücksichtigt; eine zusätzliche raumübergreifende Bedarfsprüfung gemeinsam verwendeter Schaltkanäle ist nicht enthalten.
+- Addon-Version auf 0.14.0 erhöht: Frostschutzphasen in der Raumübersicht und Systemvariablenansicht beschriften, den Frostschutzalarm benennen und beide neuen Systemvariablen mit ihren Dokumentationsabschnitten verlinken.
+
 ## [2026-12-04]
 
-- Skript 1: Google, ChurchDesk, iCal-Variante Aktivierung von Alarmvariablen ergänzt 
+- Skript 1: Google, ChurchDesk, iCal-Variante Aktivierung von Alarmvariablen ergänzt
 - HeizkalenderInstallation: Version 5.3.0
 - HeizkalenderInstallation: Anlegen neuer Alarmvariablen
 - Skript 1: ChurchDesk iCal. Bei einem Lesefehler einer Ressource werden die Daten der alten Schaltliste übernommen.

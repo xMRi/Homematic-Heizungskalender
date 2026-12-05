@@ -165,6 +165,8 @@ set doc_dev_sl2    "${doc_dev}#hk2-schaltliste"
 set doc_dev_alarm_protokoll "${doc_dev}#hk-alarm-protokollsicherung"
 set doc_dev_alarm_wetter "${doc_dev}#hk-alarm-aussentemperatur"
 set doc_dev_alarm_termineinlesen "${doc_dev}#hk1-alarm-termineinlesen"
+set doc_dev_frostschutz "${doc_dev}#hk2-frostschutz-aktiv"
+set doc_dev_frostalarm "${doc_dev}#hk2-alarm-frostschutz"
 
 set doc_links [list \
     HK-Addon-Prefix               $doc_addon_prefix \
@@ -197,6 +199,8 @@ set doc_links [list \
     HK2-Aussentemperatur          $doc_skripte_at \
     HK2-Aussentemperatur-Aktuell  $doc_skripte_at \
     HK2-Aussentemperatur-Abrufzeit $doc_skripte_at_abruf \
+    HK2-Frostschutz-Aktiv         $doc_dev_frostschutz \
+    HK2-Alarm-Frostschutz         $doc_dev_frostalarm \
     HK2-Grundtemperatur           $doc_skripte_s2 \
     HK2-Hand-Grundtemp            $doc_skripte_s2 \
     HK2-Hand-Temp                 $doc_skripte_s2 \
@@ -364,7 +368,11 @@ proc render_hk2schaltliste {val} {
         catch {set ist [format "%.1f" $ist]}
         set sdflag_int 0
         catch {set sdflag_int [expr {int($sdflag)}]}
-        if {$sdflag_int == -1} {
+        set is_frost 0
+        catch {set is_frost [expr {double($sdflag) == -4.0}]}
+        if {$is_frost} {
+            set sdflag_text "Schutzheizphase (-4)"
+        } elseif {$sdflag_int == -1} {
             set sdflag_text "AUS (-1)"
         } elseif {$sdflag_int == -2} {
             set sdflag_text "EIN (-2)"

@@ -121,6 +121,18 @@ Hinzu kommt das SVG-(i)-Symbol. Schlägt die technische Alarmabfrage fehl, ersch
 Hinweis statt einer vermeintlich leeren Alarmliste. Die Fehlerdetails werden
 nicht als Rohdaten ausgegeben.
 
+Interne Frostschutz-Einträge werden in der Terminspalte von `index.cgi` mit
+**Frostschutz:** beschriftet. `sysvars.cgi` zeigt **Schutzheizphase (-4)**.
+Jeder betroffene HS-Raum besitzt eigene Phasenzeiten. Der native
+Frostschutzalarm erscheint in der bestehenden Alarmanzeige als
+**Alarm Frostschutz**. Dieser zusätzliche Alarm muss manuell eingerichtet
+werden. Die Variablen und ihre Grenzen sind unter
+[HK2-Frostschutz-Aktiv](../heizkalender/entwickler.md#hk2-frostschutz-aktiv)
+und [HK2-Alarm-Frostschutz](../heizkalender/entwickler.md#hk2-alarm-frostschutz)
+beschrieben. Die Systemvariablenansicht gibt die unveränderten ReGa-Werte beider
+Variablen einschließlich leerer Werte HTML-sicher aus, ohne Interpretation als
+Quittierung. Die Anzeige schaltet keine Heizung und quittiert keinen Alarm.
+
 ### Manuelle Anzeigeprüfung
 
 Voraussetzung ist die gemeinsam übernommene Addon-Version 0.13.0 einschließlich

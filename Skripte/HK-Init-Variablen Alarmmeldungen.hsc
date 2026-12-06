@@ -25,11 +25,13 @@ string vrp="";
 !// Namen der Variablen, die angelegt werden sollen
 string nm=  "HK-Alarm-Protokollsicherung;" #
             "HK-Alarm-Aussentemperatur;" #
+            "HK-Alarm-Temperaturabfrage;" #
             "HK-Alarm-Termineinlesen";
 
 !// Beschreibungstexte positionsgleich pflegen, keine unbeabsichtigten Semikolon-Feldtrenner.
 string be=  "Letzter gemeldeter Fehler der Protokollsicherung. Quittierung über die CCU-WebUI.;" #
             "Letzter endgültiger Open-Meteo-Abruffehler. Quittierung über die CCU-WebUI.;" #
+            "Letzter gemeldeter Temperaturabfragefehler. Quittierung über die CCU-WebUI.;" #
             "Letzte fehlende oder nicht verarbeitbare ChurchTools-Kalenderantwort. Quittierung über die CCU-WebUI.";
 
 !//------------------------------------------------------------------------------------------------

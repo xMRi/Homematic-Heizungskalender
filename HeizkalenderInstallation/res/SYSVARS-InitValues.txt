@@ -38,3 +38,4 @@
 1036	HK-Alarm-Protokollsicherung	false	Letzter gemeldeter Fehler der Protokollsicherung. Quittierung über die CCU-WebUI.	ivtBinary	istAlarm	false	true	true=Alarm;false=Kein Alarm
 1037	HK-Alarm-Aussentemperatur	false	Letzter endgültiger Open-Meteo-Abruffehler. Quittierung über die CCU-WebUI.	ivtBinary	istAlarm	false	true	true=Alarm;false=Kein Alarm
 1038	HK-Alarm-Termineinlesen	false	Letzte fehlende oder nicht verarbeitbare Kalenderantwort. Quittierung über die CCU-WebUI.	ivtBinary	istAlarm	false	true	true=Alarm;false=Kein Alarm
+1039	HK-Alarm-Temperaturabfrage	false	Letzter gemeldeter Temperaturabfragefehler. Quittierung über die CCU-WebUI.	ivtBinary	istAlarm	false	true	true=Alarm;false=Kein Alarm

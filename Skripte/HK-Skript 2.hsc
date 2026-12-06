@@ -14,6 +14,7 @@
 !//
 !// Skript sollte alle 5min laufen
 !//
+!// MRi: 2026-12-06 Alarmwarnung für fehlende Temperatursensormeldung.
 !// TT:  2026-11-30 Ungenutzte Deklaration entfernt, Ressourcenzuordnungsfehler korrekt
 !//                 beschreiben und Kommentare zu festen S/V-Raumversätzen präzisieren.
 !//                 Berechnung und Behandlung fehlerhafter Einträge unverändert lassen.
@@ -534,9 +535,30 @@ foreach(TLEintrag,TerminListe){
           }
 
           !// Notberechnung mit max(AT,GT) als Basis, weil wir nach 60min immer noch keine Temperatur haben.
+          string alarmText=RaumLogName # ": Temperaturstoerung (0°C) nach mindestens einer Stunde Kernellaufzeit";
           ISTTemperatur=GT.Max(AT);
-          if(log){logObj.State(RaumLogName # ": Temperaturstoerung (0°C) nach mindestens einer Stunde Kernellaufzeit; Neuberechnung mit Raumtemp.-Schaetzwert=" # ISTTemperatur.ToString(1) # "°C (Max aus Grundtemp./Aussentemp.)!");}
-          if(DEBUG) {WriteLine(RaumLogName # ": Temperaturstoerung (0°C) nach mindestens einer Stunde Kernellaufzeit; Neuberechnung mit Raumtemp.-Schaetzwert=" # ISTTemperatur.ToString(1) # "°C (Max aus Grundtemp./Aussentemp.)!");}
+          if(log){logObj.State(alarmText # "; Neuberechnung mit Raumtemp.-Schaetzwert=" # ISTTemperatur.ToString(1) # "°C (Max aus Grundtemp./Aussentemp.)!");}
+          if(DEBUG) {WriteLine(alarmText # "; Neuberechnung mit Raumtemp.-Schaetzwert=" # ISTTemperatur.ToString(1) # "°C (Max aus Grundtemp./Aussentemp.)!");}
+        
+          !// Alarm
+          object objAlarm=dom.GetObject(vrp # "HK-Alarm-Temperaturabfrage");
+          boolean alarmGueltig=false;
+          if (objAlarm) {
+            alarmGueltig=((objAlarm.ValueType()==ivtBinary) && (objAlarm.ValueSubType()==istAlarm));
+          }
+          if (alarmGueltig) {
+            !// Keine Antwortdaten oder Zugangsdaten speichern; gleichen aktiven Alarm nicht erneut auslösen.
+            if ((objAlarm.State()==false) || (objAlarm.DPInfo()!=alarmText)) {
+              objAlarm.DPInfo(alarmText);
+              if (objAlarm.State()==false) { objAlarm.State(true); }
+              dom.RTUpdate(1);
+            }
+          } else {
+            if(log) {logObj.State("Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+            if(DEBUG) {WriteLine("Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+          }
+          !// Ende Alarm
+
         }
 
         !// Luftfeuchte optional auslesen (nur wenn Datenpunkt vorhanden und Wert > 0).

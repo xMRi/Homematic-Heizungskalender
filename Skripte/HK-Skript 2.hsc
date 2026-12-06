@@ -1,6 +1,6 @@
 !// Skript 2 zur Berechnung der Schaltzeiten
 !//================================================================================================
-!// Stand:    30.11.2026
+!// Stand:    06.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -558,7 +558,6 @@ foreach(TLEintrag,TerminListe){
             if(DEBUG) {WriteLine("Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
           }
           !// Ende Alarm
-
         }
 
         !// Luftfeuchte optional auslesen (nur wenn Datenpunkt vorhanden und Wert > 0).

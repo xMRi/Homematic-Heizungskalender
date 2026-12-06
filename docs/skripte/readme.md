@@ -162,6 +162,7 @@ einen Namenspräfix wie in den betroffenen produktiven Skripten setzen.
 | --- | --- |
 | [HK-Alarm-Protokollsicherung](../heizkalender/entwickler.md#hk-alarm-protokollsicherung) | Nicht verfügbares Sicherungsverzeichnis oder erkannter Schreibfehler |
 | [HK-Alarm-Aussentemperatur](../heizkalender/entwickler.md#hk-alarm-aussentemperatur) | Open-Meteo-Abruf nach zehn erfolglosen Versuchen |
+| [HK-Alarm-Temperaturabfrage](../heizkalender/entwickler.md#hk-alarm-temperaturabfrage) | Temperaturabfrage eines Sensors ist auch mehr als 60min nach einem CCU Neustart nicht möglich |
 | [HK-Alarm-Termineinlesen](../heizkalender/entwickler.md#hk-alarm-termineinlesen) | Fehler beim Einlesen der Kalenderdaten |
 
 Die Alarmierung ergänzt Meldungen, verändert aber nicht das bisherige

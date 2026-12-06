@@ -927,7 +927,9 @@ Die vollständige Beschreibung der Funktionen und Seiten findet sich im
 
 Nach einem CCU-Neustart wurden Raumtemperaturen von 0 °C beobachtet, bevor wieder nutzbare Sensordaten vorlagen. Skript 2 behandelt den Wert 0 °C als nicht verfügbaren Messwert; eine echte Nullmessung wird nicht davon unterschieden.
 
-Ist bereits ein Schaltlisteneintrag vorhanden, bleibt er unverändert erhalten. Ohne vorhandenen Eintrag wartet Skript 2 bei 0 °C während der ersten 60 Minuten Betriebssystemlaufzeit mit der Neuberechnung. Ab 3600 Sekunden wird stattdessen mit dem Maximum aus Grund- und Außentemperatur gerechnet und eine Temperaturstörung protokolliert. Bei Abruffehler, leerem ersten Ausgabefeld oder einem nicht positiven Konvertierungsergebnis wird die Neuberechnung weiterhin verschoben. Die Laufzeit wird bei Bedarf einmal pro Skriptlauf aus `/proc/uptime` gelesen; ein alleiniger ReGa-Neustart wird damit nicht erkannt.
+Ist bereits ein Schaltlisteneintrag vorhanden, bleibt er unverändert erhalten. Ohne vorhandenen Eintrag wartet Skript 2 bei 0 °C während der ersten 60 Minuten Betriebssystemlaufzeit mit der Neuberechnung. Ab 3600 Sekunden wird stattdessen mit dem Maximum aus Grund- und Außentemperatur gerechnet und eine Temperaturstörung protokolliert. Gleichzeitig löst Skript 2 den Alarm `HK-Alarm-Temperaturabfrage` aus und gibt den Namen des betroffenen Raums an. Sind mehrere Räume betroffen, zeigt der Alarm nur den zuletzt geprüften Raum mit fehlendem Messwert an.
+
+Bei Abruffehler, leerem ersten Ausgabefeld oder einem nicht positiven Konvertierungsergebnis wird die Neuberechnung weiterhin verschoben. Die Laufzeit wird bei Bedarf einmal pro Skriptlauf aus `/proc/uptime` gelesen. Ein alleiniger ReGa-Neustart wird damit nicht erkannt.
 
 Das erste durch ein Leerzeichen getrennte Feld enthält die Kernellaufzeit in Sekunden. Es wird direkt mit `ToFloat()` umgewandelt; Nachkommastellen müssen für den Vergleich mit 3600 Sekunden nicht abgeschnitten werden. Das Skript erwartet das reguläre Zahlenformat der Kerneldatei und prüft den Text nicht zusätzlich Zeichen für Zeichen. Eine vollständige Prüfung beliebig beschädigter Zahlenstrings ist nicht vorgesehen.
 

@@ -15,18 +15,17 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [2026-12-06]
 
+### Geändert
+
+- Addon: Version 0.13.3
+- HeizkalenderInstallation: Version 5.3.2
+- HeizkalenderInstallation: Anlegen von Alarm Variablen etwas korrigiert. Internal(false) gesetzt und Wertezuweisung erst am Ende, des Anlegens.
+
 ### Hoinzugefügt
 
 - Skript 2: HK-Alarm-Temperaturabfrage eingeführt.
 - HeizkalenderInstallation: HK-Alarm-Temperaturabfrage hinzugefügt
-- Addon: HK-Alarm-Temperaturabfrage hinzugefügt
-
-## [2026-12-06]
-
-### Geändert
-
-- HeizkalenderInstallation: Version 5.3.2
-- HeizkalenderInstallation: Anlegen von Alarm Variablen etwas korrigiert. Internal(false) gesetzt und Wertezuweisung erst am Ende, des Anlegens.
+- Addon: HK-Alarm-Temperaturabfrage und alle OpenCCU watchdog Alarme hinzugefügt
 
 ## [2026-12-05]
 

@@ -558,7 +558,6 @@ foreach(TLEintrag,TerminListe){
             if(DEBUG) {WriteLine("Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
           }
           !// Ende Alarm
-
         }
 
         !// Luftfeuchte optional auslesen (nur wenn Datenpunkt vorhanden und Wert > 0).

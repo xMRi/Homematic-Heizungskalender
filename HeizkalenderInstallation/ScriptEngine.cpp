@@ -120,7 +120,7 @@ bool CScriptEngine::ExecuteScript(PCSTR pcScript, CStringA& strOut)
             {
                 // Ergebnis passt. Beide Tokens sind drin.DIese löschen wir nun.
                 strOut.Delete(0,m_strStartToken.GetLength());
-                strOut.Delete(strOut.GetLength()-m_strEndeToken.GetLength(),m_strStartToken.GetLength());
+                strOut.Delete(strOut.GetLength()-m_strEndeToken.GetLength(),m_strEndeToken.GetLength());
             }
             else
             {

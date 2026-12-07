@@ -134,6 +134,14 @@ bleibt unverändert.
 
 Tritt beim Einlesen der Termine ein Fehler auf, setzen alle Skriptvarianten die Alarmvariable `HK-Alarm-Termineinlesen`. Bereits eingelesene Termine bleiben erhalten, sofern sie noch nicht abgelaufen sind. Der Heizkalender kann die Heizung für diese Termine weiterhin wie geplant schalten. Ein kurzfristiger Ausfall der Internetverbindung beeinträchtigt den Heizbetrieb daher nicht, solange die anstehenden Termine bereits eingelesen wurden.
 
+### HK-Alarm-Temperaturabfrage
+
+Das `HK-Skript 2` verwendet die gemessene Ist-Temperatur des Raums, um die Vorheizzeit zu berechnen. Nach einem Neustart der CCU kann es einige Zeit dauern, bis der Temperatursensor wieder Funkkontakt hat. Bis dahin liefert die Temperaturabfrage den Wert `0 °C`.
+
+Liegt mehr als eine Stunde nach dem Neustart weiterhin kein Messwert vor, verwendet das Skript für die Berechnung den höheren der beiden Werte aus Außentemperatur und Grundtemperatur des Raums.
+
+Gleichzeitig löst das Skript den Alarm `HK-Alarm-Temperaturabfrage` aus und gibt den Namen des betroffenen Raums an. Sind mehrere Räume betroffen, zeigt der Alarm nur den zuletzt geprüften Raum mit fehlendem Messwert an.
+
 ### Wiederholungen und Quittierung
 
 - Ein identischer bereits gesetzter Alarm wird nicht erneut gesetzt; auch

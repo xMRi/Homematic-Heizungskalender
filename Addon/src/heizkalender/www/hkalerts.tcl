@@ -28,6 +28,7 @@ proc hk_alerts_title_html {name} {
         "HK-Alarm-Protokollsicherung" { return "Alarm Protokollsicherung" }
         "HK-Alarm-Aussentemperatur"   { return "Alarm Au&szlig;entemperatur" }
         "HK-Alarm-Termineinlesen"    { return "Alarm Termineinlesen" }
+        "HK-Alarm-Temperaturabfrage"  { return "Alarm Temperaturabfrage" }
     }
     return [hk_alerts_htmlquote $name]
 }

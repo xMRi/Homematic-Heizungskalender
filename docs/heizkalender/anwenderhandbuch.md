@@ -81,7 +81,7 @@ Dafür stehen drei Betriebsmodi zur Verfügung:
     Außerhalb der Nutzungszeiten wird die Temperatur auf eine individuell einstellbare Grundtemperatur abgesenkt.
     Typische Anwendungsfälle sind die Steuerung von Heizgruppen oder Thermostaten.
 
-    Die Aktorenliste kann zusätzlich boolesche CCU-Systemvariablen enthalten. Der Heizkalender setzt sie beim Einschalten auf `true` und beim Ausschalten auf `false`. Im Installer werden die Variablennamen für diesen Modus manuell eingetragen.
+    Damit die gemessene Raumtemperatur verwendet wird, muss der Temperaturkanal an erster Stelle stehen. Boolesche CCU-Systemvariablen können danach folgen. Der Heizkalender setzt sie beim Einschalten auf `true` und beim Ausschalten auf `false`. Im Installer werden die Variablennamen für diesen Modus manuell eingetragen.
 
 - **Heizen und Schalten**
   Dieser Modus dient ebenfalls der zeitgesteuerten Beheizung von Räumen. Wie im Modus *Heizen* berücksichtigt der Heizkalender die Außentemperatur, die aktuelle Raumtemperatur, die individuellen Vorheizzeiten und die eingestellte Heizkurve, um die gewünschte Wohlfühltemperatur zu den Nutzungszeiten zu erreichen.
@@ -894,8 +894,7 @@ Ist `HK2-Hand-Grundtemp` auf `true` gesetzt, führt Skript 3 im Zeitfenster um 0
 - Dauer-Ein (Status 3) bleibt als dauerhafter Zustand berücksichtigt: Zieltemperatur beziehungsweise Ein wird angesteuert.
 - Im Modus HS werden die Schaltobjekte ab Feld 7 angesteuert. Feld 6 ist die Temperaturquelle.
 
-Ein gemeinsam verwendeter Schaltaktor wird dabei nicht ausgeschaltet, solange
-ihn eine aktive Schaltphase oder Dauer-Ein eines anderen S-/HS-Raums benötigt.
+Die Nachtschaltung wertet jeden Raum einzeln aus. Verwenden mehrere Räume denselben Schaltaktor, kann die Nachtschaltung ihn ausschalten, obwohl ein anderer Raum ihn weiter benötigt.
 
 Die Prüfung und das Schalten erfolgen direkt am Aktor auf der CCU, nicht nur in
 der Systemvariablen.

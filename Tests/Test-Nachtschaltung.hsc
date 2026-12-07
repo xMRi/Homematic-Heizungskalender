@@ -147,21 +147,28 @@ foreach(RVNGruppe,VarNamen.Split(";")) {
       foreach(AktAktor,AktorenListe.Split(";")){
         objAktor = dom.GetObject(AktAktor);
         if (objAktor){
-          objDP = objAktor.DPByHssDP(Param);
+          string AktParam = Param;
+          boolean istVariable = objAktor.IsTypeOf(OT_VARDP) || objAktor.IsTypeOf(OT_ALARMDP);
+          if (istVariable){
+            objDP = objAktor;
+            AktParam = "VARIABLE";
+          }else{
+            objDP = objAktor.DPByHssDP(AktParam);
+          }
           if (objDP){
-            if(HSFlag=="H"){
+            if ((HSFlag=="H") && (!istVariable)){
               real istTemperatur = objDP.State();
               if(istTemperatur!=RTemp){
                 if(SIMULATION){
                   if(log){logObj.State(RaumLogName # ": " # AktAktor # " [SIM] Nachtschaltung setzen fuer \"" #
                           ("Aus;Ein;Dauer-Aus;Dauer-Ein").StrValueByIndex(";",aktuellerSchaltZustand) #
-                          "\" - Ist: " # istTemperatur.ToString(1) # " Soll: " # RTemp.ToString(1) # " Parameter: " # Param);}
+                          "\" - Ist: " # istTemperatur.ToString(1) # " Soll: " # RTemp.ToString(1) # " Parameter: " # AktParam);}
                   WriteLine(RaumLogName # ": " # AktAktor # " [SIM] wuerde setzen: " # RTemp.ToString(1) # " Grad");
                 }else{
                   objDP.State(RTemp);
                   if(log){logObj.State(RaumLogName # ": " # AktAktor # " Nachtschaltung setzen fuer \"" #
                           ("Aus;Ein;Dauer-Aus;Dauer-Ein").StrValueByIndex(";",aktuellerSchaltZustand) #
-                          "\" - Ist: " # istTemperatur.ToString(1) # " Soll: " # RTemp.ToString(1) # " Parameter: " # Param);}
+                          "\" - Ist: " # istTemperatur.ToString(1) # " Soll: " # RTemp.ToString(1) # " Parameter: " # AktParam);}
                   WriteLine(RaumLogName # ": " # AktAktor # " gesetzt auf " # RTemp.ToString(1));
                 }
               }else{
@@ -173,13 +180,13 @@ foreach(RVNGruppe,VarNamen.Split(";")) {
                 if(SIMULATION){
                   if(log){logObj.State(RaumLogName # ": " # AktAktor # " [SIM] Nachtschaltung setzen fuer \"" #
                           ("Aus;Ein;Dauer-Aus;Dauer-Ein").StrValueByIndex(";",aktuellerSchaltZustand) #
-                          "\" - Ist: " # ("aus;ein").StrValueByIndex(";",istZustand.ToInteger()) # " Soll: " # ("aus;ein").StrValueByIndex(";",sollZustand) # ". Parameter: " # Param);}
+                          "\" - Ist: " # ("aus;ein").StrValueByIndex(";",istZustand.ToInteger()) # " Soll: " # ("aus;ein").StrValueByIndex(";",sollZustand) # ". Parameter: " # AktParam);}
                   WriteLine(RaumLogName # ": " # AktAktor # " [SIM] wuerde schalten: Ist=" # ("aus;ein").StrValueByIndex(";",istZustand.ToInteger()) # " Soll=" # ("aus;ein").StrValueByIndex(";",sollZustand));
                 }else{
                   objDP.State(sollZustand);
                   if(log){logObj.State(RaumLogName # ": " # AktAktor # " Nachtschaltung setzen fuer \"" #
                           ("Aus;Ein;Dauer-Aus;Dauer-Ein").StrValueByIndex(";",aktuellerSchaltZustand) #
-                          "\" - Ist: " # ("aus;ein").StrValueByIndex(";",istZustand.ToInteger()) # " Soll: " # ("aus;ein").StrValueByIndex(";",sollZustand) # ". Parameter: " # Param);}
+                          "\" - Ist: " # ("aus;ein").StrValueByIndex(";",istZustand.ToInteger()) # " Soll: " # ("aus;ein").StrValueByIndex(";",sollZustand) # ". Parameter: " # AktParam);}
                   WriteLine(RaumLogName # ": " # AktAktor # " geschaltet auf " # ("aus;ein").StrValueByIndex(";",sollZustand));
                 }
               }else{

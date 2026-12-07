@@ -294,7 +294,7 @@ Status;Modus;Heiztyp;Wohlfühltemp[/Grundtemp];Vorheizzeit[*Faktor[*MindestMin]]
 | Feld | Index | Typ | Werte |
 | :--- | :---: | :--- | :--- |
 | Status | 0 | Integer | `0` = Aus, `1` = aktive Heizphase, `2` = Dauer-Aus, `3` = Dauer-Ein |
-| Modus | 1 | String | `H` = Heizen, `S` = Schalten, `HS` = Heizen + Schalten, `V` = Variable setzen |
+| Modus | 1 | String | `H` = Heizen, `S` = Schalten, `HS` = Heizen + Schalten |
 | Heiztyp | 2 | String | `IP`, `RT`, `TC`, `IT` (Thermostate), `SW` (Schalt-Aktor) |
 | Wohlfühltemp | 3 | Float | Zieltemperatur in °C |
 | Grundtemp | 3 | Float | Optional, Suffix `/Grundtemp`: raumindividuelle Grundtemperatur in °C (z.B. `21/16`) |
@@ -302,8 +302,8 @@ Status;Modus;Heiztyp;Wohlfühltemp[/Grundtemp];Vorheizzeit[*Faktor[*MindestMin]]
 | Faktor | 4 | Float | Optional, Suffix `*Faktor`: Skalierungsfaktor für den kurvenbasierten Anteil der Vorheizzeit (0,20–5,0). Gesamtvorheizzeit = Offset + Faktor × HK2-Kurve(Außentemperatur); z.B. `60*1.5` |
 | MindestMin | 4 | Integer | Optional, zweiter Suffix `*Faktor*MindestMin`: Mindest-Vorlaufzeit in Minuten (1–480, Default 15); verhindert, dass faktor2HeizBedarf die Zeit bei IST nahe ZIEL wegrechnet |
 | VorzeitAus | 5 | Integer | Minuten vor Terminende, nach denen abgeschaltet wird |
-| Aktor-/Sensorkanal | 6 | String | In `H` Steuerungs- und Temperaturkanal, in `HS` nur Temperaturquelle; in `S` erster Schaltaktor, in `V` Variable |
-| Weitere Aktoren | 7+ | String | Zusätzliche Steuerobjekte; in `HS` beginnt hier die Schaltaktorenliste. Der Installer bietet einen Steuerungskanal beziehungsweise in `HS` eine Temperaturquelle und einen Schaltkanal. |
+| Aktor-/Sensorkanal | 6 | String | In `H` Steuerungs- und Temperaturkanal, in `HS` nur Temperaturquelle; in `S` erstes Schaltobjekt (Schaltaktor oder Systemvariable) |
+| Weitere Aktoren | 7+ | String | Zusätzliche Steuerobjekte; in `HS` beginnt hier die Schaltaktorenliste. Im Installer wird in `HS` die Temperaturquelle getrennt von den nachfolgenden Schaltobjekten erfasst. |
 
 Die Indizes zählen ab 0: Index 6 ist das siebte Semikolonfeld. Normales Heizen setzt Status 1 beziehungsweise 0; `#AUS#` setzt 2, `#EIN#` setzt 3 und `#RESET#`/`#NORMAL#` hebt einen Dauerzustand auf. Die negativen Steuerungscodes in `HK1-Schaltliste` sind davon getrennt zu betrachten.
 
@@ -324,8 +324,8 @@ Beispiele:
 - `0;HS;SW;21;0;30;BidCoS-RF.ABC12345:1;BidCoS-RF.DEF67890:1`
     Heizen + Schalten, keine abweichende Grundtemperatur, keine individuelle Vorheizzeit, 30 min vor Terminende aus, keine abweichende minimale Vorheizzeit (15min Default)
     Thermostat an Feld 6, ein Schaltaktor an Feld 7
-- `0;V;SW;21;0;0;xyz`
-    Variable *xyz*, auf true setzen
+- `0;S;SW;21;0;0;xyz`
+    Systemvariable *xyz* zeitgesteuert ein- und ausschalten
 
 #### Betriebsmodi im Detail
 
@@ -341,8 +341,8 @@ Steuert einen Thermostat (z.B. HmIP-eTRV) über dessen Solltemperatur.
 
 | Eigenschaft | Verhalten |
 | :--- | :--- |
-| Aktor-Typ | Thermostatkanal ab Feld 6; Ansteuerung über `DPByHssDP` mit Thermostat-Parameter (`SET_POINT_TEMPERATURE`, `SET_TEMPERATURE` etc. je nach Heiztyp) |
-| Sensor (Feld 6) | Temperatur und Luftfeuchte vom Steuerkanal, sofern die jeweiligen Datenpunkte vorhanden sind |
+| Aktor-Typ | Thermostatkanäle und Systemvariablen ab Feld 6; bei Thermostatkanälen Ansteuerung über `DPByHssDP` mit Thermostat-Parameter (`SET_POINT_TEMPERATURE`, `SET_TEMPERATURE` etc. je nach Heiztyp) |
+| Sensor (Feld 6) | Temperatur und Luftfeuchte vom ersten Steuerkanal, sofern die jeweiligen Datenpunkte vorhanden sind. Steht dort eine Systemvariable, greift die bestehende Berechnung ohne Raum-Sensorwerte. |
 | Vorheizzeit | Vollständig wirksam: Offset + Faktor × HK2-Kurve(AT), skaliert mit faktor2HeizBedarf (IST-Temperatur-Korrektur) |
 | AT-Schwelle | Heizvorgang wird unterdrückt wenn Außentemperatur ≥ `HK2-A.Temp.Grenze` |
 | Einschalten | Setzt Solltemperatur (Wohlfühltemp) am Thermostat |
@@ -357,7 +357,7 @@ separatem Stellantrieb.
 
 | Eigenschaft | Verhalten |
 | :--- | :--- |
-| Aktor-Typ | Thermostat an Feld 6 (nur als Sensor), Schaltaktor(en) ab Feld 7; Ansteuerung über `DPByHssDP("STATE")` |
+| Aktor-Typ | Thermostat an Feld 6 (nur als Sensor), Schaltobjekte ab Feld 7 (Schaltaktoren oder Systemvariablen) |
 | Sensor (Feld 6) | CCU-Gerätekanal des Thermostats — wird für IST-Temperatur gelesen |
 | Vorheizzeit | Wie `H`: Offset + Faktor × HK2-Kurve(AT), skaliert mit faktor2HeizBedarf (IST-Temperatur-Korrektur) |
 | AT-Schwelle | Wie `H`: Heizvorgang wird unterdrückt wenn AT ≥ Grenze |
@@ -390,33 +390,15 @@ Temperatursteuerung.
 
 | Eigenschaft | Verhalten |
 | :--- | :--- |
-| Aktor-Typ | Erster Schaltaktor an Index 6; Ansteuerung über `DPByHssDP("STATE")` |
-| Sensor | Keine getrennte Temperaturquelle für die Vorheizberechnung; Index 6 enthält den Schaltaktor |
+| Aktor-Typ | Erstes Schaltobjekt an Index 6 |
+| Sensor | Keine getrennte Temperaturquelle für die Vorheizberechnung; Index 6 enthält das erste Schaltobjekt |
 | Vorheizzeit | Nur der feste Offset (Feld 4) wird verwendet; kein faktor1HK2Kurve, kein faktor2HeizBedarf, keine HK2-Kurve |
 | AT-Schwelle | **Keine** — Schaltvorgang wird immer ausgeführt, unabhängig von der Außentemperatur |
-| Einschalten | `State(1)` auf dem Schaltaktor |
-| Ausschalten | `State(0)` auf dem Schaltaktor |
+| Einschalten | `State(1)` auf dem Schaltobjekt |
+| Ausschalten | `State(0)` auf dem Schaltobjekt |
 | Heizkurvenkontrolle | Übersprungen |
 
-##### `V` — Variable setzen
-
-Setzt eine CCU-Systemvariable auf `true`/`false` statt einen physischen
-Aktor zu schalten. Nützlich für Automatisierungen, die auf
-Systemvariablen reagieren (z.B. Lüftung, Beschattung, Benachrichtigungen).
-
-| Eigenschaft | Verhalten |
-| :--- | :--- |
-| Aktor-Typ | CCU-Systemvariable an Index 6; kein `DPByHssDP`, das Variablenobjekt wird direkt über `State()` gesetzt |
-| Sensor | Keine getrennte Temperaturquelle; Index 6 enthält den Variablennamen |
-| Vorheizzeit | Nur der feste Offset (Feld 4); kein faktor1HK2Kurve, kein faktor2HeizBedarf, keine HK2-Kurve |
-| AT-Schwelle | **Keine** — Variable wird immer gesetzt, unabhängig von der Außentemperatur |
-| Einschalten | `State(1)` auf der Systemvariable |
-| Ausschalten | `State(0)` auf der Systemvariable |
-| Heizkurvenkontrolle | Übersprungen |
-
-> **Achtung:** Im Modus `V` darf `DPByHssDP` auf den konfigurierten Variablenobjekten
-> nicht aufgerufen werden. Systemvariablen haben keine HSS-Datenpunkte.
-> Code, der auf Felder der Raumvariable zugreift, muss den Modus prüfen.
+In `H` und `S` beginnt die Aktorenliste an Index 6, in `HS` nach der Temperaturquelle an Index 7. Schaltaktoren werden über `DPByHssDP("STATE")` angesteuert. CCU-Systemvariablen erhalten `State(1)` oder `State(0)` direkt auf dem Variablenobjekt. Beide Objekttypen können in einer Schaltliste stehen.
 
 #### Gemeinsam verwendete Schaltaktoren
 
@@ -449,8 +431,7 @@ den Zustand eines gemeinsam verwendeten Relais. Fehlende Steuerobjekte und
 Datenpunkte werden weiterhin einzeln behandelt, ohne neue Gesamtprüfung oder
 Funkbestätigung.
 
-Thermostatsteuerung (`H`), Variablensteuerung (`V`) und die direkten
-Kalender-Sonderbefehle bleiben von dieser Terminende-Korrektur unberührt.
+Thermostatsteuerung (`H`) und die direkten Kalender-Sonderbefehle bleiben von dieser Terminende-Korrektur unberührt.
 Insbesondere sind ausdrückliche Sonderbefehle kein Bestandteil der
 raumübergreifenden Bedarfssicherung. Es sind keine neuen Systemvariablen oder
 Installer-Anpassungen nötig. Lokale Quellblock-Mocktests stehen unter
@@ -473,7 +454,7 @@ RessourcenID;Startzeit;Endezeit;Steuerung;Modus;RessourcenID;Startzeit;...
 | Startzeit | Datum | Terminbeginn im Format yyyy-mm-dd hh:mm:ss |
 | Endezeit | Datum | Terminende im Terminbeginn im Format yyyy-mm-dd hh:mm:ss |
 | Spezielle Steuerbefehle | Numerisch / Fließkomma | `0` = normal, `-1` = `#AUS#`, `-2` = `#EIN#`, `-3` = `#RESET#`/`#NORMAL#`; positive Zahl = Temperaturvorgabe, auch mit Nachkommastellen |
-| Modus | String | `H` = Heizen, `S` = Schalten, `HS` = Heizen+Schalten, `V` = Variable setzen |
+| Modus | String | `H` = Heizen, `S` = Schalten, `HS` = Heizen+Schalten |
 
 Trennzeichen:
 

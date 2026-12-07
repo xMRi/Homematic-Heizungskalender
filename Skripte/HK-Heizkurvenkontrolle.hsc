@@ -1,6 +1,6 @@
 !// Tool zur Kontrolle der Heizkurve
 !//================================================================================================
-!// Stand:    25.11.2026
+!// Stand:    07.12.2026
 !// Autoren:  Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -13,6 +13,7 @@
 !// Skript sollte alle 5min laufen ca. 30 Sekunden nach dem Schaltskript
 !//
 
+!// MRi: 2026-12-07 Heizkurvenkontrolle auf H und HS begrenzt.
 !// TT:  2026-11-25 Heizphasenstatus und Terminenden bei überlappenden Heizintervallen korrigiert; Checks erläutert.
 !// MRi: 2026-11-23 Raumtemperatur Log alle 1h
 !// MRi: 2026-11-22 Einfachere Ermittlung, des aktuellen Termines.
@@ -342,7 +343,7 @@ while(SListe!=""){
 
   !// Unser Skript macht nur Sinn für Modus Heizen
   string HSFlag = RVI.StrValueByIndex(";",1);
-  if ((HSFlag=="S") || (HSFlag=="V")){
+  if ((HSFlag!="H") && (HSFlag!="HS")){
     if(DEBUG)  {WriteLine(RaumLogName # "Kein Heizvorgang");}
     continue;
   }
@@ -445,7 +446,7 @@ while(SListe!=""){
   AktAktor = RVI.StrValueByIndex(";",6);
   if(DEBUG) { WriteLine("AktAktor=" # AktAktor); }
   objAktor = dom.GetObject(AktAktor);
-  if (AktAktor && objAktor){
+  if (AktAktor && objAktor && (!(objAktor.IsTypeOf(OT_VARDP) || objAktor.IsTypeOf(OT_ALARMDP)))){
     objDP =  objAktor.DPByHssDP("ACTUAL_TEMPERATURE");
     if (!objDP){
       objDP = objAktor.DPByHssDP("TEMPERATURE");

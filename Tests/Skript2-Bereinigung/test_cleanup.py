@@ -72,12 +72,12 @@ offsetRaumAus = offsetRaumAus-(GrundOffsetRaumAus*60);
         end = self.source.index("!// Jetzt die Logzeile ausgeben", start)
         switching = self.source[start:end]
         for line in (
-            'if (HSFlag=="V"){',
             "maxVorlauf = maxVorlauf.Max(0-(offsetRaumAn/60)).ToInteger();",
             "EIN = EIN + offsetRaumAn;",
             "AUS = AUS + offsetRaumAus;",
         ):
             self.assertIn(line, switching)
+        self.assertNotIn('HSFlag=="V"', self.source)
         self.assertNotIn("offsetTempAn", switching)
         self.assertNotIn("GrundOffsetRaum", switching)
 

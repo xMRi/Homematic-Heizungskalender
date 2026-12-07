@@ -17,13 +17,15 @@ elseif(stemp=="TC"){Param="SETPOINT";}
 elseif(stemp=="IP"){Param="SET_POINT_TEMPERATURE";}
 elseif(stemp=="IT"){Param="SET_TEMPERATURE";}
 else{Param="";}
+
 if ((RaumModus=="S") || (RaumModus=="HS")){Param="STATE";}
-elseif(RaumModus=="V"){Param="VARIABLE";}
+
 integer iMaxEntry=6;
 if(RaumModus=="HS"){
   WriteLine("Temperaturquelle: \t" # RaumDef.StrValueByIndex(";",6));
   iMaxEntry=7;
 }
+
 integer iPos = 0;
 integer iEntry = 1;
 string AktorenListe = "";
@@ -35,19 +37,23 @@ while (iPos<RaumDef.Length()) {
   }
   iPos = iPos+1;
 }
+
 WriteLine("Steuerobjekte:");
 foreach(Aktor,AktorenListe.Split(";")){
   stemp = "\t" # Aktor;
   if (Param!=""){
     obj = dom.GetObject(Aktor);
     if (obj){
-      if(RaumModus!="V"){
-        obj=obj.DPByHssDP(Param);
+      string AktParam = Param;
+      if (obj.IsTypeOf(OT_VARDP) || obj.IsTypeOf(OT_ALARMDP)){
+        AktParam = "VARIABLE";
+      }else{
+        obj=obj.DPByHssDP(AktParam);
       }
       if (obj){
-        stemp = stemp # " \t " # Param # "=" # obj.State();
+        stemp = stemp # " \t " # AktParam # "=" # obj.State();
       }else{
-        stemp = stemp # " \t FEHLER!!! Param " # Param # " unbekannt im System!";
+        stemp = stemp # " \t FEHLER!!! Param " # AktParam # " unbekannt im System!";
       }
     }else{
       stemp = stemp # " \t FEHLER!!! Aktor unbekannt im System!";
@@ -74,9 +80,10 @@ def guarded_block(source):
 
 
 class ObjectMock:
-    def __init__(self, calls, name, value, datapoints=None):
+    def __init__(self, calls, name, value, datapoints=None, is_variable=False):
         self.calls, self.name, self.value = calls, name, value
         self.datapoints = datapoints or {}
+        self.is_variable = is_variable
 
     def DPByHssDP(self, param):
         self.calls.append(("DPByHssDP", self.name, param))
@@ -99,8 +106,6 @@ def diagnose(block, definition, objects, calls):
     param = mapping.get(device, "")
     if mode in ("S", "HS"):
         param = "STATE"
-    elif mode == "V":
-        param = "VARIABLE"
     limit = 7 if mode == "HS" else 6
     lines = (["Temperaturquelle: \t" + fields[6]] if mode == "HS" else [])
     lines.append("Steuerobjekte:")
@@ -117,10 +122,13 @@ def diagnose(block, definition, objects, calls):
             calls.append(("GetObject", actor))
             obj = objects.get(actor)
             if obj:
-                if mode != "V":
-                    obj = obj.DPByHssDP(param)
+                actual_param = param
+                if obj.is_variable:
+                    actual_param = "VARIABLE"
+                else:
+                    obj = obj.DPByHssDP(actual_param)
                 if obj:
-                    text += " \t " + param + "=" + str(obj.State())
+                    text += " \t " + actual_param + "=" + str(obj.State())
                 else:
                     text += " \t FEHLER!!! Param " + param + " unbekannt im System!"
             else:
@@ -139,8 +147,7 @@ class ActorTests(unittest.TestCase):
         cases = [("H", device, param) for device, param in (
             ("IP", "SET_POINT_TEMPERATURE"), ("RT", "SET_TEMPERATURE"),
             ("TC", "SETPOINT"), ("IT", "SET_TEMPERATURE"))]
-        cases += [("S", "SW", "STATE"), ("HS", "IP", "STATE"),
-                  ("V", "SW", "VARIABLE")]
+        cases += [("S", "SW", "STATE"), ("HS", "IP", "STATE")]
         for mode, device, param in cases:
             with self.subTest(mode=mode, device=device):
                 calls, objects = [], {}
@@ -155,12 +162,30 @@ class ActorTests(unittest.TestCase):
                 expected = []
                 for name in ("a", "b"):
                     expected.append(("GetObject", name))
-                    if mode != "V":
-                        expected.append(("DPByHssDP", name, param))
-                    expected.append(("State", name if mode == "V" else name + "." + param))
+                    expected.append(("DPByHssDP", name, param))
+                    expected.append(("State", name + "." + param))
                 self.assertEqual(calls, expected)
                 if mode == "HS":
                     self.assertEqual(lines[0], "Temperaturquelle: \tsensor")
+
+    def test_gemischte_steuerobjekte(self):
+        for mode, source in (("H", ""), ("S", ""), ("HS", "sensor;")):
+            for actors in ("variable;aktor", "aktor;variable"):
+                with self.subTest(mode=mode, actors=actors):
+                    calls = []
+                    param = "SET_POINT_TEMPERATURE" if mode == "H" else "STATE"
+                    state = ObjectMock(calls, "aktor." + param, 0)
+                    objects = {
+                        "variable": ObjectMock(calls, "variable", 1, is_variable=True),
+                        "aktor": ObjectMock(calls, "aktor", 0, {param: state}),
+                    }
+                    lines = diagnose(self.block, f"0;{mode};IP;21;60;30;{source}{actors}",
+                                     objects, calls)
+                    self.assertIn("\tvariable \t VARIABLE=1", lines)
+                    self.assertIn(f"\taktor \t {param}=0", lines)
+                    self.assertNotIn(("GetObject", "sensor"), calls)
+                    self.assertEqual([call for call in calls if call[0] == "DPByHssDP"],
+                                     [("DPByHssDP", "aktor", param)])
 
     def test_fehlendes_objekt_und_datenpunkt(self):
         calls = []
@@ -182,7 +207,7 @@ class ActorTests(unittest.TestCase):
 
     def test_rueckmutationen_werden_abgewiesen(self):
         for new, old in (("iEntry>iMaxEntry", "iEntry>6"),
-                         ('if(RaumModus!="V")', 'if(RaumModus=="V")'),
+                         ('obj.IsTypeOf(OT_VARDP)', 'obj.IsTypeOf(OT_CHANNEL)'),
                          ('Param="STATE"', 'Param=""'),
                          ('iMaxEntry=7', 'iMaxEntry=6'),
                          ('obj.State()', 'obj.State(1)'),

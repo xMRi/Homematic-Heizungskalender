@@ -434,19 +434,19 @@ Es stehen die folgenden Modis zur Verfügung:
 
 - H = Heizen
     Dies ist der Standardmodus für den Heizkalender. Dieser wird benutzt um Thermostate oder Heizgruppen anzusteuern. In diesem Modus werden auch Vorheizzeiten berücksichtigt, die Anhand der Außentemperatur, der aktuellen Raumtemperatur und der Zieltemperatur berechnet werden.
-    Entsprechend können in diesem Modus nur Geräte und Aktoren mit Datenpunkten zugeordnet werden, die dem Typ "Heizung" zugeordnet sind.
+    Für die Temperatursteuerung werden Thermostate oder Heizgruppen zugeordnet. In derselben Aktorenliste können auch boolesche CCU-Systemvariablen stehen.
 - HS = Heizen+Schalten
-    Dieser Modus ist ein spezieller Modus, der über den ersten Aktor/Temperatursensor eine Temperaturermittlung ausführen kann. Alle weiteren Aktoren müssen Schaltaktoren sein. In diesem Modus werden auch Vorheizzeiten berücksichtigt, die Anhand der Außentemperatur, der aktuellen Raumtemperatur und der Zieltemperatur berechnet werden.
+    Dieser Modus ist ein spezieller Modus, der über den ersten Aktor/Temperatursensor eine Temperaturermittlung ausführen kann. Die nachfolgenden Einträge sind die Schaltobjekte. In diesem Modus werden auch Vorheizzeiten berücksichtigt, die Anhand der Außentemperatur, der aktuellen Raumtemperatur und der Zieltemperatur berechnet werden.
     Dieser Modus kann dazu verwendet werden, eine Heizung anzuschalten, deren Steuerung über ein eigenes Thermostat erfolgt. Dies kann eine z.B. Luftheizung sein. Der erste Aktor kann, aber muss nicht definiert sein. Ist er nicht definiert wird entweder die Außentemperatur oder die Grundtemperatur verwendet.
 - S = Schalten
-    In diesem Modus können alle Schaltaktoren gesteuert werden. Vorheizzeiten werden hier nicht angewendet.
-    Entsprechend können in diesem Modus nur Geräte und Aktoren mit Schaltdatendatenpunkten zugeordnet werden. Damit lässt sich zum Beispiel eine Außenbeleuchtung steuern.
+    In diesem Modus können Schaltaktoren und boolesche CCU-Systemvariablen gesteuert werden. Es gelten die festen Vor- und Nachlaufzeiten des Raums.
+    Damit lässt sich zum Beispiel eine Außenbeleuchtung steuern oder ein CCU-Programm über eine Systemvariable auslösen.
 
 ##### Geräteauswahl (Thermostate/Sensoren/Schaltaktoren)
 
 ###### Modus Heizen
 
-Wurde der Modus **Heizen** gewählt lassen sich nur entsprechende Aktoren/Thermostate oder Heizgruppen im Feld **Thermostat-Aktor/Kanal** auswählen .
+Im Modus **Heizen** bietet das Feld **Thermostat-Aktor/Kanal** Thermostate und Heizgruppen zur Auswahl an. Namen boolescher CCU-Systemvariablen können manuell eingegeben werden. Thermostate und Variablen werden durch Semikolon getrennt. Systemvariablen werden beim Einschalten auf **true** und beim Ausschalten auf **false** gesetzt.
 
 Bei den Geräten ist es möglich mehrere Aktoren durch Semikolon getrennt anzugeben. Es ist aber dringend empfehlenswert mehrere Thermostate zu einem Raum in einer Heizgruppe zusammen zu fassen. Der Modus, dass hier mehrere Aktoren/Thermostate angegeben werden können wurde nur aus Gründen der Rückwärtskompatibilität erhalten.
 
@@ -456,7 +456,7 @@ Heizgruppen erleichtern die Verwaltung und reduzieren den Schaltaufwand.
 
 ###### Modus Schalten
 
-Wurde der Modus **Schalten** gewählt lassen sich nur entsprechende Aktoren im Feld **Schalter-Aktor/Kanal** auswählen, die über einen Datenpunkt Ein/Aus verfügen.
+Im Modus **Schalten** bietet das Feld **Schaltobjekte** Schaltaktoren mit einem Ein/Aus-Datenpunkt und boolesche CCU-Systemvariablen an. Mehrere Einträge werden durch Semikolon getrennt.
 
 ![Zuordnung im Modus Schalten](bilder/HKI-SchaltenAktoren.png)
 
@@ -464,21 +464,9 @@ Der Gerätetyp steht in diesem Fall immer auf *SW = Sonstiges*.
 
 ###### Modus Heizen+Schalten
 
-Im Modus **Heizen+Schalten** werden im ersten Feld **Thermostat-Aktor/Kanal** ein Temperatursensor ausgewählt und im zweiten Feld **Schalter-Aktor/Kanal** ein Schaltaktor, der wie beim Modus Schalten einen Datenpunkt *Ein/Aus* verfügt.
+Im Modus **Heizen+Schalten** steht im ersten Feld **Thermostat-Aktor/Kanal** die Temperaturquelle. Das zweite Feld **Schaltobjekte** bietet Schaltaktoren mit einem Ein/Aus-Datenpunkt an. Namen von Systemvariablen können dort manuell eingegeben oder direkt in der Raumvariable ab Feld 7 eingetragen werden. Mehrere Schaltobjekte werden durch Semikolon getrennt.
 
 ![Zuordnung im Modus Heizen+Schalten](bilder/HKI-HeizenSchaltenAktoren.png)
-
-Der Gerätetyp steht in diesem Fall immer auf *SW = Sonstiges*.
-
-###### Modus Variable setzen
-
-Im Modus **Variable setzen** wird im dritten Feld **Systemvariable** eine Systemvariable vom Typ Boolean ausgewählt.
-
-In diesem Modus wird kein Aktor gesteuert. In diesem Modus wird für eine Schaltphase nur eine Variable auf *true* gesetzt. Ist die Schaltphase vorbei, wird der Wert der Systemvariable wieder auf *false* gesetzt.
-
-Es ist möglich in diesem Feld mehrere Variablen anzugeben, durch Semikolon getrennt.
-
-![Zuordnung im Modus Heizen+Schalten](bilder/HKI-Variablen.png)
 
 Der Gerätetyp steht in diesem Fall immer auf *SW = Sonstiges*.
 

@@ -13,6 +13,18 @@ dies ist kein Ende-zu-Ende-Test. Kalenderloop, Lookup,
 HK4-Validierung, Frostloop, Nachtschaltung und Auffanglogik bleiben produktiver
 Quellcode. Die Aktorenliste wird nicht in Python rekonstruiert.
 
+Die Schwellenprüfungen beziehen sich auf die örtliche Anpassung im Branch
+`ccu/egn`: Nicht-0-Messwerte unter 7 °C erzeugen oder erhalten eine Anforderung;
+ab 7 °C sowie bei 0 entfällt sie. Die Grenzwerte -2, 0, 4.9, 5, 6, 6.9, 7 und
+7.1 werden mit und ohne bestehende Anforderung an der echten Quelle im lokalen
+Mock geprüft. Nur neue Anforderungen lösen einen Alarmstart aus.
+
+Die Schwelle steht als lokale Variable `fsGrenze` im Kopf von Skript 4, nicht
+als Systemvariable. Ohne Eingriff verwendet der Mock diesen Kopfwert. Ein
+zusätzlicher Test ersetzt gezielt dessen einmalige Deklaration durch 5.0 und
+prüft neue und bestehende Anforderungen unter, auf und über dieser Grenze
+sowie im Bereich bis 7 °C.
+
 Geprüft werden Temperaturschwelle und Nullwert, Ersatzdatenpunkt, fehlende und
 leere Sensoren, HS-Modus, Statusunabhängigkeit, exakte Namen, Gruppen und
 Deduplikation, Präfixmetazeichen ohne Listentrenner, Entfernung alter Anforderungen,

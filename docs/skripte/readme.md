@@ -327,7 +327,10 @@ Bei jedem Skriptlauf (alle 5 Minuten) prüft `HK-Skript 3` zusätzlich alle Räu
 
 Optionales, separat einzurichtendes Frostschutzprogramm für HS-Räume,
 empfohlen alle 30 Minuten. Es prüft die gemessenen Temperaturen und schreibt
-bei einem Nicht-0-Wert unter 5 °C die Raumvariablennamen in `HK4-Frostschutz`.
+bei einem Nicht-0-Wert unter 7 °C die Raumvariablennamen in `HK4-Frostschutz`
+(örtliche Fassung `ccu/egn` vom 07.12.2026, zuvor 5 °C).
+Die Schwelle wird über `real fsGrenze=7.0;` im Skriptkopf eingestellt,
+nicht über eine CCU-Systemvariable.
 Bei erreichter Schwelle oder fehlendem gültigem Messwert wird ein bisheriger
 Eintrag entfernt. Das Skript schreibt nur seine Anforderungsliste, Alarm und
 eigenes Log; es steuert keine Aktoren und verändert keinen Raumstatus.

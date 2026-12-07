@@ -1,5 +1,6 @@
 """Ausführung der echten Skript-4-Quelle im begrenzten Mock, kein CCU-Test."""
 import importlib.util
+import re
 from pathlib import Path
 import unittest
 
@@ -47,7 +48,7 @@ class System:
 
 
 def plan(temps, old="", statuses=None, modes=None, listing=None, prefix="", logging=True,
-         alarm=True, missing=(), empty=()):
+         alarm=True, missing=(), empty=(), threshold=None):
     writes = []
     objects = {}
     statuses, modes = statuses or {}, modes or {}
@@ -74,6 +75,10 @@ def plan(temps, old="", statuses=None, modes=None, listing=None, prefix="", logg
     dom = Dom(objects)
     dom.RTUpdate = lambda value: None
     source = Path("Skripte/HK-Skript 4_Frostschutz.hsc").read_text()
+    if threshold is not None:
+        source, count = re.subn(r"\breal\s+fsGrenze\s*=\s*[-+]?\d+(?:\.\d+)?\s*;",
+                               f"real fsGrenze={float(threshold)};", source)
+        assert count == 1, "Genau eine Kopfdeklaration real fsGrenze erwartet"
     source = source.replace('string vrp="";', 'string vrp=testPrefix;')
     env = dict(dom=dom, system=System(), Text=Text, Time=hsc.Time,
                ivtString=3, ivtBinary=1, istAlarm=2, testPrefix=Text(prefix), WriteLine=lambda value: None)
@@ -117,18 +122,46 @@ class FrostschutzTests(unittest.TestCase):
                                     for name, value in writes))
 
     def test_threshold_sensor_fallback_and_status_independence(self):
-        env, writes, _ = plan(dict(A=4.9, B=5, C=0, D=None, E=("TEMPERATURE", -2)), statuses={"A": 1})
+        env, writes, _ = plan(dict(A=6.9, B=7, C=0, D=None, E=("TEMPERATURE", -2)), statuses={"A": 1})
         self.assertEqual(env["fsNeu"], "HKG-Raum-A;HKG-Raum-E")
         self.assertTrue(all(name.startswith("HK4-") for name, value in writes))
+
+    def test_local_seven_degree_boundaries_new_and_existing_requests(self):
+        for temp in (-2, 0, 4.9, 5, 6, 6.9, 7, 7.1):
+            for existing in (False, True):
+                with self.subTest(temp=temp, existing=existing):
+                    required = temp != 0 and temp < 7
+                    env, writes, alarm = plan(dict(A=temp),
+                                             old="HKG-Raum-A" if existing else "")
+                    self.assertEqual(env["fsNeu"], "HKG-Raum-A" if required else "")
+                    self.assertIn(("HK4-Frostschutz", env["fsNeu"]), writes)
+                    new_start = required and not existing
+                    self.assertEqual(bool(alarm.value), new_start)
+                    self.assertEqual(any(name == "HK4-Alarm-Frostschutz"
+                                         for name, value in writes), new_start)
+
+    def test_alternative_head_threshold_new_and_existing_requests(self):
+        for temp in (4.9, 5, 5.1, 6, 6.9, 7):
+            for existing in (False, True):
+                with self.subTest(temp=temp, existing=existing):
+                    required = temp < 5
+                    env, writes, alarm = plan(dict(A=temp), threshold=5.0,
+                                             old="HKG-Raum-A" if existing else "")
+                    self.assertEqual(env["fsNeu"], "HKG-Raum-A" if required else "")
+                    self.assertIn(("HK4-Frostschutz", env["fsNeu"]), writes)
+                    new_start = required and not existing
+                    self.assertEqual(bool(alarm.value), new_start)
+                    self.assertEqual(any(name == "HK4-Alarm-Frostschutz"
+                                         for name, value in writes), new_start)
 
     def test_groups_exact_names_prefix_dedup_and_metacharacters(self):
         prefix = "P-'$()<&"
         listing = prefix + "HKG-Raum-A+" + prefix + "HKG-Raum-A;" + prefix + "HKG-Raum-AA"
-        env, _, _ = plan(dict(A=3, AA=6), prefix=prefix, listing=listing)
+        env, _, _ = plan(dict(A=3, AA=7), prefix=prefix, listing=listing)
         self.assertEqual(env["fsNeu"], prefix + "HKG-Raum-A")
 
     def test_invalid_and_warm_remove_previous_request(self):
-        env, _, _ = plan(dict(A=6, B=3, C=None, D=2), modes={"B": "H"}, empty=("D",),
+        env, _, _ = plan(dict(A=7, B=3, C=None, D=2), modes={"B": "H"}, empty=("D",),
                          old="HKG-Raum-A;HKG-Raum-B;HKG-Raum-C;HKG-Raum-D;Ghost")
         self.assertEqual(env["fsNeu"], "")
 
@@ -166,7 +199,7 @@ class FrostschutzTests(unittest.TestCase):
 
     def test_removed_warm_request_logged_without_alarm_or_off_claim(self):
         for logging in (True, False):
-            env, writes, alarm = plan(dict(A=6), old="HKG-Raum-A", logging=logging)
+            env, writes, alarm = plan(dict(A=7), old="HKG-Raum-A", logging=logging)
             self.assertEqual(env["fsNeu"], "")
             logs = [value for name, value in writes if name == "HK4-Log"]
             self.assertEqual(bool(logs), logging)

@@ -16,11 +16,12 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 ### Hinzugefügt
 
 - Separates manuelles HK4-Testskript für UG-Raum 1 mit internem Messwert von 2,4 °C. Es verwendet die Skript-4-Prüfung, erzeugt echte Anforderungen und gegebenenfalls einen Alarm, verändert aber keine Sensorwerte. Andere Räume werden mit ihren echten Messwerten geprüft; die Aktoransteuerung bleibt bei Skript 3.
-- Eigenes `HK-Skript 4_Frostschutz.hsc` für temperaturgeführte HS-Frostschutzanforderungen. Bei einem Messwert unter 5 °C und ungleich 0 werden die betroffenen Räume in `HK4-Frostschutz` eingetragen; bei erreichter Schwelle oder fehlendem gültigem Messwert entfällt die Anforderung. Skript 4 schaltet keine Aktoren und verändert keinen Raumstatus.
+- Eigenes `HK-Skript 4_Frostschutz.hsc` für temperaturgeführte HS-Frostschutzanforderungen. Bei einem Messwert unter 7 °C (örtliche Fassung `ccu/egn`) und ungleich 0 werden die betroffenen Räume in `HK4-Frostschutz` eingetragen; bei erreichter Schwelle oder fehlendem gültigem Messwert entfällt die Anforderung. Skript 4 schaltet keine Aktoren und verändert keinen Raumstatus.
 - Eigenes Skript-4-Init für `HK4-Frostschutz`, den nativen Alarm `HK4-Alarm-Frostschutz` sowie `HK4-Log` und `HK4-Logging`. Neue Anforderungen werden mit Raumnamen und Messwerten zusammengefasst alarmiert; das eigene Logging bleibt separat schaltbar. Vorhandene Objekte und aktive Alarme bleiben erhalten.
 
 ### Geändert
 
+- Skript 4 (örtliche Fassung `ccu/egn`): Frostschutzschwelle auf Empfehlung der Energieberatung von 5 auf 7 °C erhöht und über die Skriptvariable `fsGrenze` im Kopf einstellbar gemacht. Bei Nicht-0-Messwerten unter der eingestellten Grenze wird Bedarf angefordert, ab dieser Grenze entfernt. Grenzwerttests und Dokumentation angepasst; die historische separate Testkopie bleibt bei 5 °C.
 - Skript 4: Bewusst leere Temperaturquellen ohne wiederkehrenden Logeintrag überspringen. Diagnosen für eingetragene, aber fehlende Sensoren oder Temperaturdatenpunkte und für 0-Grad-Messwerte sowie die Protokollierung entfallener Anforderungen bleiben erhalten.
 - Skript 3 berücksichtigt Kalenderbedarf oder gültige HK4-Frostschutzanforderungen und bleibt alleiniger Schreiber von Aktoren und Raumstatus. Normales Ausschalten, Nachtschaltung und Auffangprüfung berücksichtigen diesen Bedarf; die vorbereitete Raum-Aktoren-Liste bleibt erhalten. Skript 2 berechnet wieder ausschließlich Kalender-Heizphasen. Eine zusätzliche raumübergreifende Bedarfsprüfung gemeinsam verwendeter Kanäle ist nicht enthalten.
 - Addon: Frostschutzanforderungen statt fester Schutzstunden in der Raumübersicht anzeigen. HK4-Variablen und Alarm in die Abfragen aufnehmen, eigene Dokumentationslinks und einen Skript-4-Logfilter ergänzen.

@@ -104,7 +104,8 @@ Dafür stehen vier Betriebsmodi zur Verfügung:
         eine zusätzliche Schutzregelung sicherzustellen. Eine eingeschaltete
         Therme allein genügt nicht, wenn die Raumaktoren den Heizwasserdurchfluss
         sperren. Das separat einzurichtende
-        [Frostschutzskript 4](entwickler.md#hk4-frostschutz) kann unter 5 °C
+        [Frostschutzskript 4](entwickler.md#hk4-frostschutz) kann in der örtlichen
+        Fassung `ccu/egn` unter 7 °C
         zusätzlichen Heizbedarf melden. Es arbeitet temperaturgeführt, ohne feste
         Schutzstunden. Das Programm muss ausdrücklich aktiviert werden und ist
         kein garantierter Leitungsschutz.

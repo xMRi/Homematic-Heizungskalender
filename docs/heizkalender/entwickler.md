@@ -374,7 +374,7 @@ separatem Stellantrieb.
 | AT-Schwelle | Wie `H`: Heizvorgang wird unterdrückt wenn AT ≥ Grenze |
 | Einschalten | Schaltet die Aktoren ab Feld 7 ein; der Thermostat an Feld 6 dient nur als Temperaturquelle |
 | Ausschalten | Schaltet die Aktoren ab Feld 7 aus; keine Soll- oder Grundtemperaturänderung an der Temperaturquelle |
-| Grundtemperaturhaltung / Frostschutz | Keine geregelte Grundtemperatur. Das separat aktivierte Skript 4 meldet bei einem Nicht-0-Messwert unter 5 °C Frostschutzbedarf; Skript 3 führt diesen Bedarf aus. |
+| Grundtemperaturhaltung / Frostschutz | Keine geregelte Grundtemperatur. Das separat aktivierte Skript 4 meldet in der örtlichen Fassung bei einem Nicht-0-Messwert unter 7 °C Frostschutzbedarf; Skript 3 führt diesen Bedarf aus. |
 | Heizkurvenkontrolle | Aktiv |
 
 !!! warning "HS-Grundtemperatur ist keine geregelte Untergrenze"
@@ -565,10 +565,15 @@ Bei einer Installation mit Präfix enthalten die Referenzen diesen Präfix.
 Skript 4 liest `HK2-HKG-Liste`, löst `+`-Zuordnungen auf und prüft jeden
 konfigurierten HS-Raum einmal. Es liest ausschließlich Feld 6 über
 `ACTUAL_TEMPERATURE` oder ersatzweise `TEMPERATURE`. Ein vorhandener Messwert
-unter 5 °C und ungleich 0 erzeugt eine Anforderung. H, S und V bleiben unberührt.
+unter 7 °C und ungleich 0 erzeugt eine Anforderung. H, S und V bleiben unberührt.
+Die 7-°C-Schwelle ist eine örtliche Anpassung im Branch `ccu/egn` vom
+07.12.2026 auf Empfehlung der Energieberatung; zuvor galten 5 °C.
+Die Skriptvariable `real fsGrenze=7.0;` im Kopf von Skript 4 legt die
+Schwelle in Grad Celsius fest. Sie ist keine CCU-Systemvariable. Bei einer
+Anpassung gelten Anforderung und Entfall relativ zu diesem Wert.
 
 Die Liste wird bei jedem Lauf aus den aktuellen Messwerten neu aufgebaut.
-Ein Raum ab 5 °C, mit 0 °C, leerer Temperaturquelle oder fehlendem
+Ein Raum ab 7 °C, mit 0 °C, leerer Temperaturquelle oder fehlendem
 Sensor-/Datenpunktobjekt erhält keine Anforderung. Ein bisheriger Eintrag
 wird dann entfernt; eine Diagnose benötigt Logging oder DEBUG. Es gibt keine
 Sensoraltersprüfung und keinen Grund-/Außentemperatur-Ersatzwert.

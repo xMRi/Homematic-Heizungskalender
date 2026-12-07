@@ -1,9 +1,10 @@
 !// Skript 4: temperaturgeführte Frostschutzanforderungen für HS-Räume
 !//================================================================================================
-!// Stand:    05.12.2026
+!// Stand:    07.12.2026
 !// Copyright (C) 2026 by Team Heizkalender
 !// GNU General Public License Version 3 (GPLv3) oder neuer.
 !// Keine Garantie oder Haftung. Nutzung auf eigene Verantwortung.
+!// TT:  2026-12-07 Örtliche Frostschutzschwelle auf Empfehlung der Energieberatung von 5 auf 7 Grad erhöhen und im Skriptkopf einstellbar machen.
 !// TT:  2026-12-05 Frostbedarf unabhängig vom Kalender ermitteln, Starts mit Messwert alarmieren und Anforderungsentfall protokollieren; bewusst leere Sensorfelder ohne wiederholte Diagnose überspringen und Ablauf erläutern.
 !// Regelmäßig alle 60 Minuten aufrufen. Das CCU-Programm manuell einrichten und aktivieren.
 !// Dieses Skript schaltet keine Aktoren und ändert keine Raumzustände.
@@ -11,6 +12,8 @@
 !// Präfix wie in Skript 2 und 3 setzen; DEBUG ergänzt Ausgaben beim manuellen Test.
 string vrp="";
 boolean DEBUG=false;
+!// Frostschutzschwelle in Grad Celsius: darunter Bedarf, ab dieser Grenze kein Bedarf.
+real fsGrenze=7.0;
 
 !// Eingänge und Ausgaben: Raumzuordnungen lesen, nur eigene HK4-Variablen schreiben.
 !// HK4-Logging steuert die Protokollierung, nicht die Frostschutzprüfung.
@@ -66,8 +69,8 @@ foreach(fsRaum,fsRaeume.Split(";")) {
     } else {
       fsIst=fsDP.State().ToFloat();
       !// 0 gilt bewusst als ungültiger Messwert; negative Werte lösen dagegen Bedarf aus.
-      !// Kein Ersatzwert und keine Sensoraltersprüfung. Ab 5 Grad entfällt der Bedarf.
-      if ((fsIst!=0.0) && (fsIst<5.0)) {
+      !// Kein Ersatzwert und keine Sensoraltersprüfung. Ab fsGrenze entfällt der Bedarf.
+      if ((fsIst!=0.0) && (fsIst<fsGrenze)) {
         if (fsNeu!="") { fsNeu=fsNeu # ";"; }
         fsNeu=fsNeu # fsRaum;
         if (!(";" # fsAlt # ";").Contains(";" # fsRaum # ";")) {

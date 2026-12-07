@@ -1,6 +1,6 @@
 !// Einzelthermostate einer HmIP-Heizgruppe direkt auf Manuell- oder Auto-Modus setzen
 !//================================================================================================
-!// Stand:    05.10.2026
+!// Stand:    07.12.2026
 !// Autor:    Thomas Tatzel
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -21,6 +21,7 @@
 !// Normaler Betrieb: Verwende stattdessen "Tool-Heizgruppen Modus zuruecksetzen.hsc", das
 !// nur die Gruppenadresse beschreibt.
 !//
+!// MRi: 2026-12-07 Negation und Vergleich beim Umschalten des eTRV-Modus einzeln klammern.
 !// TT:  2026-10-05 Neu: Sonderfall Einzelthermostat-Modus nach Firmware-Update
 !//================================================================================================
 !//
@@ -88,7 +89,7 @@ foreach(deviceid, dom.GetObject(ID_DEVICES).EnumUsedIDs())
         !// Der angezeigte Wert kann daher noch den Zustand vor dem letzten Schreibbefehl zeigen.
         tvstate = dom.GetObject(tvdp # ".SET_POINT_MODE").Value();
         if(debug){WriteLine("\t  SET_POINT_MODE=" # tvstate # " automode=" # automode);}
-        if(!automode && 1!=tvstate)
+        if((!automode) && (1!=tvstate))
         {
           dom.GetObject(tvdp # ".CONTROL_MODE").State(1);
           if(debug){WriteLine("\t  Einzelthermostat: Befehl Manuell gesendet");}

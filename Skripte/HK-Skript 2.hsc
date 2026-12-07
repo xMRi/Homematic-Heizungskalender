@@ -14,6 +14,7 @@
 !//
 !// Skript sollte alle 5min laufen
 !//
+!// MRi: 2026-12-07 Logging-Vergleich klammern, Reststring direkt lesen und Sensor vor der Typprüfung absichern.
 !// MRi  2026-12-07 V aus den Schaltprotokollen entfernt.
 !// MRi: 2026-12-06 Alarmwarnung für fehlende Temperatursensormeldung.
 !// TT:  2026-11-30 Ungenutzte Deklaration entfernt, Ressourcenzuordnungsfehler korrekt
@@ -109,7 +110,7 @@ if (log<0) {
   log = false;
 } elseif (log==0) {
 !// Einstellung der Logging Variable prüfen
-  if (loggingObj && loggingObj.State()!=0){
+  if (loggingObj && (loggingObj.State()!=0)){
     log = true;
   }
 } else {
@@ -148,7 +149,7 @@ while (iPos<TerminListe.Length()) {
   if (TerminListe.Substr(iPos,1)==";"){
     iEntry=iEntry+1;
     if ((iEntry%5)==0){
-      TerminListe = TerminListe.Substr(0,iPos) # "\t" # TerminListe.Substr(iPos+1,TerminListe.Length()-iPos-1);
+      TerminListe = TerminListe.Substr(0,iPos) # "\t" # TerminListe.Substr(iPos+1);
     }
   }
   iPos = iPos+1;
@@ -471,7 +472,7 @@ foreach(TLEintrag,TerminListe){
         AktAktor = RVI.StrValueByIndex(";",6);
         if(DEBUG) { WriteLine("AktAktor=" # AktAktor); }
         objAktor = dom.GetObject(AktAktor);
-        if (AktAktor && objAktor && (!(objAktor.IsTypeOf(OT_VARDP) || objAktor.IsTypeOf(OT_ALARMDP)))){
+        if ((AktAktor && objAktor) && (objAktor.IsTypeOf(OT_CHANNEL))){
           objDP = objAktor.DPByHssDP("ACTUAL_TEMPERATURE");
           if (!objDP){
             objDP = objAktor.DPByHssDP("TEMPERATURE");
@@ -559,7 +560,7 @@ foreach(TLEintrag,TerminListe){
         !// Luftfeuchte optional auslesen (nur wenn Datenpunkt vorhanden und Wert > 0).
         !// Wert 0 bedeutet: kein Sensor vorhanden (z.B. IP-Thermostat ohne Feuchtigkeitssensor).
         string HUMText = "";
-        if (AktAktor && objAktor && (!(objAktor.IsTypeOf(OT_VARDP) || objAktor.IsTypeOf(OT_ALARMDP)))){
+        if ((AktAktor && objAktor) && (objAktor.IsTypeOf(OT_CHANNEL))){
           objDP = objAktor.DPByHssDP("ACTUAL_HUMIDITY");
           if (!objDP){
             objDP = objAktor.DPByHssDP("HUMIDITY");

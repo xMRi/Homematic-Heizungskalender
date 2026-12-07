@@ -1,6 +1,6 @@
 !// Bestimmen der Außentemperatur für den Heizkalender
 !//================================================================================================
-!// Stand:    03.12.2026
+!// Stand:    07.12.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -22,6 +22,7 @@
 !//
 !// Das Skript sollte jede volle Stunde laufen
 
+!// MRi: 2026-12-07 Vergleiche bei Logging und Koordinatenprüfung explizit klammern.
 !// TT: 2026-12-03 Erst nach ausgeschöpften Abrufversuchen optional alarmieren, erfolgreiche Werte unverändert behandeln.
 !// TT: 2026-11-30 Namenspräfix mit # verketten, entsprechend der HomeMatic-Stringsyntax.
 !// TT: 2026-11-23 Abrufzeit als lesbares lokales CCU-Datum mit Uhrzeit speichern.
@@ -80,7 +81,7 @@ if (log<0) {
   log = false;
 } elseif (log==0) {
   !// Einstellung der Logging Variable prüfen
-  if (loggingObj && loggingObj.State()!=0){
+  if (loggingObj && (loggingObj.State()!=0)){
     log = true;
   }
 } else {
@@ -106,7 +107,7 @@ if (DEBUG){
 }
 
 !// Abbruch wenn keine Geokoordinaten in der CCU hinterlegt sind
-if (lat=="" || lon=="" || lat.ToFloat()==0.0 || lon.ToFloat()==0.0){
+if ((lat=="") || (lon=="") || (lat.ToFloat()==0.0) || (lon.ToFloat()==0.0)){
   if(log){logObj.State("Open-Meteo: Keine Geokoordinaten in der CCU hinterlegt. Bitte in den CCU-Einstellungen eintragen.");}
   WriteLine("Open-Meteo: Keine Geokoordinaten in der CCU hinterlegt!");
 } else {

@@ -1,6 +1,6 @@
 !// Skript zum Anlegen der Systemvariablen für Skript 1 (Churchtools)
 !//================================================================================================
-!// Stand:    04.12.2026
+!// Stand:    07.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -27,6 +27,7 @@
 !// Tipp: loginToken und gemeindeName (ChurchTools-Subdomain) vorbelegen, damit bei leerer
 !// HK1-R-Liste die Ressourcen und zugehörigen Raumvariablen automatisch eingerichtet werden.
 
+!// MRi: 2026-12-07 Ressourcenblock ohne separate Längenberechnung bis zum Stringende lesen.
 !// TT:  2026-12-04 Sonderbefehlsperre bei Neuanlage deaktivieren, da sie eine örtliche Sonderlösung ist; bestehende Werte erhalten.
 !// TT:  2026-12-01 Sonderbefehlsperre für neue Einrichtungen aktivieren, damit Kalendertexte normale Buchungen bleiben.
 !// TT:  2026-11-30 Namenspräfix und HKG-Liste mit # gemäß Stringsyntax verketten; Zugangsvorgaben und Bestandsschutz präzisiert.
@@ -264,7 +265,7 @@ if (loginToken && gemeindeName){
           WriteLine("Der Ressourcen Typ für Räume wurde nicht gefunden!");
         }else{
           !// Wir bauen nun die raumliste auf. Diese erhält auch die Klartextnamen
-          string resources = stdout.Substr(iPosRes+13,stdout.Length()-iPosRes-13);
+          string resources = stdout.Substr(iPosRes+13);
 
           string raumListe = "";
           string raumNamen = "";

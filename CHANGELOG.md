@@ -17,6 +17,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Geändert
 
+- Skripte: Vergleiche und Negationen für die CCU-Auswertung explizit geklammert, Reststrings mit Substr ohne Längenargument gelesen und Sensorobjekte vor der Typprüfung abgesichert.
 - Addon: Version 0.13.4
 - HeizkalenderInstallation: Version 5.4.0
 - Skript 3 schaltet CCU-Systemvariablen in H und S sowie nach der Temperaturquelle in HS. Modus V entfällt.

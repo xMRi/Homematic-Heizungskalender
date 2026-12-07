@@ -1,6 +1,6 @@
 !// Test: Homematic-Heizgruppe und Einzelthermostate auslesen
 !//================================================================================================
-!// Stand:    03.10.2026
+!// Stand:    07.12.2026
 !// Autor:    Thomas Tatzel
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -10,6 +10,7 @@
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
 !//
+!// MRi: 2026-12-07 Negation bei den Ersatzabfragen für Batterie und Empfangsstärke explizit klammern.
 !// TT:  2026-10-03 Einzelthermostate (HmIP-eTRV-2) zusätzlich zur Heizgruppe auslesen
 !// TT:  2026-10-03 Erstellt: Heizgruppe (HmIP-HEATING) Datenpunkte auslesen
 
@@ -191,7 +192,7 @@ while (tIdx <= 2) {
     }
   }
   objDP = objAktor.DPByHssDP("LOW_BAT");
-  if (!objDP && chanObj) { objDP = chanObj.DPByHssDP("LOW_BAT"); }
+  if ((!objDP) && chanObj) { objDP = chanObj.DPByHssDP("LOW_BAT"); }
   if (objDP) {
     batText = "OK";
     if (objDP.State()) { batText = "NIEDRIG!"; }
@@ -199,7 +200,7 @@ while (tIdx <= 2) {
   } else { WriteLine("LOW_BAT:                       nicht vorhanden"); }
 
   objDP = objAktor.DPByHssDP("RSSI_DEVICE");
-  if (!objDP && chanObj) { objDP = chanObj.DPByHssDP("RSSI_DEVICE"); }
+  if ((!objDP) && chanObj) { objDP = chanObj.DPByHssDP("RSSI_DEVICE"); }
   if (objDP) { WriteLine("RSSI_DEVICE (Empfang):         " # objDP.State().ToInteger().ToString() # " dBm"); }
   else       { WriteLine("RSSI_DEVICE:                   nicht vorhanden"); }
 

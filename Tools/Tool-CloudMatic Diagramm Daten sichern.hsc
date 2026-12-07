@@ -1,6 +1,6 @@
 !// Sichern der Cloudmatic Diagramm Daten
 !//================================================================================================
-!// Stand:    04.03.2026
+!// Stand:    07.12.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -119,17 +119,17 @@ foreach(logVal, logValues.Split(";")){
     !// Diese Schleife mit StrValueByIndex ist extrem viel langsamer.
     !// Wir nehmen einfach Substr. Eine Schleife die Zeichenweise prüft geht.
     !// Ich benutzer aber die Substr Variant, die weniger Script Schritte auslöst.
-    valueString = valueString.Substr(iPos+1,valueString.Length()-iPos-1);
+    valueString = valueString.Substr(iPos+1);
     iPos = valueString.Find(";");
     while ((iPos>=0) && (valueString.Length()!=0))
     {
       !// Ersten Teilstring nehmen
       alleEintraege = alleEintraege # valueString.Substr(0,iPos+1);
-      valueString = valueString.Substr(iPos+1,valueString.Length()-iPos-1);
+      valueString = valueString.Substr(iPos+1);
       !// Zweiter Teilstring
       iPos = valueString.Find(";");
       alleEintraege = alleEintraege # valueString.Substr(0,iPos) # "\n";
-      valueString = valueString.Substr(iPos+1,valueString.Length()-iPos-1);
+      valueString = valueString.Substr(iPos+1);
       iPos = valueString.Find(";");
     }
 
@@ -146,7 +146,7 @@ foreach(logVal, logValues.Split(";")){
       }
       valueString = valueString # kleinster # "\n";
       iPos = alleEintraege.Find(kleinster);
-      alleEintraege = alleEintraege.Substr(0,iPos) # alleEintraege.Substr(iPos+kleinster.Length()+1,alleEintraege.Length()-iPos-kleinster.Length()-1);
+      alleEintraege = alleEintraege.Substr(0,iPos) # alleEintraege.Substr(iPos+kleinster.Length()+1);
     }
     !if(DEBUG){WriteLine("valueString=\n" # valueString);}
 

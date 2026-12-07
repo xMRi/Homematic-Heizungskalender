@@ -129,7 +129,7 @@ set rega_script {
                 string sensor = val.StrValueByIndex(";", 6);
                 if (sensor != "") {
                     var ch = dom.GetObject(sensor);
-                    if (ch && (!(ch.IsTypeOf(OT_VARDP) || ch.IsTypeOf(OT_ALARMDP)))) {
+                    if (ch && (ch.IsTypeOf(OT_CHANNEL))) {
                         var dpTemp = ch.DPByHssDP("ACTUAL_TEMPERATURE");
                         if (!dpTemp) { dpTemp = ch.DPByHssDP("TEMPERATURE"); }
                         if (dpTemp) { result = result # name # "\tT\t" # dpTemp.State() # "\n"; }

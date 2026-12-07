@@ -53,7 +53,6 @@ proc format_hsflag {flag} {
     if {[string equal $flag "H"]}  { return "Heizen" }
     if {[string equal $flag "S"]}  { return "Schalten" }
     if {[string equal $flag "HS"]} { return "Heizen+Schalten" }
-    if {[string equal $flag "V"]}  { return "Variable" }
     return $flag
 }
 
@@ -130,7 +129,7 @@ set rega_script {
                 string sensor = val.StrValueByIndex(";", 6);
                 if (sensor != "") {
                     var ch = dom.GetObject(sensor);
-                    if (ch) {
+                    if (ch && (!(ch.IsTypeOf(OT_VARDP) || ch.IsTypeOf(OT_ALARMDP)))) {
                         var dpTemp = ch.DPByHssDP("ACTUAL_TEMPERATURE");
                         if (!dpTemp) { dpTemp = ch.DPByHssDP("TEMPERATURE"); }
                         if (dpTemp) { result = result # name # "\tT\t" # dpTemp.State() # "\n"; }

@@ -97,7 +97,6 @@ void CRaumDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_ED_FAKTOR, m_edFaktor);
 	DDX_Control(pDX, IDC_CB_AKTOR1, m_cbChannel1);
 	DDX_Control(pDX, IDC_CB_AKTOR2, m_cbChannel2);
-	DDX_Control(pDX, IDC_CB_VARIABLE, m_cbVariable);
 
 	if (pDX->m_bSaveAndValidate)
 	{
@@ -109,8 +108,6 @@ void CRaumDlg::DoDataExchange(CDataExchange* pDX)
 			DDX_Text(pDX,IDC_CB_AKTOR1,strAktor1);
 		if (m_cbChannel2.IsWindowEnabled())
 			DDX_Text(pDX,IDC_CB_AKTOR2,strAktor2);
-		if (m_cbVariable.IsWindowEnabled())
-			DDX_Text(pDX,IDC_CB_VARIABLE,strAktor1);
 
 		//// Im Modus Schalten und Heizen müssen beide Werte angegeben werden
 		//if (m_raum.m_strMode==_T("HS") && (strAktor1.IsEmpty() || strAktor2.IsEmpty())) 
@@ -119,8 +116,8 @@ void CRaumDlg::DoDataExchange(CDataExchange* pDX)
 		//	pDX->Fail();        // throws exception
 		//}
 
-		m_raum.m_strAktor = strAktor1;
-		if (!strAktor2.IsEmpty())
+		m_raum.m_strAktor = m_raum.m_strMode==_T("S") ? strAktor2 : strAktor1;
+		if (m_raum.m_strMode==_T("HS") && !strAktor2.IsEmpty())
 		{
 			m_raum.m_strAktor += _T(';');
 			m_raum.m_strAktor += strAktor2;
@@ -142,7 +139,7 @@ void CRaumDlg::DoDataExchange(CDataExchange* pDX)
 		OnCbnSelchangeCbMode();
 
 		// Modus Heizen/Schalten oder beides
-		CString strAktor1, strAktor2, strVariable;
+		CString strAktor1, strAktor2;
 		if (m_cbChannel1.IsWindowEnabled() && m_cbChannel2.IsWindowEnabled())
 		{
 			strAktor1 = StrValueByIndex(m_raum.m_strAktor, 0, _T(';'));
@@ -158,15 +155,10 @@ void CRaumDlg::DoDataExchange(CDataExchange* pDX)
 		{
 			strAktor2 = m_raum.m_strAktor;
 		}
-		else if (m_cbVariable.IsWindowEnabled())
-		{
-			strVariable = m_raum.m_strAktor;
-		}
 		
 		SelectCBEntry(m_cbChannel1, strAktor1);
 		OnCbnSelchangeCbChannel1();
 		SelectCBEntry(m_cbChannel2, strAktor2);
-		SelectCBEntry(m_cbVariable, strVariable);
 
 		// Device Typ setzen
 		SetDevType(m_raum.m_strDevTyp); 
@@ -284,7 +276,7 @@ void CRaumDlg::OnBnClickedBtTest()
 	CString strParam;
 
 	// Bestimme den gewählten Aktor
-	CString strAktor1, strAktor2, strVariable;
+	CString strAktor1, strAktor2;
 	auto GetData = [](CComboBox& cb, CString& strAktor)
 		{
 			if (cb.IsWindowEnabled())
@@ -298,7 +290,6 @@ void CRaumDlg::OnBnClickedBtTest()
 		};
 	GetData(m_cbChannel1, strAktor1);
 	GetData(m_cbChannel2, strAktor2);
-	GetData(m_cbVariable, strVariable);
 
 	// Get Schalten oder Heizen
 	bool bError = false;
@@ -345,6 +336,9 @@ var ch = dom.GetObject("%1%");
 if (!ch){
   WriteLine("Kanal wurde nicht gefunden");
   WriteLine("");
+} elseif (ch.IsTypeOf(OT_VARDP) || ch.IsTypeOf(OT_ALARMDP)){
+  WriteLine("SYSTEMVARIABLE");
+  WriteLine(ch.State());
 } else {
   !// Aktueller Wert der Einstellung, wenn vorhanden
   if ("%2%"!=""){
@@ -388,6 +382,12 @@ if (!ch){
 					CString strOutW{ strOut };
 					CString strResult1{ StrValueByIndex(strOutW,0,_T('\n')) },
 							strResult2{ StrValueByIndex(strOutW,1,_T('\n')) };
+					if (strResult1==_T("SYSTEMVARIABLE"))
+					{
+						strMsg.FormatMessage(IDP_TEST_AKTOR_SCHALTEN, strCh.GetString(), strResult2.GetString());
+						AppendTextWithDelimiter(strAllMessages, strMsg, _T("\n\n"));
+						continue;
+					}
 					strResult1.Replace(_T("#"), _T("\r\n"));
 					strResult2.Replace(_T("#"), _T("\r\n"));
 					strMsg.FormatMessage(
@@ -421,10 +421,13 @@ if (!ch){
 					R"x(
 var ch = dom.GetObject("%1%");
 if (!ch){
-  WriteLine("Kanal wurde nicht gefunden");
+  WriteLine("Schaltobjekt wurde nicht gefunden");
 } else {
 !// Aktueller Wert der Einstellung 
-  var dp = ch.DPByHssDP("STATE");
+  var dp = ch;
+  if (!(ch.IsTypeOf(OT_VARDP) || ch.IsTypeOf(OT_ALARMDP))) {
+    dp = ch.DPByHssDP("STATE");
+  }
   if (!dp) {
     WriteLine("Fehler# - Datenpunkt/Parameter \"STATE\" wurde nicht gefunden");
   } else {
@@ -464,65 +467,11 @@ if (!ch){
 			}
 		};
 
-	auto TestVariable = [&](CString& strVariable, CString strMode, CString &strAllMessages)
-		{
-			if (strMode!=_T("V"))
-				return;
-
-			// Es können mehrere Aktoren durch Semikolon getrennt werden
-			for (auto strV : SplitString(strVariable, _T(';')))
-			{
-				// Das nachfolgende Skript gibt als Ergebnis 1 Zeile aus.
-				// Das Ergebnis ist der aktuelle Wert der Systemvariable.
-				// Im Fehlerfall wird in der Zeile eine Fehlermeldung ausgegeben.
-				CStringA strTestSkript =
-					R"x(
-var v = dom.GetObject("%1%");
-if (!v){
-  WriteLine("Variable wurde nicht gefunden");
-} else {
-  WriteLine(v.State());
-}
-)x";
-				strTestSkript.Replace("%1%", CStringA{ strV });
-
-				CStringA strOut;
-				CScriptEngine engine;
-				if (engine.ExecuteScript(strTestSkript, strOut))
-				{
-					CString strMsg;
-					CString strOutW{ strOut };
-					CString strResult{ StrValueByIndex(strOutW,0,_T('\n')) };
-					strResult.Replace(_T("#"), _T("\r\n"));
-
-					// Schalter haben nur ein Ergebis AN/AUS
-					if (IsBool(strResult))
-						strResult = StrValueByIndex(
-							CStringRes(IDS_AN_AUS),
-							StringToBool(StrValueByIndex(strOutW, 0, _T('\n'))),
-							_T(';')
-							);
-					strMsg.FormatMessage(IDP_TEST_VARIABLE,
-						strV.GetString(),
-						strResult.GetString()
-					);
-					AppendTextWithDelimiter(strAllMessages, strMsg, _T("\n\n"));
-				}
-				else
-				{
-					AppendTextWithDelimiter(strAllMessages, engine.GetLastErrorText(), _T("\n\n"));
-					bError = true;
-				}
-			}
-		};
-
 	CString strAllMessages;
 	if (strModus==_T("H") || strModus==_T("HS"))
 		TestHeizen(strAktor1, strModus, strAllMessages);
 	if (strModus==_T("HS") || strModus==_T("S"))
 		TestSchalten(strAktor2, strModus, strAllMessages);
-	if (strModus==_T("V"))
-		TestVariable(strVariable, _T("V"), strAllMessages);
 
 	if (!strAllMessages.IsEmpty())
 		AfxMessageBox(strAllMessages);
@@ -540,10 +489,8 @@ void CRaumDlg::OnCbnSelchangeCbMode()
 	bool bModusHeizen = strModus==_T("H");
 	bool bModusSchalten = strModus==_T("S");
 	bool bModusHeizenSchalten = strModus==_T("HS");
-	bool bModusVariable = strModus==_T("V");
 	m_cbChannel1.EnableWindow(bModusHeizen || bModusHeizenSchalten);
 	m_cbChannel2.EnableWindow(bModusSchalten || bModusHeizenSchalten);
-	m_cbVariable.EnableWindow(bModusVariable);
 
 	auto Clear = [](CComboBox& cb)
 		{
@@ -552,7 +499,6 @@ void CRaumDlg::OnCbnSelchangeCbMode()
 		};
 	Clear(m_cbChannel1);
 	Clear(m_cbChannel2);
-	Clear(m_cbVariable);
 
 	m_edTemp.EnableWindow(bModusHeizen || bModusHeizenSchalten);
 	m_edTempG.EnableWindow(bModusHeizen);
@@ -562,13 +508,11 @@ void CRaumDlg::OnCbnSelchangeCbMode()
 	m_cbDevTyp.EnableWindow(bModusHeizen);
 
 	// Devices laden listen Löschen und alte Werte erhalten
-	CString strAktor1, strAktor2, strVariable;
+	CString strAktor1, strAktor2;
 	m_cbChannel1.GetWindowText(strAktor1);
 	m_cbChannel1.ResetContent();
 	m_cbChannel2.GetWindowText(strAktor2);
 	m_cbChannel2.ResetContent();
-	m_cbVariable.GetWindowText(strVariable);
-	m_cbVariable.ResetContent();
 
 	auto const &lst = theApp.m_lstDevices;
 	for (auto const& e : lst)
@@ -595,19 +539,17 @@ void CRaumDlg::OnCbnSelchangeCbMode()
 	}
 	SelectCBEntry(m_cbChannel1, strAktor1);
 	OnCbnSelchangeCbChannel1();
-	SelectCBEntry(m_cbChannel2, strAktor2);
-
-	auto const& lstVars = theApp.m_lstSysVars;
-	for (auto const& e : lstVars)
+	if (bModusSchalten)
 	{
-		if (!e.m_bDeleted && e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istBool)
+		for (auto const& e : theApp.m_lstSysVars)
 		{
-			// Keine Systemvariablen anzeigen.
-			if (theApp.m_lstSysVarsDefault.Find(theApp.RemovePrefix(e.m_strName))==nullptr)
-				m_cbVariable.AddString(e.m_strName);
+			if (!e.m_bDeleted && e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istBool &&
+				theApp.m_lstSysVarsDefault.Find(theApp.RemovePrefix(e.m_strName))==nullptr &&
+				m_cbChannel2.FindStringExact(-1, e.m_strName)==-1)
+				m_cbChannel2.AddString(e.m_strName);
 		}
 	}
-	SelectCBEntry(m_cbVariable, strVariable);
+	SelectCBEntry(m_cbChannel2, strAktor2);
 }
 
 void CRaumDlg::OnOK()

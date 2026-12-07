@@ -13,6 +13,16 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-07]
+
+### Geändert
+
+- Addon: Version 0.13.4
+- HeizkalenderInstallation: Version 5.4.0
+- Skript 3 schaltet CCU-Systemvariablen in H und S sowie nach der Temperaturquelle in HS. Modus V entfällt.
+- HeikalenderInstallation: Der Installer bietet boolesche Systemvariablen in S an und übernimmt vorhandene V-Räume beim Einlesen als S.
+- Addon: Der Add-on-Vorlaufrechner bietet nur H- und HS-Räume an und fragt nur für diese Räume die Temperaturquelle ab.
+
 ## [2026-12-06]
 
 ### Geändert

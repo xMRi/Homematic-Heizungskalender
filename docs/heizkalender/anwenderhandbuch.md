@@ -73,13 +73,15 @@ ist jedoch nicht möglich.
 
 Der Heizkalender wurde ursprünglich für die zeitgesteuerte Steuerung von Heizungen entwickelt. Darüber hinaus lassen sich mit ihm auch beliebige andere Schaltaktoren ansteuern. In Verbindung mit eigenen Skripten können zudem komplexere Steuerungsaufgaben umgesetzt werden.
 
-Dafür stehen vier Betriebsmodi zur Verfügung:
+Dafür stehen drei Betriebsmodi zur Verfügung:
 
 - **Heizen**
     Dies ist der Standardmodus für die Beheizung von Räumen. Anhand der Außentemperatur, der aktuellen Raumtemperatur, der individuellen Vorheizzeiten und der eingestellten Heizkurve berechnet der Heizkalender, wann mit dem Heizen begonnen werden muss, damit die gewünschte Wohlfühltemperatur zu den Nutzungszeiten erreicht wird.
 
     Außerhalb der Nutzungszeiten wird die Temperatur auf eine individuell einstellbare Grundtemperatur abgesenkt.
     Typische Anwendungsfälle sind die Steuerung von Heizgruppen oder Thermostaten.
+
+    Die Aktorenliste kann zusätzlich boolesche CCU-Systemvariablen enthalten. Der Heizkalender setzt sie beim Einschalten auf `true` und beim Ausschalten auf `false`. Im Installer werden die Variablennamen für diesen Modus manuell eingetragen.
 
 - **Heizen und Schalten**
   Dieser Modus dient ebenfalls der zeitgesteuerten Beheizung von Räumen. Wie im Modus *Heizen* berücksichtigt der Heizkalender die Außentemperatur, die aktuelle Raumtemperatur, die individuellen Vorheizzeiten und die eingestellte Heizkurve, um die gewünschte Wohlfühltemperatur zu den Nutzungszeiten zu erreichen.
@@ -89,6 +91,8 @@ Dafür stehen vier Betriebsmodi zur Verfügung:
     Voraussetzung ist, dass die Heizung selbst über eine eigene Temperaturregelung verfügt. Dieser Modus eignet sich beispielsweise für Lüftungsheizungen.
 
     Typische Komponenten sind Thermostate zur Temperaturmessung und Schaltaktoren zur Steuerung der Heizung.
+
+    Der erste Eintrag ist die Temperaturquelle. Danach können Schaltaktoren und boolesche CCU-Systemvariablen in derselben Liste stehen. Beim Einschalten setzt der Heizkalender die Variablen auf `true`, beim Ausschalten auf `false`. Im Installer kannst du die Variablennamen für HS im Feld **Schaltobjekte** manuell eingeben oder direkt in der Raumvariable ab Feld 7 eintragen.
 
     !!! warning "HS: keine automatische Grundtemperaturhaltung und kein kalenderunabhängiger Frostschutz"
 
@@ -113,12 +117,7 @@ Dafür stehen vier Betriebsmodi zur Verfügung:
 
     Typische Anwendungsfälle sind die Steuerung von Außenbeleuchtungen oder Belüftungsanlagen. Angesteuert werden in der Regel Schaltaktoren.
 
-- **Variable setzen**
-    Dieser Modus ähnelt dem Modus *Schalten*, steuert jedoch keine Geräte direkt, sondern eine interne Systemvariable. Auch hier können individuelle Vor- und Nachlaufzeiten festgelegt werden.
-
-    Beim Einschalten wird die Systemvariable auf `true`, beim Ausschalten auf `false` gesetzt. Eigene Skripte können den Wert dieser Variable auswerten und daraufhin weitere komplexe Aktionen ausführen.
-
-    Dieser Modus eignet sich insbesondere für komplexere Steuerungsaufgaben, die sich nicht unmittelbar mit einem der drei anderen Modi abbilden lassen. Auf diese Weise kann der Heizkalender als zeitgesteuerter Auslöser für individuelle Automatisierungen dienen.
+    In der Aktorenliste können Schaltaktoren und CCU-Systemvariablen gemischt werden. Beim Einschalten wird eine boolesche Systemvariable auf `true` gesetzt und beim Ausschalten auf `false`. CCU-Programme können auf diese Zustandsänderung reagieren.
 
 ## Wie der Heizkalender funktioniert
 
@@ -893,7 +892,7 @@ Ist `HK2-Hand-Grundtemp` auf `true` gesetzt, führt Skript 3 im Zeitfenster um 0
 - Eine normale aktive Heizphase (Status 1) wird dabei übersprungen.
 - Bei Status 0 oder Dauer-Aus (Status 2) wird die konfigurierte Grundtemperatur beziehungsweise Aus angesteuert.
 - Dauer-Ein (Status 3) bleibt als dauerhafter Zustand berücksichtigt: Zieltemperatur beziehungsweise Ein wird angesteuert.
-- Im Modus HS wird nur der Schaltaktor angesteuert, nicht die Temperaturquelle.
+- Im Modus HS werden die Schaltobjekte ab Feld 7 angesteuert. Feld 6 ist die Temperaturquelle.
 
 Ein gemeinsam verwendeter Schaltaktor wird dabei nicht ausgeschaltet, solange
 ihn eine aktive Schaltphase oder Dauer-Ein eines anderen S-/HS-Raums benötigt.

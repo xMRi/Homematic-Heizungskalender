@@ -244,6 +244,8 @@ void SRaumDaten::LoadFromString(CString const &strName, CString const &str)
 
 	// <Schaltstatus> ; <Modus> ; <Devicetyp>
 	m_strMode = StrValueByIndex(str,1,_T(';'));
+	if (m_strMode==_T("V"))
+		m_strMode = _T("S");
 	m_strDevTyp = StrValueByIndex(str,2,_T(';'));
 
 	// <Wohlfühltemperatur> / [<Grundtemperatur>]

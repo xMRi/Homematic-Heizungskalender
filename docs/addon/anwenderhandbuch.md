@@ -221,7 +221,7 @@ Die Vorbelegung der Felder stammt direkt aus den Systemvariablen der CCU (`HK2-K
 | Grundtemperatur | Globale Grundtemperatur aus `HK2-Grundtemperatur`; wird als Fallback für Räume ohne raumindividuelle Abweichung verwendet | 5 bis 30 °C |
 | Außentemp.-Grenze | Außentemperatur-Grenze aus `HK2-A.Temp.Grenze`; ab diesem Wert heizt das Skript nicht; wird im Heizkurven-Verlauf als rote gestrichelte Linie angezeigt | -40 bis 40 °C |
 | Vorzeitiger Heizbeginn (Global) | Wert aus `HK2-Kurvenversatz`; wird zur raumspezifischen Vorheizzeit *addiert* (nicht überschrieben) | 0 bis 960 min |
-| Individuelle Eigenschaften des Raumes laden | Dropdown zum Übernehmen der Werte aus einer Raumvariable der CCU. Es erscheinen nur Räume mit Modus H, HS oder S (nicht Modus V). | |
+| Individuelle Eigenschaften des Raumes laden | Dropdown zum Übernehmen der Werte aus einer Raumvariable der CCU. Es erscheinen nur Räume mit Modus H oder HS. | |
 | Ist-Temperatur | Aktuelle Raumtemperatur; wird beim Raumwechsel automatisch aus dem Thermostat-Sensor des gewählten Raums übernommen (Fallback: 18 °C) | -40 bis 40 °C |
 | Wohlfühltemperatur | Gewünschte Raumtemperatur zum Terminbeginn | 5 bis 40 °C |
 | Abw. Grundtemperatur | Raumindividuelle Grundtemperatur; wird mit der globalen Grundtemperatur aus `HK2-Grundtemperatur` vorbelegt, sofern keine raumindividuelle Abweichung definiert ist | 5 bis 30 °C |

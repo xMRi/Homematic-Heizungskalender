@@ -1,6 +1,6 @@
 !// Skript zum Testen der Einstellungen für den Heizkalender.
 !//================================================================================================
-!// Stand:    30.11.2026
+!// Stand:    07.12.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -10,9 +10,11 @@
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
 !//
+!// MRi: 2026-12-07 V aus den Schaltprotokollen entfernt. Systemvariablen in den Schaltlisten von S und HS lesend diagnostizieren.
 !// TT:  2026-11-30 Dauerzustände, Schaltlistenfelder und VorzeitAus korrekt beschriften;
 !//                 Steuerobjekte modusspezifisch lesend abfragen, HS-Temperaturquelle separat ausgeben.
 !//                 Weitere Diagnosebeschriftungen und Kommentare berichtigen, ungenutzte Deklarationen entfernen.
+!// MRi: 2026-12-07 Systemvariablen in den Schaltlisten von S und HS lesend diagnostizieren.
 !// TT:  2026-11-08 Mindest-Vorlaufzeit (dritter *-Wert in Feld 4) wird ausgegeben.
 !// TT:  2026-10-03 Modus HS (Heizen+Schalten) erkannt und korrekt ausgegeben.
 !// TT:  2026-09-18 Syntaxfehler behoben (fehlende Klammern/Semikolon), + auf # umgestellt.
@@ -280,8 +282,6 @@ foreach(RName,ListeRaumVariablen.Split(";")){
       stext = stext # " Heizen";
   }elseif(stemp=="S"){
       stext = stext # " Schalten";
-  }elseif(stemp=="V"){
-      stext = stext # " Variable";
   }elseif(stemp=="HS"){
       stext = stext # " Heizen+Schalten";
   }else{
@@ -344,8 +344,7 @@ foreach(RName,ListeRaumVariablen.Split(";")){
   else{Param="";}
 
   if ((RaumModus=="S") || (RaumModus=="HS")){Param="STATE";}
-  elseif(RaumModus=="V"){Param="VARIABLE";}
-
+  
   integer iMaxEntry=6;
   if(RaumModus=="HS"){
     WriteLine("Temperaturquelle: \t" # RaumDef.StrValueByIndex(";",6));
@@ -367,20 +366,23 @@ foreach(RName,ListeRaumVariablen.Split(";")){
     iPos = iPos+1;
   }
 
-  !// Steuerobjekte umfasst Aktoren und im Modus V auch Variablen, die keine Aktoren sind.
+  !// Die Schaltliste kann Schaltaktoren und Systemvariablen enthalten.
   WriteLine("Steuerobjekte:");
   foreach(Aktor,AktorenListe.Split(";")){
     stemp = "\t" # Aktor;
     if (Param!=""){
       obj = dom.GetObject(Aktor);
       if (obj){
-        if(RaumModus!="V"){
-          obj=obj.DPByHssDP(Param);
+        string AktParam = Param;
+        if (obj.IsTypeOf(OT_VARDP) || obj.IsTypeOf(OT_ALARMDP)){
+          AktParam = "VARIABLE";
+        }else{
+          obj=obj.DPByHssDP(AktParam);
         }
         if (obj){
-          stemp = stemp # " \t " # Param # "=" # obj.State();
+          stemp = stemp # " \t " # AktParam # "=" # obj.State();
         }else{
-          stemp = stemp # " \t FEHLER!!! Param " # Param # " unbekannt im System!";
+          stemp = stemp # " \t FEHLER!!! Param " # AktParam # " unbekannt im System!";
         }
       }else{
         stemp = stemp # " \t FEHLER!!! Aktor unbekannt im System!";

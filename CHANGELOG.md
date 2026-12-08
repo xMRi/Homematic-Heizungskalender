@@ -26,6 +26,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Behoben
 
+- HeizkalenderInstallation: Das Präfix wird pro Host gespeichert. Beim Wechsel in der Host-Auswahlliste lädt der Installer das zugehörige Präfix. Fehlt ein gespeicherter Wert, wird das Präfixfeld geleert.
 - Protokollsicherung: Fehlende Datenpunkte können beim Formatieren archivierter Werte keinen ungeschützten ID-Aufruf mehr auslösen.
 
 ## [2026-12-07]

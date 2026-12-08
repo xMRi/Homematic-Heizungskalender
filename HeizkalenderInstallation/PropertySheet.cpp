@@ -171,9 +171,10 @@ CPageConnect::CPageConnect()
 			bool bCloudMatic = theApp.GetProfileInt(_T("MRU"), _T("CloudMatic")+IntToString(i+1), 0) != 0;
 			CString strUser = theApp.GetProfileString(_T("MRU"), _T("UserName")+IntToString(i+1), _T(""));
 			CString strPassword = theApp.GetProfileString(_T("MRU"), _T("Password")+IntToString(i+1), _T(""));	
+			CString strPrefix = theApp.GetProfileString(_T("MRU"), _T("Prefix")+IntToString(i+1), _T(""));
 			if (!strHost.IsEmpty())
 			{
-				theApp.m_lstMRU.push_back(CHeizkalenderInstallationApp::SMRUEntry{strHost, bCloudMatic, strUser, strPassword});
+				theApp.m_lstMRU.push_back(CHeizkalenderInstallationApp::SMRUEntry{strHost, bCloudMatic, strUser, strPassword, strPrefix});
 			}
 		}
 	}
@@ -189,6 +190,7 @@ BEGIN_MESSAGE_MAP(CPageConnect, CPageBase)
 	ON_BN_CLICKED(IDC_BT_CONNECT, &CPageConnect::OnBnClickedBtConnect)
 	ON_BN_CLICKED(IDC_ABOUT, &CPageConnect::OnBnClickedAbout)
 	ON_CBN_SELCHANGE(IDC_CB_HOST, &CPageConnect::OnCbnSelchangeCbHost)
+	ON_CBN_EDITCHANGE(IDC_CB_HOST, &CPageConnect::OnCbnEditchangeCbHost)
 	ON_CBN_SELCHANGE(IDC_CB_MODE, &CPageConnect::OnCbnSelchangeCbMode)
 	ON_BN_CLICKED(IDC_BT_READRES, &CPageConnect::OnBnClickedBtReadres)
 END_MESSAGE_MAP()
@@ -457,7 +459,17 @@ void CPageConnect::OnCbnSelchangeCbHost()
 		CheckDlgButton(IDC_CH_CLOUDMATIC,pEntry->m_bCloudMatic);
 		SetDlgItemText(IDC_ED_USERNAME,pEntry->m_strUserName);
 		SetDlgItemText(IDC_ED_PASSWORD,pEntry->m_strPassword);
+		SetDlgItemText(IDC_ED_PREFIX, pEntry->m_strPrefix);
 	}
+}
+
+void CPageConnect::OnCbnEditchangeCbHost()
+{
+	CString strHost;
+	m_cbHost.GetWindowText(strHost);
+	auto it = std::find_if(theApp.m_lstMRU.begin(), theApp.m_lstMRU.end(),
+		[&](const auto& e) { return e.m_strHostName.CompareNoCase(strHost)==0; });
+	SetDlgItemText(IDC_ED_PREFIX, it!=theApp.m_lstMRU.end() ? it->m_strPrefix.GetString() : _T(""));
 }
 
 void CPageConnect::OnCbnSelchangeCbMode()
@@ -600,7 +612,7 @@ void CPageConnect::OnBnClickedBtConnect()
 		theApp.WriteProfileInt(_T("Connection"), _T("CloudMatic"), theApp.m_bCloudMatic);
 
 		// Update MRU list
-		CHeizkalenderInstallationApp::SMRUEntry entry{theApp.m_strCCU_host, theApp.m_bCloudMatic, theApp.m_strCCU_username, theApp.m_strCCU_password};
+		CHeizkalenderInstallationApp::SMRUEntry entry{theApp.m_strCCU_host, theApp.m_bCloudMatic, theApp.m_strCCU_username, theApp.m_strCCU_password, theApp.m_strPrefix};
 		auto it = std::find_if(theApp.m_lstMRU.begin(), theApp.m_lstMRU.end(), [&](CHeizkalenderInstallationApp::SMRUEntry const& e) { return e.m_strHostName==entry.m_strHostName; });	
 		// Alten Eintrag löschen, falls vorhanden und neuen Eintrag vorne einfügen.
 		if (it!=theApp.m_lstMRU.end())
@@ -620,6 +632,7 @@ void CPageConnect::OnBnClickedBtConnect()
 			theApp.WriteProfileInt(_T("MRU"), _T("CloudMatic")+IntToString(i), e.m_bCloudMatic);
 			theApp.WriteProfileString(_T("MRU"), _T("UserName")+IntToString(i), e.m_strUserName);
 			theApp.WriteProfileString(_T("MRU"), _T("Password")+IntToString(i), e.m_strPassword);
+			theApp.WriteProfileString(_T("MRU"), _T("Prefix")+IntToString(i), e.m_strPrefix);
 		}
 	}
 

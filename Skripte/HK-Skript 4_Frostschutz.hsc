@@ -4,7 +4,7 @@
 !// Copyright (C) 2026 by Team Heizkalender
 !// GNU General Public License Version 3 (GPLv3) oder neuer.
 !// Keine Garantie oder Haftung. Nutzung auf eigene Verantwortung.
-!// TT:  2026-12-08 Temperaturquellen vor Datenpunktzugriff als Gerätekanal prüfen, ungültige Quellen ohne Ersatzwert diagnostizieren.
+!// TT:  2026-12-08 Temperaturquellen vor Datenpunktzugriff als Gerätekanal prüfen, ungültige Quellen ohne Ersatzwert diagnostizieren; nativen Frostalarm einheitlich als HK-Alarm-Frostschutz ansprechen.
 !// TT:  2026-12-07 Örtliche Frostschutzschwelle auf Empfehlung der Energieberatung von 5 auf 7 Grad erhöhen und im Skriptkopf einstellbar machen.
 !// TT:  2026-12-05 Frostbedarf unabhängig vom Kalender ermitteln, Starts mit Messwert alarmieren und Anforderungsentfall protokollieren; bewusst leere Sensorfelder ohne wiederholte Diagnose überspringen und Ablauf erläutern.
 !// Regelmäßig alle 60 Minuten aufrufen. Das CCU-Programm manuell einrichten und aktivieren.
@@ -22,7 +22,7 @@ object fsListe=dom.GetObject(vrp # "HK4-Frostschutz");
 object fsKonfig=dom.GetObject(vrp # "HK2-HKG-Liste");
 object fsLog=dom.GetObject(vrp # "HK4-Log");
 object fsLogging=dom.GetObject(vrp # "HK4-Logging");
-object fsAlarm=dom.GetObject(vrp # "HK4-Alarm-Frostschutz");
+object fsAlarm=dom.GetObject(vrp # "HK-Alarm-Frostschutz");
 boolean fsLogAn=false;
 if (fsLog && fsLogging) {
   fsLogAn=((fsLog.ValueType()==ivtString) && (fsLogging.State()!=0));
@@ -120,7 +120,7 @@ if (fsStarts!="") {
     fsAlarm.State(true);
     dom.RTUpdate(1);
   } else {
-    if (fsLogAn) { fsLog.State("HK4-Alarm-Frostschutz fehlt oder ist kein Alarmtyp"); }
-    if (DEBUG) { WriteLine("HK4-Alarm-Frostschutz fehlt oder ist kein Alarmtyp"); }
+    if (fsLogAn) { fsLog.State("HK-Alarm-Frostschutz fehlt oder ist kein Alarmtyp"); }
+    if (DEBUG) { WriteLine("HK-Alarm-Frostschutz fehlt oder ist kein Alarmtyp"); }
   }
 }

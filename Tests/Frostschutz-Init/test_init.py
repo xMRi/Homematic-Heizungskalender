@@ -7,7 +7,7 @@ spec = importlib.util.spec_from_file_location("alarm", "Tests/Alarmmeldungen-HSC
 mock = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mock)
 SOURCE = Path("Skripte/HK-Init-Skript 4_Frostschutz.hsc").read_text()
-NAMES = ("HK4-Frostschutz", "HK4-Alarm-Frostschutz", "HK4-Log", "HK4-Logging")
+NAMES = ("HK4-Frostschutz", "HK-Alarm-Frostschutz", "HK4-Log", "HK4-Logging")
 
 
 def environment(prefix=""):
@@ -74,7 +74,7 @@ class InitTests(unittest.TestCase):
         env, _ = mock.environment("unused", present=False)
         exec(mock.INIT_CODE, env)
         self.assertEqual(set(env["dom"].objects), set(mock.INIT_NAMES))
-        self.assertNotIn("HK4-Alarm-Frostschutz", env["dom"].objects)
+        self.assertNotIn("HK-Alarm-Frostschutz", env["dom"].objects)
 
 
 if __name__ == "__main__":

@@ -143,7 +143,7 @@ startet kein CCU-Programm und schaltet keine Heizung.
 | Variable | Typ und Neuanlage |
 | --- | --- |
 | [HK4-Frostschutz](../heizkalender/entwickler.md#hk4-frostschutz) | Zeichenkette, leere Anforderungsliste |
-| [HK4-Alarm-Frostschutz](../heizkalender/entwickler.md#hk4-alarm-frostschutz) | Nativer Alarm, inaktiv |
+| [HK-Alarm-Frostschutz](../heizkalender/entwickler.md#hk-alarm-frostschutz) | Nativer Alarm, inaktiv |
 | [HK4-Log](../heizkalender/entwickler.md#hk4-log) | Zeichenkette, leer und protokolliert |
 | [HK4-Logging](../heizkalender/entwickler.md#hk4-logging) | Logik, TRUE für eingeschaltetes Logging |
 
@@ -196,7 +196,7 @@ Alarme werden nicht erneut gesetzt. Ein späterer Erfolg setzt sie nicht
 automatisch zurück. Die Quittierung und verbleibenden Grenzen sind in der
 [Entwicklerdokumentation](../heizkalender/entwickler.md#wiederholungen-und-quittierung)
 beschrieben. Der aktuelle Windows-Installer richtet die vier Standardalarmvariablen
-ein. Der zusätzliche Frostschutzalarm `HK4-Alarm-Frostschutz` gehört zur
+ein. Der zusätzliche Frostschutzalarm `HK-Alarm-Frostschutz` gehört zur
 eigenen Skript-4-Initialisierung, nicht zu dieser gemeinsamen Initialisierung.
 
 Die Beschreibung von `HK-Alarm-Termineinlesen` ist unabhängig von der

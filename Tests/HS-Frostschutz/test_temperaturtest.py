@@ -30,15 +30,15 @@ def run(temps, old=""):
                         ("HK2-HKG-Liste", base.Text(";".join(temps))),
                         ("HK4-Log", base.Text("")), ("HK4-Logging", True)):
         objects[name] = base.Point(writes, name, value)
-    alarm = base.Alarm(writes, "HK4-Alarm-Frostschutz", False)
-    objects["HK4-Alarm-Frostschutz"] = alarm
+    alarm = base.Alarm(writes, "HK-Alarm-Frostschutz", False)
+    objects["HK-Alarm-Frostschutz"] = alarm
     dom = base.Dom(objects)
     dom.RTUpdate = lambda value: None
     env = dict(dom=dom, system=base.System(), Text=base.Text, Time=base.hsc.Time,
                ivtString=3, ivtBinary=1, istAlarm=2, OT_CHANNEL="CHANNEL",
                WriteLine=output.append)
     exec(base.hsc.compile_hsc(SOURCE), env)
-    if any(name not in ("HK4-Frostschutz", "HK4-Log", "HK4-Alarm-Frostschutz")
+    if any(name not in ("HK4-Frostschutz", "HK4-Log", "HK-Alarm-Frostschutz")
            for name, value in writes):
         raise AssertionError("Schreibzugriff außerhalb der Skript-4-Ausgaben: " + repr(writes))
     return env, writes, output, alarm, objects

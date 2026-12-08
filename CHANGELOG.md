@@ -21,6 +21,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Geändert
 
+- Frostschutzalarm von `HK4-Alarm-Frostschutz` in `HK-Alarm-Frostschutz` umbenannt. Zuständigkeit und separate Initialisierung durch Skript 4 bleiben erhalten. Skript, Addon, Tests und Dokumentationsanker angepasst; vorhandene CCU-Alarme vor der Übernahme manuell umbenennen, das Init übernimmt keine Umbenennung.
 - Skript 3: HK4-Frostschutz auf die aktuelle Standardsteuerung aufgesetzt. HS-Räume können auch im Frostschutz gemischte Schaltaktoren und Systemvariablen verwenden; Kalenderbedarf und Frostbedarf bleiben gemeinsam wirksam.
 - Skript 4: Temperaturquellen vor der Datenpunktabfrage als Gerätekanäle prüfen. Die konfigurierbare Frostschutzschwelle von 7 °C bleibt erhalten.
 - Addon-Version 0.14.0 beibehalten. Aktuelle Standardalarmnamen und WatchDog-Anzeige mit den vorhandenen HK4-Anzeigen und Dokumentationslinks zusammengeführt.

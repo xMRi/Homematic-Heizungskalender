@@ -143,7 +143,7 @@ Darstellung interner `-4`-Schutzphasen entfällt.
 
 Alarm- und Systemvariablenabfragen berücksichtigen zusätzlich den Namensbereich
 `HK4-*`, weiterhin mit dem gewählten Installationspräfix. `sysvars.cgi`
-verlinkt `HK4-Frostschutz`, `HK4-Alarm-Frostschutz`, `HK4-Log` und `HK4-Logging`
+verlinkt `HK4-Frostschutz`, `HK-Alarm-Frostschutz`, `HK4-Log` und `HK4-Logging`
 auf jeweils eigene Dokumentationsanker und zeigt ihre Werte HTML-sicher an.
 Der Alarmtitel „Alarm Frostschutz“ verwendet die bestehende Alarmanzeige.
 Die HK-Logseite bietet einen eigenen Quellenfilter für Skript 4; HK4-Namen

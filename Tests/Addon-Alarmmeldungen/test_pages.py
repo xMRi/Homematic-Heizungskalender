@@ -95,7 +95,7 @@ class PageTests(unittest.TestCase):
         script = (f'source {{{renderer}}}\n'
                   'set desc [encoding convertfrom utf-8 [binary format H* '
                   + description.encode('utf-8').hex() + ']]\n'
-                  'puts [hk_alerts_html [list [list HK4-Alarm-Frostschutz $desc]]]\n')
+                  'puts [hk_alerts_html [list [list HK-Alarm-Frostschutz $desc]]]\n')
         # Hex transportiert den Rohwert ohne Tcl-Quelltextinterpretation.
         result = subprocess.run(
             ["tclsh"],
@@ -116,7 +116,7 @@ class PageTests(unittest.TestCase):
     def test_hk4_frost_alarm_title_on_all_pages(self):
         for page in PAGES:
             with self.subTest(page=page):
-                html = self.render(page, "HKALERTS_V1\nHK4-Alarm-Frostschutz\t1\tKalt <Saal>\nHKALERTS_END\n")
+                html = self.render(page, "HKALERTS_V1\nHK-Alarm-Frostschutz\t1\tKalt <Saal>\nHKALERTS_END\n")
                 blocks = re.findall(r'<div class="hk-alert hk-alert-warning"[^>]*>(.*?)</div>', html, re.S)
                 self.assertEqual(len(blocks), 1)
                 self.assertIn("<span>Alarm Frostschutz</span>", blocks[0])
@@ -152,7 +152,7 @@ class PageTests(unittest.TestCase):
                   ("HK-Alarm-Aussentemperatur", "hk-alarm-aussentemperatur"),
                   ("HK-Alarm-Termineinlesen", "hk-alarm-termineinlesen"),
                   ("HK-Alarm-Temperaturabfrage", "hk-alarm-temperaturabfrage"),
-                  ("HK4-Alarm-Frostschutz", "hk4-alarm-frostschutz")]
+                  ("HK-Alarm-Frostschutz", "hk-alarm-frostschutz")]
         description = 'Text <>&" sicher'
         body = "===PREFIX===" + prefix + "\n" + "".join(
             prefix + name + "\ttrue\t" + description + "\n" for name, anchor in alarms)

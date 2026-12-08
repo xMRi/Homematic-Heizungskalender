@@ -81,31 +81,31 @@ class DataTests(unittest.TestCase):
         variables = [Variable("HK2-B"), Variable("HK-A"), Variable("HK3-Off", False),
                      Variable("HK2-Logic", subtype=0), Variable("HK2-String", kind=20),
                      Variable("HKG-Raum-A"), Variable("UNREACH"), Variable("XHK2-Other"),
-                     Variable("HK4-Alarm-Frostschutz", description="Frost"),
+                     Variable("HK-Alarm-Frostschutz", description="Frost"),
                      Variable("HK4-Aus", False), Variable("HK5-Fremd"), Variable("XHK4-Other")]
         self.assertEqual(read_body(run_query(variables)),
-                         "3\n484b2d41\n\n484b322d42\n\n"
-                         + "HK4-Alarm-Frostschutz".encode().hex() + "\n" + "Frost".encode().hex() + "\n")
+                         "3\n484b2d41\n\n"
+                         + "HK-Alarm-Frostschutz".encode().hex() + "\n" + "Frost".encode().hex() + "\n484b322d42\n\n")
 
     def test_hk4_prefix_exact(self):
         for prefix in ["", "A-", 'x\";[]$\\{}%-']:
-            body = run_query([Variable(prefix + "HK4-Alarm-Frostschutz"),
-                              Variable("other-HK4-Alarm-Frostschutz"),
-                              Variable("HK4-Alarm-Frostschutz") if prefix else Variable("HK5-X")], prefix)
-            expected = "1\n" + "HK4-Alarm-Frostschutz".encode().hex() + "\n\n"
+            body = run_query([Variable(prefix + "HK-Alarm-Frostschutz"),
+                              Variable("other-HK-Alarm-Frostschutz"),
+                              Variable("HK-Alarm-Frostschutz") if prefix else Variable("HK5-X")], prefix)
+            expected = "1\n" + "HK-Alarm-Frostschutz".encode().hex() + "\n\n"
             self.assertEqual(read_body(body), expected)
 
     def test_watchdog_with_hk4_prefix(self):
         for prefix in [None, "", "A-", 'x\";[]$\\{}%-']:
             p = prefix or ""
             body = run_query([
-                Variable(p + "HK4-Alarm-Frostschutz", description="Frost"),
+                Variable(p + "HK-Alarm-Frostschutz", description="Frost"),
                 Variable("WatchDog: no-internet", description="Netz"),
                 Variable("WatchDog: Off", False),
                 Variable("WatchDog: Logic", subtype=0),
                 Variable("other-WatchDog: Fremd"),
             ], prefix)
-            expected = "2\n" + "HK4-Alarm-Frostschutz".encode().hex() + "\n" + "Frost".encode().hex() + "\n"
+            expected = "2\n" + "HK-Alarm-Frostschutz".encode().hex() + "\n" + "Frost".encode().hex() + "\n"
             expected += "WatchDog: no-internet".encode().hex() + "\n" + "Netz".encode().hex() + "\n"
             self.assertEqual(read_body(body), expected)
 

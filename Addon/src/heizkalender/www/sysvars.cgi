@@ -170,7 +170,7 @@ set doc_dev_alarm_wetter "${doc_dev}#hk-alarm-aussentemperatur"
 set doc_dev_alarm_termineinlesen "${doc_dev}#hk-alarm-termineinlesen"
 set doc_dev_alarm_temperaturabfrage "${doc_dev}#hk-alarm-temperaturabfrage"
 set doc_dev_hk4_frostschutz "${doc_dev}#hk4-frostschutz"
-set doc_dev_hk4_frostalarm "${doc_dev}#hk4-alarm-frostschutz"
+set doc_dev_frostalarm "${doc_dev}#hk-alarm-frostschutz"
 set doc_dev_hk4_log "${doc_dev}#hk4-log"
 set doc_dev_hk4_logging "${doc_dev}#hk4-logging"
 
@@ -202,7 +202,7 @@ set doc_links [list \
     HK2-Logging                   $doc_skripte_log \
     HK3-Log                       $doc_skripte_log \
     HK4-Frostschutz               $doc_dev_hk4_frostschutz \
-    HK4-Alarm-Frostschutz          $doc_dev_hk4_frostalarm \
+    HK-Alarm-Frostschutz          $doc_dev_frostalarm \
     HK4-Log                       $doc_dev_hk4_log \
     HK4-Logging                   $doc_dev_hk4_logging \
     HK3-Logging                   $doc_skripte_log \

@@ -106,7 +106,7 @@ allein wegen eines leeren Kalenders und keine zusätzliche Sensor-Altersprüfung
 
 `Skripte/HK-Init-Variablen Alarmmeldungen.hsc` legt die vier
 Standard-Fehleralarmvariablen manuell an. `Skripte/HK-Init-Skript 4_Frostschutz.hsc`
-richtet zusätzlich `HK4-Alarm-Frostschutz` ein. Beide verwenden native
+richtet zusätzlich `HK-Alarm-Frostschutz` ein. Beide verwenden native
 `OT_ALARMDP`-Systemalarme mit binärer Alarmbedingung und inaktivem
 Startwert an. `AlType(atSystem)` legt den Systemalarmtyp fest;
 `AlArm(true)` aktiviert die Alarmüberwachung, während `State(false)` den
@@ -624,11 +624,15 @@ Frostschutzplanung und Skript 3 mit HK4-Unterstützung gemeinsam übernehmen,
 bevor das neue Skript-4-Programm aktiviert wird. Lokale Präfixe und
 Einstellungen beibehalten.
 
-Eine vorhandene Alarmvariable `HK2-Alarm-Frostschutz` kann vor der neuen
-Initialisierung in der WebUI in `HK4-Alarm-Frostschutz` umbenannt werden,
+Eine vorhandene Alarmvariable `HK2-Alarm-Frostschutz` oder `HK4-Alarm-Frostschutz`
+kann vor der neuen Initialisierung in der WebUI in `HK-Alarm-Frostschutz` umbenannt werden,
 mit unverändertem Präfix. So bleiben Objekt und aktiver Alarm erhalten.
-Das Init benennt alte Objekte nicht automatisch um. Es legt die vier HK4-
-Variablen nur an, wenn sie fehlen. Die alte Logikvariable
+Der Zielname darf dabei noch nicht existieren. Skript 4 für den Austausch
+pausieren, den Alarm umbenennen und die aktuelle Skript-4-Fassung zusammen mit
+den angepassten Addon-Dateien übernehmen. Das Init benennt alte Objekte nicht
+automatisch um. Es legt die vier Variablen für Skript 4 nur an, wenn sie fehlen.
+Der Alarm bleibt im separaten Init 4, nicht im gemeinsamen Alarm-Init oder
+in den Installer-Metaskripten. Die alte Logikvariable
 `HK2-Frostschutz-Aktiv` wird nicht mehr ausgewertet und nicht automatisch
 gelöscht. Verbleibende alte `-4`-Einträge werden von Skript 3 nicht ausgeführt.
 
@@ -647,7 +651,7 @@ belegt keinen aktuellen CCU-Konfigurationsstand.
     dagegen unbegrenzt Heizbedarf erzeugen. Es gibt keine automatische
     Zeitbegrenzung, keine Grundtemperaturregelung und keinen garantierten Leitungsschutz.
 
-### HK4-Alarm-Frostschutz
+### HK-Alarm-Frostschutz
 
 Optionaler nativer Systemalarm, vom eigenen Skript-4-Init bei Neuanlage inaktiv
 eingerichtet. Skript 4 fasst die im aktuellen Lauf neu hinzugekommenen
@@ -660,6 +664,8 @@ der Anforderungsliste nicht. Die Diagnose benötigt Logging oder DEBUG.
 Temperaturanstieg, Entfernen eines Listeneintrags und Deaktivieren des Programms
 quittieren den Alarm nicht automatisch. Das Addon zeigt ihn lesend als
 „Alarm Frostschutz“ an.
+Der Name wurde am 08.12.2026 an das gemeinsame `HK-Alarm-*`-Schema angepasst;
+die Zuständigkeit von Skript 4 und das Auslöseverhalten bleiben unverändert.
 
 ### HK4-Log
 

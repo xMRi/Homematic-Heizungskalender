@@ -16,7 +16,7 @@ class DebugTests(unittest.TestCase):
         env, _ = mock.environment(mock.NAMES[0])
         dom = env["dom"]
         dom.objects[mock.NAMES[1]] = mock.Alarm(mock.NAMES[1], dom)
-        dom.objects["HK4-Alarm-Frostschutz"] = mock.Alarm("HK4-Alarm-Frostschutz", dom)
+        dom.objects["HK-Alarm-Frostschutz"] = mock.Alarm("HK-Alarm-Frostschutz", dom)
         other = mock.Alarm(mock.NAMES[2], dom, active=True, text="unverändert")
         dom.objects[other.name] = other
         messages = []
@@ -27,8 +27,8 @@ class DebugTests(unittest.TestCase):
             (mock.NAMES[0], "State", True),
             (mock.NAMES[1], "DPInfo", "Open-Meteo: Nach 10 Versuchen keine verarbeitbaren Temperaturdaten erhalten."),
             (mock.NAMES[1], "State", True),
-            ("HK4-Alarm-Frostschutz", "DPInfo", "Neue Frostschutzanforderung: HKG-Raum-UG-Raum 1;HKG-Raum-UG-Raum 2;HKG-Raum-UG-Büro. Beginn 2026-12-05 12:00:00, bis zur nächsten Prüfung ohne Frostbedarf."),
-            ("HK4-Alarm-Frostschutz", "State", True),
+            ("HK-Alarm-Frostschutz", "DPInfo", "Neue Frostschutzanforderung: HKG-Raum-UG-Raum 1;HKG-Raum-UG-Raum 2;HKG-Raum-UG-Büro. Beginn 2026-12-05 12:00:00, bis zur nächsten Prüfung ohne Frostbedarf."),
+            ("HK-Alarm-Frostschutz", "State", True),
         ])
         self.assertEqual(dom.updates, [1])
         self.assertEqual(messages, [

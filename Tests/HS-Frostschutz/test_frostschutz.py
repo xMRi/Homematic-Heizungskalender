@@ -68,9 +68,9 @@ def plan(temps, old="", statuses=None, modes=None, listing=None, prefix="", logg
                          else ";".join(prefix + "HKG-Raum-" + n for n in temps)))):
         if name not in missing:
             objects[prefix + name] = Point(writes, prefix + name, value)
-    alarm_obj = Alarm(writes, prefix + "HK4-Alarm-Frostschutz", False)
+    alarm_obj = Alarm(writes, prefix + "HK-Alarm-Frostschutz", False)
     if alarm:
-        objects[prefix + "HK4-Alarm-Frostschutz"] = alarm_obj
+        objects[prefix + "HK-Alarm-Frostschutz"] = alarm_obj
     if alarm == "wrong_type":
         alarm_obj.ValueType = lambda: 3
     if alarm == "wrong_subtype":
@@ -137,7 +137,7 @@ class FrostschutzTests(unittest.TestCase):
     def test_threshold_sensor_fallback_and_status_independence(self):
         env, writes, _ = plan(dict(A=6.9, B=7, C=0, D=None, E=("TEMPERATURE", -2)), statuses={"A": 1})
         self.assertEqual(env["fsNeu"], "HKG-Raum-A;HKG-Raum-E")
-        self.assertTrue(all(name in ("HK4-Frostschutz", "HK4-Log", "HK4-Alarm-Frostschutz")
+        self.assertTrue(all(name in ("HK4-Frostschutz", "HK4-Log", "HK-Alarm-Frostschutz")
                             for name, value in writes))
 
     def test_local_seven_degree_boundaries_new_and_existing_requests(self):
@@ -151,7 +151,7 @@ class FrostschutzTests(unittest.TestCase):
                     self.assertIn(("HK4-Frostschutz", env["fsNeu"]), writes)
                     new_start = required and not existing
                     self.assertEqual(bool(alarm.value), new_start)
-                    self.assertEqual(any(name == "HK4-Alarm-Frostschutz"
+                    self.assertEqual(any(name == "HK-Alarm-Frostschutz"
                                          for name, value in writes), new_start)
 
     def test_alternative_head_threshold_new_and_existing_requests(self):
@@ -165,7 +165,7 @@ class FrostschutzTests(unittest.TestCase):
                     self.assertIn(("HK4-Frostschutz", env["fsNeu"]), writes)
                     new_start = required and not existing
                     self.assertEqual(bool(alarm.value), new_start)
-                    self.assertEqual(any(name == "HK4-Alarm-Frostschutz"
+                    self.assertEqual(any(name == "HK-Alarm-Frostschutz"
                                          for name, value in writes), new_start)
 
     def test_groups_exact_names_prefix_dedup_and_metacharacters(self):
@@ -184,7 +184,7 @@ class FrostschutzTests(unittest.TestCase):
             env, writes, alarm = plan(dict(A=3), old="HKG-Raum-A", logging=logging)
             self.assertFalse(alarm.value)
             self.assertEqual(env["fsNeu"], "HKG-Raum-A")
-            self.assertFalse(any(name == "HK4-Alarm-Frostschutz" for name, value in writes))
+            self.assertFalse(any(name == "HK-Alarm-Frostschutz" for name, value in writes))
         for missing in ((), ("HK4-Logging",), ("HK4-Log",)):
             env, _, _ = plan(dict(A=3), alarm=False, missing=missing)
             self.assertEqual(env["fsNeu"], "HKG-Raum-A")
@@ -221,7 +221,7 @@ class FrostschutzTests(unittest.TestCase):
                 self.assertIn("HKG-Raum-A", ";".join(logs))
                 self.assertRegex(";".join(logs), r"(?i)anforderung.*(beendet|entfällt|entfallen)")
                 self.assertNotIn("Heizung Aus", ";".join(logs))
-            self.assertFalse(any(name == "HK4-Alarm-Frostschutz" for name, value in writes))
+            self.assertFalse(any(name == "HK-Alarm-Frostschutz" for name, value in writes))
 
 
 def switch3(status=0, requests="HKG-Raum-A", entries="", mode="HS", night=False, listing=None,

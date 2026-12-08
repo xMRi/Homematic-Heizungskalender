@@ -1,6 +1,6 @@
 !// Manuelle Einrichtung der vier HK4-Frostschutzvariablen
 !//================================================================================================
-!// Stand:    05.12.2026
+!// Stand:    08.12.2026
 !//------------------------------------------------------------------------------------------------
 !// Copyright (C) 2026 by Team Heizkalender
 !// Dieser Teil des Heizkalenders ist freie Software und wird unter der GNU General Public License
@@ -8,6 +8,7 @@
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
 !//
+!// TT:  2026-12-08 Nativen Frostalarm einheitlich als HK-Alarm-Frostschutz einrichten, vier eigenständige Objekte beibehalten.
 !// TT:  2026-12-05 Eigenständige Frostschutzvariablen mit positionsgleichen Metadatenlisten und nativem Alarm einrichten.
 
 !// Einmal manuell ausführen. Bestand unverändert erhalten, keine Heizung aktivieren.
@@ -20,7 +21,7 @@ string vrp="";
 
 !// Namen der Variablen, die angelegt werden sollen
 string nm=  "HK4-Frostschutz;" #
-            "HK4-Alarm-Frostschutz;" #
+            "HK-Alarm-Frostschutz;" #
             "HK4-Log;" #
             "HK4-Logging";
 

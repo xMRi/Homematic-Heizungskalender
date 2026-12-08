@@ -88,14 +88,14 @@ class FrostschutzAddonTests(unittest.TestCase):
 
     # ---------------------------------------------------------------- Systemvariablen
     def test_hk4_group_links_and_values(self):
-        names = ("HK4-Frostschutz", "HK4-Alarm-Frostschutz", "HK4-Log", "HK4-Logging")
-        anchors = ("#hk4-frostschutz", "#hk4-alarm-frostschutz", "#hk4-log", "#hk4-logging")
+        names = ("HK4-Frostschutz", "HK-Alarm-Frostschutz", "HK4-Log", "HK4-Logging")
+        anchors = ("#hk4-frostschutz", "#hk-alarm-frostschutz", "#hk4-log", "#hk4-logging")
         for prefix in PREFIXES:
             with self.subTest(prefix=prefix):
                 body = (f"===PREFIX==={prefix}\n"
                         f"{prefix}HK3-Log\t\tx\n"
                         f"{prefix}HK4-Frostschutz\t{prefix}HKG-Raum-Saal;{prefix}HKG-Raum-<B>&;\tListe\n"
-                        f"{prefix}HK4-Alarm-Frostschutz\tfalse\tRaum <Saal> & Kälte\n"
+                        f"{prefix}HK-Alarm-Frostschutz\tfalse\tRaum <Saal> & Kälte\n"
                         f"{prefix}HK4-Log\t\tLog\n{prefix}HK4-Logging\ttrue\tLogging\n"
                         f"{prefix}HK2-Log\t\tLog2\n")
                 out = self.render("sysvars.cgi", prefix, body)
@@ -106,7 +106,8 @@ class FrostschutzAddonTests(unittest.TestCase):
                     row = room_row(prefix.replace("&", "&amp;").replace("<", "&lt;")
                                    .replace(">", "&gt;").replace('"', "&quot;") + name, out)
                     self.assertIn(f'#{anchor[1:]}" target="_blank"', row)
-                self.assertEqual(out.count("#hk4-"), 4)
+                self.assertEqual(out.count("#hk4-"), 3)
+                self.assertEqual(out.count("#hk-alarm-frostschutz"), 1)
                 self.assertIn("Raum &lt;Saal&gt; &amp; Kälte", out)
                 self.assertNotIn("Raum <Saal>", out)
                 self.assertIn("<td>false</td>", out)
@@ -161,7 +162,7 @@ class FrostschutzAddonTests(unittest.TestCase):
     def test_hk4_alarm_title_and_old_name(self):
         out = subprocess.run(["tclsh"], input=(
             f"source {WWW}/hkalerts.tcl\n"
-            "puts [hk_alerts_html [list {HK4-Alarm-Frostschutz {Raum <Saal> & Kaelte}} "
+            "puts [hk_alerts_html [list {HK-Alarm-Frostschutz {Raum <Saal> & Kaelte}} "
             "{HK2-Alarm-Frostschutz x} {HK4-Fremd<>&\"\" y}]]\n"),
             text=True, capture_output=True, timeout=10, cwd=ROOT)
         self.assertEqual(out.returncode, 0, out.stderr)

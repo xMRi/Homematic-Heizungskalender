@@ -135,14 +135,18 @@ simulierten 2,4 °C für UG-Raum 1. Die Isttemperatur von 16,5 °C ist der echte
 Sensorwert, die 2,4 °C im Alarm sind keine echte Frostmessung. Das Warnsymbol
 kennzeichnet die Anforderung; Status Ein allein bestätigt keine Wärmeversorgung.
 
-Der native Alarm `HK4-Alarm-Frostschutz` erscheint in der bestehenden
+Der native Alarm `HK-Alarm-Frostschutz` erscheint in der bestehenden
 Alarmanzeige als **Alarm Frostschutz**. In der Systemvariablenansicht sind
-alle vier HK4-Variablen mit eigenen Info-Links enthalten:
+alle vier Variablen für Skript 4 mit eigenen Info-Links enthalten:
 [HK4-Frostschutz](../heizkalender/entwickler.md#hk4-frostschutz),
-[HK4-Alarm-Frostschutz](../heizkalender/entwickler.md#hk4-alarm-frostschutz),
+[HK-Alarm-Frostschutz](../heizkalender/entwickler.md#hk-alarm-frostschutz),
 [HK4-Log](../heizkalender/entwickler.md#hk4-log) und
 [HK4-Logging](../heizkalender/entwickler.md#hk4-logging).
 Sie werden durch das eigene Skript-4-Init manuell angelegt.
+Die älteren Bildschirmfotos zeigen noch den bisherigen Alarmnamen
+`HK4-Alarm-Frostschutz`. Bei der Umstellung auf den aktuellen Stand den
+vorhandenen Alarm nach der [Umstellungsanleitung](../heizkalender/entwickler.md#umstellung-von-den-bisherigen-schutzstunden)
+umbenennen, nicht löschen.
 
 Die Anzeige ist lesend: Sie aktiviert kein Programm, schaltet keine Heizung
 und quittiert keinen Alarm. Eine leere Anforderungsliste bedeutet nicht

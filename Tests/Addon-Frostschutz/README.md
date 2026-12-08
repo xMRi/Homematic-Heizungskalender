@@ -24,14 +24,15 @@ Geprüft werden:
   enthält kein Ende, keine Dauer und keine Aktoraussage. Exaktes Matching
   (`RaumA` gegen `RaumAA`, fremde oder fehlende Präfixe, Groß-/Kleinschreibung,
   `+`-Verbünde), Präfixe mit Metazeichen und HTML-Maskierung.
-- Systemvariablen: eigene Gruppe `HK4-*` zwischen HK3 und Räumen, vier
-  Dokumentationslinks (`#hk4-frostschutz`, `#hk4-alarm-frostschutz`,
+- Systemvariablen: eigene Gruppe `HK4-*` zwischen HK3 und Räumen;
+  `HK-Alarm-Frostschutz` gehört zu den allgemeinen HK-Variablen. Vier
+  Dokumentationslinks (`#hk4-frostschutz`, `#hk-alarm-frostschutz`,
   `#hk4-log`, `#hk4-logging`), Listenanzeige, unveränderte Boolean- und
   Logwerte, HTML-sichere Alarmbeschreibung, kein Alias für die alten
   `HK2-Frostschutz-*`-Namen, keine `-4`-Phasenbeschriftung in der
   `HK2-Schaltliste`. Exakter `HK4-`-Namensbereich im Abfragequelltext
   (kein `HK5-`, kein fremder Präfix).
-- Alarmtitel `HK4-Alarm-Frostschutz` als „Alarm Frostschutz“.
+- Alarmtitel `HK-Alarm-Frostschutz` als „Alarm Frostschutz“.
 - `hklog.cgi`: Quellfilter `hk4` mit Dropdown-Eintrag, Zeilenklasse und
   unveränderten Filtern; der Nachtfilter bleibt auf HK2 und HK3 begrenzt.
   Das Teilmuster `*HK4-Log*` entspricht dem Verhalten der Filter für HK1 bis

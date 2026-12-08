@@ -129,6 +129,27 @@ Dieses Skript legt alle Systemvariablen an, die für das Berechnungs- und das Sc
 | HK2-Schaltliste | Hier werden von `HK-Skript 2` errechneten Schaltzeiten eingetragen, die von dann vom Schaltskript `HK-Skript 3` verwendet werden |
 | HK2-Schaltzeiten | Wird von `HK-Skript 2` am Ende jedes Laufs geschrieben (optional, nur wenn die Variable vorhanden ist). Enthält die berechneten Schaltzeiten aller Räume des letzten Skriptlaufs. Format: `RaumVarName;VorlaufMin;HeizenAb;TerminAb;TerminBis;NachlaufMin~...` (Einträge durch `~` getrennt). Bei Multi-Raum-Zuordnungen ein Eintrag pro Raum mit individueller Vorheizzeit. Im Addon über die Systemvariablenansicht einsehbar; die Raumübersicht verwendet stattdessen direkt `HK2-Schaltliste`. Nicht manuell setzen. |
 
+Frostschutz wird separat durch Skript 4 eingerichtet. Der bisherige
+Schalter `HK2-Frostschutz-Aktiv` wird nicht mehr angelegt oder ausgewertet.
+Skript 2 berechnet ausschließlich die normalen Kalender-Heizphasen.
+
+### HK-Init-Skript 4_Frostschutz.hsc
+
+Manuelle, einmalige Einrichtung der vier Variablen für das eigene
+Frostschutzskript. Namenspräfixe wie in Skript 3 und 4 setzen. Vorhandene
+Objekte, Werte und aktive Alarme bleiben unverändert. Die Initialisierung
+startet kein CCU-Programm und schaltet keine Heizung.
+
+| Variable | Typ und Neuanlage |
+| --- | --- |
+| [HK4-Frostschutz](../heizkalender/entwickler.md#hk4-frostschutz) | Zeichenkette, leere Anforderungsliste |
+| [HK-Alarm-Frostschutz](../heizkalender/entwickler.md#hk-alarm-frostschutz) | Nativer Alarm, inaktiv |
+| [HK4-Log](../heizkalender/entwickler.md#hk4-log) | Zeichenkette, leer und protokolliert |
+| [HK4-Logging](../heizkalender/entwickler.md#hk4-logging) | Logik, TRUE für eingeschaltetes Logging |
+
+Der Windows-Installer richtet diese Variablen derzeit nicht ein. Eine
+entsprechende Erweiterung bleibt ein gesonderter Pflegeauftrag.
+
 ### HK-Init-Variablen Logging.hsc
 
 Dieses Skript legt alle Systemvariablen an, die für die Protokollierung über das Systemprotokoll benötigt werden.
@@ -174,8 +195,16 @@ Sicherungs-, Wetter- oder Kalenderverhalten. Gleichlautende bereits gesetzte
 Alarme werden nicht erneut gesetzt. Ein späterer Erfolg setzt sie nicht
 automatisch zurück. Die Quittierung und verbleibenden Grenzen sind in der
 [Entwicklerdokumentation](../heizkalender/entwickler.md#wiederholungen-und-quittierung)
-beschrieben. Die Variablen bleiben ein manueller Einrichtungspfad, ohne
-Änderung an den Installer-Metaskripten.
+beschrieben. Der aktuelle Windows-Installer richtet die vier Standardalarmvariablen
+ein. Der zusätzliche Frostschutzalarm `HK-Alarm-Frostschutz` gehört zur
+eigenen Skript-4-Initialisierung, nicht zu dieser gemeinsamen Initialisierung.
+
+Die Beschreibung von `HK-Alarm-Termineinlesen` ist unabhängig von der
+Kalenderquelle formuliert. Das Init setzt sie nur bei einer Neuanlage;
+vorhandene Beschreibungen bleiben unverändert und können in der WebUI
+manuell angepasst werden. Die entsprechende Beschreibung im separat
+gepflegten Installer ist mit der Installerpflege per E-Mail oder Signal
+abzustimmen; diese Änderung passt keine Installer-Dateien an.
 
 ## Skripte zum Einlesen der Termindaten aus diversen Quellen
 
@@ -269,7 +298,7 @@ __Prüfstand:__ Der kleinere Korrekturumfang wird anhand gezielter lokaler Quell
 >
 > _Die Dokumentation dient nur zur Erklärung der Skript-Grundlagen und wenn es notwendig sein sollte, dass eine manuelle Installation erfolgen muss._
 
-Berechnung und Aktoransteuerung sind getrennt: Skript 2 berechnet aus `HK1-Schaltliste` die Schaltzeiten und schreibt `HK2-Schaltliste`. Skript 3 liest diese Liste und steuert die Thermostate beziehungsweise Schaltaktoren. Beide Skripte laufen alle 5 Minuten.
+Berechnung und Aktoransteuerung sind getrennt: Skript 2 berechnet aus `HK1-Schaltliste` die Schaltzeiten und schreibt `HK2-Schaltliste`. Skript 3 liest diese Liste und steuert die Thermostate beziehungsweise Schaltaktoren. Beide Skripte laufen alle 5 Minuten. Das zusätzliche Skript 4 und seine Variablen müssen unabhängig vom Installer manuell eingerichtet werden.
 
 ## HK-Skript 2.hsc
 
@@ -291,6 +320,17 @@ Temperatur-Sondervorgaben aus `HK2-Schaltliste` werden mit Nachkommastellen übe
 Benötigte Variablen: `HK2-Schaltliste`, `HK2-Grundtemperatur`, `HK2-HKG-Liste`, `HK2-Hand-Grundtemp`, `HK2-Hand-Temp`, `HK3-Log`, `HK3-Logging`.
 Sowie weitere Raum-Variablen `HKG-Raum-*`
 
+Optional liest Skript 3 `HK4-Frostschutz`. Eine fehlende oder leere Liste
+erzeugt keinen zusätzlichen Heizbedarf. Gültige Anforderungen werden nur für
+konfigurierte HS-Räume ausgeführt, auch ohne Kalendertermine. Skript 3 bleibt
+der einzige Schreiber von Aktoren und Raumstatus.
+Nach der HS-Temperaturquelle sind auch im Frostschutz gemischte Schaltaktoren
+und boolesche Systemvariablen möglich. Kalenderbedarf und Frostbedarf werden
+mit ODER berücksichtigt; erst ohne beide Bedarfsarten wird ausgeschaltet.
+Ein neu eintreffendes `#AUS#` wird bei gültigem HS-Frostbedarf ohne kurzzeitiges
+Ausschalten übersteuert. Der Raumstatus bleibt beziehungsweise wird Ein (`1`);
+Dauer-Aus wird nach dem Frostende nicht wiederhergestellt.
+
 Außentemperatur und Außentemperaturgrenze werden von Skript 2 bei der Berechnung berücksichtigt. Skript 3 liest die daraus entstandene Schaltliste. Die optionale Anzeigevariable `HK2-Schaltzeiten` wird von Skript 2 geschrieben, nicht von Skript 3.
 
 ### Nachtschaltung
@@ -299,7 +339,33 @@ Ist `HK2-Hand-Grundtemp` auf `true` gesetzt, führt `HK-Skript 3` täglich zwisc
 
 ### Schaltlistenprüfung
 
-Bei jedem Skriptlauf (alle 5 Minuten) prüft `HK-Skript 3` zusätzlich alle Räume aus `HK2-HKG-Liste`. Für jeden Raum mit Schaltzustand=1 (aktiv) wird geprüft, ob er in diesem Lauf tatsächlich einen gültigen Schaltlisteneintrag hatte. Fehlt ein solcher Eintrag, wurde der Termin offenbar gelöscht oder der Ausschaltpunkt wurde verpasst. Der Raum wird dann sofort zurückgesetzt: die Systemvariable wird auf Schaltzustand=0 gesetzt und der Aktor direkt ausgeschaltet (Heiztyp H: Solltemperatur auf Grundtemperatur; Schalttyp: Relais auf AUS). Die Schaltlistenprüfung ist das Gegenstück zur Nachtschaltung: sie greift sofort im laufenden Betrieb, die Nachtschaltung dient als nächtliche Generalabsicherung.
+Bei jedem Skriptlauf (alle 5 Minuten) prüft `HK-Skript 3` zusätzlich alle Räume aus `HK2-HKG-Liste`. Für jeden Raum mit Schaltzustand=1 (aktiv) wird geprüft, ob in diesem Lauf eine aktive Kalenderphase oder gültiger HK4-Frostbedarf vorliegt. Fehlen beide, wird der Raum sofort zurückgesetzt: die Raumvariable wird auf Schaltzustand=0 gesetzt und die Schaltziele werden ausgeschaltet (Heiztyp H: Solltemperatur auf Grundtemperatur; Schalttyp: Relais auf AUS; boolesche Systemvariablen auf `false`). Die Prüfung greift auch bei gelöschten Terminen oder verpassten Ausschaltpunkten sofort im laufenden Betrieb.
+
+## HK-Skript 4_Frostschutz.hsc
+
+Optionales, separat einzurichtendes Frostschutzprogramm für HS-Räume,
+empfohlen alle 30 Minuten. Es prüft die gemessenen Temperaturen und schreibt
+bei einem Nicht-0-Wert unter 7 °C die Raumvariablennamen in `HK4-Frostschutz`
+(örtliche Anpassung vom 07.12.2026, im Branch `feat/frostschutz` erhalten;
+zuvor 5 °C).
+Die Schwelle wird über `real fsGrenze=7.0;` im Skriptkopf eingestellt,
+nicht über eine CCU-Systemvariable.
+Die Temperaturquelle muss ein Gerätekanal sein. Fehlende Quellen und
+Nichtkanal-Objekte werden ohne Ersatzwert behandelt und bei aktiviertem
+Logging oder DEBUG diagnostiziert.
+Bei erreichter Schwelle oder fehlendem gültigem Messwert wird ein bisheriger
+Eintrag entfernt. Das Skript schreibt nur seine Anforderungsliste, Alarm und
+eigenes Log; es steuert keine Aktoren und verändert keinen Raumstatus.
+
+Skript 3 berücksichtigt Kalenderbedarf oder gültigen Frostschutzbedarf und
+steuert allein die Aktoren. Frostschutzanforderungen bleiben auch während
+einer normalen Kalenderphase bestehen. Es gibt keine festen Schutzstunden
+und keine `-4`-Einträge mehr. Alle Details und Grenzen stehen unter
+[HK4-Frostschutz](../heizkalender/entwickler.md#hk4-frostschutz).
+
+Zum Beenden das Skript-4-Programm deaktivieren und anschließend die
+Anforderungsliste leeren; Skript 3 weiterlaufen lassen. Nur das Programm
+zu deaktivieren entfernt keine vorhandenen Anforderungen.
 
 ## Sonstige Skripte
 

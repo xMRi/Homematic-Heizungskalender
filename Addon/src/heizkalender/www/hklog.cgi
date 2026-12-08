@@ -53,6 +53,7 @@ foreach param [split $query_string "&"] {
         if {[string equal $val "hk1"]}   { set filter "hk1" }
         if {[string equal $val "hk2"]}   { set filter "hk2" }
         if {[string equal $val "hk3"]}   { set filter "hk3" }
+        if {[string equal $val "hk4"]}   { set filter "hk4" }
         if {[string equal $val "hka"]}   { set filter "hka" }
         if {[string equal $val "hkl"]}   { set filter "hkl" }
         if {[string equal $val "hkk"]}   { set filter "hkk" }
@@ -119,6 +120,7 @@ if {$has_file_param} {
 set filter_is_hk1   0
 set filter_is_hk2   0
 set filter_is_hk3   0
+set filter_is_hk4   0
 set filter_is_hka   0
 set filter_is_hkl   0
 set filter_is_hkk   0
@@ -126,17 +128,19 @@ set filter_is_nacht 0
 if {[string equal $filter "hk1"]}   { set filter_is_hk1   1 }
 if {[string equal $filter "hk2"]}   { set filter_is_hk2   1 }
 if {[string equal $filter "hk3"]}   { set filter_is_hk3   1 }
+if {[string equal $filter "hk4"]}   { set filter_is_hk4   1 }
 if {[string equal $filter "hka"]}   { set filter_is_hka   1 }
 if {[string equal $filter "hkl"]}   { set filter_is_hkl   1 }
 if {[string equal $filter "hkk"]}   { set filter_is_hkk   1 }
 if {[string equal $filter "nacht"]} { set filter_is_nacht 1 }
 
-if {$filter_is_hk1 || $filter_is_hk2 || $filter_is_hk3 || $filter_is_hka || $filter_is_hkl || $filter_is_hkk || $filter_is_nacht} {
+if {$filter_is_hk1 || $filter_is_hk2 || $filter_is_hk3 || $filter_is_hk4 || $filter_is_hka || $filter_is_hkl || $filter_is_hkk || $filter_is_nacht} {
     set filtered {}
     set nacht_block 0
     set pat_hk1 "*HK1-Log*"
     set pat_hk2 "*HK2-Log*"
     set pat_hk3 "*HK3-Log*"
+    set pat_hk4 "*HK4-Log*"
     set pat_hka "*HK2-Aussentemperatur*"
     set pat_hkl "HK-Log"
     set pat_hkk "HK-LogHeizkurvenkontrolle"
@@ -152,6 +156,8 @@ if {$filter_is_hk1 || $filter_is_hk2 || $filter_is_hk3 || $filter_is_hka || $fil
             if {[string match $pat_hk2 $src]} { lappend filtered $line }
         } elseif {$filter_is_hk3} {
             if {[string match $pat_hk3 $src]} { lappend filtered $line }
+        } elseif {$filter_is_hk4} {
+            if {[string match $pat_hk4 $src]} { lappend filtered $line }
         } elseif {$filter_is_hka} {
             if {[string match $pat_hka $src]} { lappend filtered $line }
         } elseif {$filter_is_hkk} {
@@ -224,11 +230,12 @@ foreach opt {50 100 200 500 1000 2000} {
 }
 puts "        </select></label> &nbsp;"
 puts "        <label>Quelle: <select name=\"filter\">"
-foreach fopt {alle hk1 hk2 hk3 hkl hka hkk nacht} {
+foreach fopt {alle hk1 hk2 hk3 hk4 hkl hka hkk nacht} {
     set flabel "Alle"
     if {[string equal $fopt "hk1"]}   { set flabel "Nur HK1 (Kalender)" }
     if {[string equal $fopt "hk2"]}   { set flabel "Nur HK2 (Schaltzeiten)" }
     if {[string equal $fopt "hk3"]}   { set flabel "Nur HK3 (Schalten)" }
+    if {[string equal $fopt "hk4"]}   { set flabel "Nur HK4 (Frostschutz)" }
     if {[string equal $fopt "hka"]}   { set flabel "Nur Au&szlig;entemperatur" }
     if {[string equal $fopt "hkk"]}   { set flabel "Nur Heizkurvenkontrolle" }
     if {[string equal $fopt "hkl"]}   { set flabel "Nur HK-Log (System)" }
@@ -284,6 +291,7 @@ if {$count == 0} {
     set pat_hk1 "*HK1-Log*"
     set pat_hk2 "*HK2-Log*"
     set pat_hk3 "*HK3-Log*"
+    set pat_hk4 "*HK4-Log*"
     set pat_hkl "HK-Log"
     foreach line $log_lines {
         set uline $line
@@ -310,6 +318,8 @@ if {$count == 0} {
             set rowclass " class=\"hk-log-hk2\""
         } elseif {[string match $pat_hk3 $src]} {
             set rowclass " class=\"hk-log-hk3\""
+        } elseif {[string match $pat_hk4 $src]} {
+            set rowclass " class=\"hk-log-hk4\""
         } elseif {[string match $pat_hkl $src]} {
             set rowclass " class=\"hk-log-hk\""
         }

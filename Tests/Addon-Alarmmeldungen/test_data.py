@@ -8,7 +8,7 @@ ROOT = Path("build/alarmmeldungen")
 ROOT.mkdir(parents=True, exist_ok=True)
 MODULE = "Addon/src/heizkalender/www/hkalerts-data.tcl"
 spec = importlib.util.spec_from_file_location(
-    "alarm_mock", "Tests/Skript3-Gemeinsame-Aktoren/test_gemeinsame_aktoren.py")
+    "alarm_mock", "Tests/HS-Frostschutz/hsc_mock.py")
 mock = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mock)
 
@@ -52,7 +52,7 @@ COMPILED = mock.compile_hsc(QUERY)
 
 def run_query(variables, prefix=None):
     class Collection:
-        def EnumUsedIDs(self): return list(range(len(variables)))
+        def EnumIDs(self): return list(range(len(variables)))
 
     class Dom:
         def GetObject(self, key):
@@ -80,8 +80,34 @@ class DataTests(unittest.TestCase):
     def test_selection(self):
         variables = [Variable("HK2-B"), Variable("HK-A"), Variable("HK3-Off", False),
                      Variable("HK2-Logic", subtype=0), Variable("HK2-String", kind=20),
-                     Variable("HKG-Raum-A"), Variable("UNREACH"), Variable("XHK2-Other")]
-        self.assertEqual(read_body(run_query(variables)), "2\n484b2d41\n\n484b322d42\n\n")
+                     Variable("HKG-Raum-A"), Variable("UNREACH"), Variable("XHK2-Other"),
+                     Variable("HK-Alarm-Frostschutz", description="Frost"),
+                     Variable("HK4-Aus", False), Variable("HK5-Fremd"), Variable("XHK4-Other")]
+        self.assertEqual(read_body(run_query(variables)),
+                         "3\n484b2d41\n\n"
+                         + "HK-Alarm-Frostschutz".encode().hex() + "\n" + "Frost".encode().hex() + "\n484b322d42\n\n")
+
+    def test_hk4_prefix_exact(self):
+        for prefix in ["", "A-", 'x\";[]$\\{}%-']:
+            body = run_query([Variable(prefix + "HK-Alarm-Frostschutz"),
+                              Variable("other-HK-Alarm-Frostschutz"),
+                              Variable("HK-Alarm-Frostschutz") if prefix else Variable("HK5-X")], prefix)
+            expected = "1\n" + "HK-Alarm-Frostschutz".encode().hex() + "\n\n"
+            self.assertEqual(read_body(body), expected)
+
+    def test_watchdog_with_hk4_prefix(self):
+        for prefix in [None, "", "A-", 'x\";[]$\\{}%-']:
+            p = prefix or ""
+            body = run_query([
+                Variable(p + "HK-Alarm-Frostschutz", description="Frost"),
+                Variable("WatchDog: no-internet", description="Netz"),
+                Variable("WatchDog: Off", False),
+                Variable("WatchDog: Logic", subtype=0),
+                Variable("other-WatchDog: Fremd"),
+            ], prefix)
+            expected = "2\n" + "HK-Alarm-Frostschutz".encode().hex() + "\n" + "Frost".encode().hex() + "\n"
+            expected += "WatchDog: no-internet".encode().hex() + "\n" + "Netz".encode().hex() + "\n"
+            self.assertEqual(read_body(body), expected)
 
     def test_prefix(self):
         for prefix in [None, "", "A-", 'x\";[]$\\{}%-']:

@@ -1,5 +1,6 @@
 """Sieben lokale CGI-Seiten mit Alarmfixtures, keine CCU oder Browserprüfung."""
 from pathlib import Path
+import html
 import re
 import subprocess
 import unittest
@@ -77,9 +78,9 @@ class PageTests(unittest.TestCase):
                     if count:
                         self.assertIn('Datei=HK-Log_2026-11-30.log', by_name['HK-Alarm-Protokollsicherung'])
                     if count >= 2:
-                        self.assertIn('Außentemperatur: Wetterabruf fehlgeschlagen', by_name['HK-Alarm-Aussentemperatur'])
+                        self.assertIn('Au&szlig;entemperatur: Wetterabruf fehlgeschlagen', by_name['HK-Alarm-Aussentemperatur'])
                     if count == 4:
-                        self.assertIn('äüé ' * 80, blocks[3])
+                        self.assertIn('&auml;&uuml;é ' * 80, blocks[3])
                         self.assertIn('A{ &lt;&gt;&amp;&quot; %0A\nZeile2', blocks[3])
             with self.subTest(page=page, failure=True):
                 html = self.render(page, "FAIL")
@@ -87,6 +88,51 @@ class PageTests(unittest.TestCase):
                 self.assertIn('class="hk-alert hk-alert-note"', html)
                 self.assertNotIn("SECRET-QUERY-ERROR", html)
                 self.assertNotIn('class="hk-alert hk-alert-warning"', html)
+
+    def test_renderer_umlauts_and_raw_html(self):
+        description = 'bis zur nächsten Prüfung: äöüÄÖÜß &:<>"\' &auml;'
+        renderer = ROOT / "Addon/src/heizkalender/www/hkalerts.tcl"
+        script = (f'source {{{renderer}}}\n'
+                  'set desc [encoding convertfrom utf-8 [binary format H* '
+                  + description.encode('utf-8').hex() + ']]\n'
+                  'puts [hk_alerts_html [list [list HK-Alarm-Frostschutz $desc]]]\n')
+        # Hex transportiert den Rohwert ohne Tcl-Quelltextinterpretation.
+        result = subprocess.run(
+            ["tclsh"],
+            input=script.encode('ascii'), capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, b"")
+        rendered = result.stdout.decode('ascii')
+        match = re.search(r'<p class="hk-alert-text">(.*?)</p>', rendered, re.S)
+        self.assertIsNotNone(match)
+        rendered_description = match.group(1)
+        self.assertEqual(rendered_description,
+                         'bis zur n&auml;chsten Pr&uuml;fung: '
+                         '&auml;&ouml;&uuml;&Auml;&Ouml;&Uuml;&szlig; '
+                         '&amp;:&lt;&gt;&quot;\' &amp;auml;')
+        self.assertEqual(html.unescape(rendered_description), description)
+        self.assertNotIn('<script', rendered)
+
+    def test_hk4_frost_alarm_title_on_all_pages(self):
+        for page in PAGES:
+            with self.subTest(page=page):
+                html = self.render(page, "HKALERTS_V1\nHK-Alarm-Frostschutz\t1\tKalt <Saal>\nHKALERTS_END\n")
+                blocks = re.findall(r'<div class="hk-alert hk-alert-warning"[^>]*>(.*?)</div>', html, re.S)
+                self.assertEqual(len(blocks), 1)
+                self.assertIn("<span>Alarm Frostschutz</span>", blocks[0])
+                self.assertIn("Kalt &lt;Saal&gt;", blocks[0])
+                self.assertNotIn("quitt", blocks[0].lower())
+
+    def test_standard_alarm_titles_on_all_pages(self):
+        for page in PAGES:
+            with self.subTest(page=page):
+                rendered = self.render(page, "HKALERTS_V1\nHK-Alarm-Termineinlesen\t1\tKalender\n"
+                                       "HK-Alarm-Temperaturabfrage\t1\tSensor\n"
+                                       "WatchDog: no-internet\t1\tNetz\nHKALERTS_END\n")
+                self.assertIn("<span>Alarm Termineinlesen</span>", rendered)
+                self.assertIn("<span>Alarm Temperaturabfrage</span>", rendered)
+                self.assertIn("<span>WatchDog: no-internet</span>", rendered)
+                self.assertNotIn("Technische Abfrage", rendered)
 
     def test_linebreak_css(self):
         css = (ROOT / "Addon/src/heizkalender/www/heizkalender.css").read_text()
@@ -104,7 +150,9 @@ class PageTests(unittest.TestCase):
         prefix = 'Test[.*]-'
         alarms = [("HK-Alarm-Protokollsicherung", "hk-alarm-protokollsicherung"),
                   ("HK-Alarm-Aussentemperatur", "hk-alarm-aussentemperatur"),
-                  ("HK-Alarm-Termineinlesen", "hk-alarm-termineinlesen")]
+                  ("HK-Alarm-Termineinlesen", "hk-alarm-termineinlesen"),
+                  ("HK-Alarm-Temperaturabfrage", "hk-alarm-temperaturabfrage"),
+                  ("HK-Alarm-Frostschutz", "hk-alarm-frostschutz")]
         description = 'Text <>&" sicher'
         body = "===PREFIX===" + prefix + "\n" + "".join(
             prefix + name + "\ttrue\t" + description + "\n" for name, anchor in alarms)
@@ -113,7 +161,7 @@ class PageTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertRegex(html, re.escape(prefix + name) + r' <a href="[^"]+#' + anchor
                                  + r'" target="_blank" class="hk-doc-link"')
-        self.assertEqual(html.count('Text &lt;&gt;&amp;&quot; sicher'), 3)
+        self.assertEqual(html.count('Text &lt;&gt;&amp;&quot; sicher'), len(alarms))
         self.assertNotIn(description, html)
         self.assertNotIn('class="hk-alert hk-alert-warning"', html)
 

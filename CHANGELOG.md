@@ -13,6 +13,37 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Separates manuelles HK4-Testskript für UG-Raum 1 mit internem Messwert von 2,4 °C. Es verwendet die Skript-4-Prüfung, erzeugt echte Anforderungen und gegebenenfalls einen Alarm, verändert aber keine Sensorwerte. Andere Räume werden mit ihren echten Messwerten geprüft; die Aktoransteuerung bleibt bei Skript 3.
+- Eigenes `HK-Skript 4_Frostschutz.hsc` für temperaturgeführte HS-Frostschutzanforderungen. Bei einem Messwert unter 7 °C (örtliche Fassung `ccu/egn`) und ungleich 0 werden die betroffenen Räume in `HK4-Frostschutz` eingetragen; bei erreichter Schwelle oder fehlendem gültigem Messwert entfällt die Anforderung. Skript 4 schaltet keine Aktoren und verändert keinen Raumstatus.
+- Eigenes Skript-4-Init für `HK4-Frostschutz`, den nativen Alarm `HK4-Alarm-Frostschutz` sowie `HK4-Log` und `HK4-Logging`. Neue Anforderungen werden mit Raumnamen und Messwerten zusammengefasst alarmiert; das eigene Logging bleibt separat schaltbar. Vorhandene Objekte und aktive Alarme bleiben erhalten.
+
+### Geändert
+
+- Skript 3: HK4-Anforderungen direkt bei der Verarbeitung prüfen statt eine zweite Frostschutzliste vorzubereiten; vorhandene Raumvariablen und den Treffer in der Raum-Aktoren-Liste wiederverwenden.
+- Frostschutzalarm von `HK4-Alarm-Frostschutz` in `HK-Alarm-Frostschutz` umbenannt. Zuständigkeit und separate Initialisierung durch Skript 4 bleiben erhalten. Skript, Addon, Tests und Dokumentationsanker angepasst; vorhandene CCU-Alarme vor der Übernahme manuell umbenennen, das Init übernimmt keine Umbenennung.
+- Skript 3: HK4-Frostschutz auf die aktuelle Standardsteuerung aufgesetzt. HS-Räume können auch im Frostschutz gemischte Schaltaktoren und Systemvariablen verwenden; Kalenderbedarf und Frostbedarf bleiben gemeinsam wirksam.
+- Skript 4: Temperaturquellen vor der Datenpunktabfrage als Gerätekanäle prüfen. Die konfigurierbare Frostschutzschwelle von 7 °C bleibt erhalten.
+- Addon-Version 0.14.0 beibehalten. Aktuelle Standardalarmnamen und WatchDog-Anzeige mit den vorhandenen HK4-Anzeigen und Dokumentationslinks zusammengeführt.
+- Skript 4 (örtliche Fassung `ccu/egn`): Frostschutzschwelle auf Empfehlung der Energieberatung von 5 auf 7 °C erhöht und über die Skriptvariable `fsGrenze` im Kopf einstellbar gemacht. Bei Nicht-0-Messwerten unter der eingestellten Grenze wird Bedarf angefordert, ab dieser Grenze entfernt. Grenzwerttests und Dokumentation angepasst; die historische separate Testkopie bleibt bei 5 °C.
+- Skript 4: Bewusst leere Temperaturquellen ohne wiederkehrenden Logeintrag überspringen. Diagnosen für eingetragene, aber fehlende Sensoren oder Temperaturdatenpunkte und für 0-Grad-Messwerte sowie die Protokollierung entfallener Anforderungen bleiben erhalten.
+- Skript 3 berücksichtigt Kalenderbedarf oder gültige HK4-Frostschutzanforderungen und bleibt alleiniger Schreiber von Aktoren und Raumstatus. Normales Ausschalten, Nachtschaltung und Auffangprüfung berücksichtigen diesen Bedarf; die vorbereitete Raum-Aktoren-Liste bleibt erhalten. Skript 2 berechnet wieder ausschließlich Kalender-Heizphasen. Eine zusätzliche raumübergreifende Bedarfsprüfung gemeinsam verwendeter Kanäle ist nicht enthalten.
+- Addon: Frostschutzanforderungen statt fester Schutzstunden in der Raumübersicht anzeigen. HK4-Variablen und Alarm in die Abfragen aufnehmen, eigene Dokumentationslinks und einen Skript-4-Logfilter ergänzen.
+- Addon-Raumübersicht: Frostschutzbedarf mit dem vorhandenen Warnsymbol vor dem Termin markieren, Symbol und Termintext dunkel-orange darstellen. Die zusätzliche sichtbare Textzeile entfällt; ohne Kalendertermin bleibt das Warnsymbol sichtbar.
+
+### Entfernt
+
+- Skript 3: Gesonderte Behandlung alter `-4`-Einträge entfernt. Vor der Umstellung muss Skript 2 die Schaltliste ohne solche Einträge neu aufgebaut haben.
+- Feste einstündige `-4`-Frostschutzphasen, die Unterstützung für `HK2-Frostschutz-Aktiv` und `HK2-Alarm-Frostschutz` sowie das bisherige Aktivierungstool. Bereits angelegte CCU-Variablen werden nicht automatisch gelöscht oder umbenannt. Zum Beenden des neuen Frostschutzes das Skript-4-Programm deaktivieren und die Anforderungsliste leeren.
+
+### Behoben
+
+- Skript 3: Bei einem neuen Dauer-Aus-Sonderbefehl und gültigem HS-Frostbedarf das unnötige AUS mit anschließendem EIN vermeiden. Frostbedarf behält Vorrang, der Raumstatus wird Ein und Dauer-Aus wird nicht wiederhergestellt.
+- Alarm-Init: Beschreibung des gemeinsamen Kalenderabrufalarms unabhängig von ChurchTools formuliert; Kommentar an die vier Standardalarme angepasst.
+- Addon-Alarmanzeige: Deutsche Umlaute und ß in externen Namen und Meldungstexten als HTML-Entities ausgeben, ohne gespeicherte Alarmtexte oder die übrige Zeichenkodierung zu verändern.
+- Lokale Prüfung der Wetter-Abrufzeitzeile an die bereits vorhandene HTML-Struktur der gemeinsamen Hinweisblöcke angepasst. Die Erwartungen an Zeitwerte, Warnungen und fehlende Werte bleiben unverändert.
+
 ## [2026-12-08]
 
 ### Hinzugefügt
@@ -48,7 +79,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - HeizkalenderInstallation: Version 5.3.2
 - HeizkalenderInstallation: Anlegen von Alarm Variablen etwas korrigiert. Internal(false) gesetzt und Wertezuweisung erst am Ende, des Anlegens.
 
-### Hoinzugefügt
+### Hinzugefügt
 
 - Skript 2: HK-Alarm-Temperaturabfrage eingeführt.
 - HeizkalenderInstallation: HK-Alarm-Temperaturabfrage hinzugefügt
@@ -67,7 +98,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Geändert
 
-- Skript 1: Google, ChurchDesk, iCal-Variante Aktivierung von Alarmvariablen ergänzt 
+- Skript 1: Google, ChurchDesk, iCal-Variante Aktivierung von Alarmvariablen ergänzt
 - HeizkalenderInstallation: Version 5.3.0
 - HeizkalenderInstallation: Anlegen neuer Alarmvariablen
 - Skript 1: ChurchDesk iCal. Bei einem Lesefehler einer Ressource werden die Daten der alten Schaltliste übernommen.

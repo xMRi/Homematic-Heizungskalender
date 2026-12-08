@@ -46,9 +46,9 @@ Heizungsmodelle sind nicht Gegenstand dieses Testmoduls.
 
 Das zusätzliche Debug-Modul führt den echten Quelltext unter
 `Tools/Debug+Test/Test-Alarmmeldungen.hsc` im Mock aus. Das kurze Skript setzt
-beide vorhandenen echten Alarmvariablen für Protokollsicherung und Wetter
+die drei Alarmvariablen für Protokollsicherung, Wetter und HK4-Frostschutz
 mit den exakten Beispieltexten auf TRUE. Die vorherige manuelle Einrichtung
 ist Voraussetzung; das Präfix kann direkt im Skript eingestellt werden.
 Es gibt bewusst keine Schutzprüfungen, Moduslogik oder Rücksetzung.
-Der Test prüft die vier gezielten Schreibzugriffe und die Aktualisierung,
+Der Test prüft die sechs gezielten Schreibzugriffe und die Aktualisierung,
 keine Aktor- oder Dateisteuerung. Eine CCU-Ausführung erfolgt durch den Mock nicht.

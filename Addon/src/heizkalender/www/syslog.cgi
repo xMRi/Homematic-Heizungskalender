@@ -152,7 +152,7 @@ if {$count == 0} {
         # Zeilenklasse fuer HK-Eintraege
         set rowclass ""
         if {[string match "*HK-*" $msg] || [string match "*HK1-*" $msg] ||
-            [string match "*HK2-*" $msg] || [string match "*HKG-*" $msg] ||
+            [string match "*HK2-*" $msg] || [string match "*HK4-*" $msg] || [string match "*HKG-*" $msg] ||
             [string match "*Heizkalender*" $msg] || [string match "*heizkalender*" $msg]} {
             set rowclass " class=\"hk-log-hk\""
         }

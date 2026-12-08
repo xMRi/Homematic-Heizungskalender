@@ -129,7 +129,7 @@ public:
 	struct SMRUEntry {
 		CString m_strHostName;
 		bool m_bCloudMatic;
-		CString m_strUserName, m_strPassword;
+		CString m_strUserName, m_strPassword, m_strPrefix;
 	};
 	std::list<SMRUEntry> m_lstMRU;
 

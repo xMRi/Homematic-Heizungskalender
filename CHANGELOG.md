@@ -13,11 +13,15 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-08]
+
 ### Hinzugefügt
 
 - Separates manuelles HK4-Testskript für UG-Raum 1 mit internem Messwert von 2,4 °C. Es verwendet die Skript-4-Prüfung, erzeugt echte Anforderungen und gegebenenfalls einen Alarm, verändert aber keine Sensorwerte. Andere Räume werden mit ihren echten Messwerten geprüft; die Aktoransteuerung bleibt bei Skript 3.
 - Eigenes `HK-Skript 4_Frostschutz.hsc` für temperaturgeführte HS-Frostschutzanforderungen. Bei einem Messwert unter 7 °C (örtliche Fassung `ccu/egn`) und ungleich 0 werden die betroffenen Räume in `HK4-Frostschutz` eingetragen; bei erreichter Schwelle oder fehlendem gültigem Messwert entfällt die Anforderung. Skript 4 schaltet keine Aktoren und verändert keinen Raumstatus.
 - Eigenes Skript-4-Init für `HK4-Frostschutz`, den nativen Alarm `HK4-Alarm-Frostschutz` sowie `HK4-Log` und `HK4-Logging`. Neue Anforderungen werden mit Raumnamen und Messwerten zusammengefasst alarmiert; das eigene Logging bleibt separat schaltbar. Vorhandene Objekte und aktive Alarme bleiben erhalten.
+- Tools: `Tool-Init-Variablen.hsc` legt die optionalen Zeichenketten `Tool-Reboot`, `Tool-Nach-dem-Reboot` und `Tool-Heizgruppen-Modus-Zurücksetzen` mit dem Standard-Init-Code an. Vorhandene Werte bleiben erhalten.
+
 
 ### Geändert
 
@@ -31,6 +35,9 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Skript 3 berücksichtigt Kalenderbedarf oder gültige HK4-Frostschutzanforderungen und bleibt alleiniger Schreiber von Aktoren und Raumstatus. Normales Ausschalten, Nachtschaltung und Auffangprüfung berücksichtigen diesen Bedarf; die vorbereitete Raum-Aktoren-Liste bleibt erhalten. Skript 2 berechnet wieder ausschließlich Kalender-Heizphasen. Eine zusätzliche raumübergreifende Bedarfsprüfung gemeinsam verwendeter Kanäle ist nicht enthalten.
 - Addon: Frostschutzanforderungen statt fester Schutzstunden in der Raumübersicht anzeigen. HK4-Variablen und Alarm in die Abfragen aufnehmen, eigene Dokumentationslinks und einen Skript-4-Logfilter ergänzen.
 - Addon-Raumübersicht: Frostschutzbedarf mit dem vorhandenen Warnsymbol vor dem Termin markieren, Symbol und Termintext dunkel-orange darstellen. Die zusätzliche sichtbare Textzeile entfällt; ohne Kalendertermin bleibt das Warnsymbol sichtbar.
+- CloudMatic-Diagramsicherung: Shell-Aufrufe an die Systemprotokollsicherung angeglichen. Die Sicherung schreibt synchron mit `printf`, protokolliert Schreibfehler und prüft das Zielverzeichnis auch bei USB-Symlinks.
+- Reboot-Tools: Bei leerer Programmliste wird die jeweilige optionale Systemvariable gelesen. Die bisherigen Programmlisten sind als vollständige, auskommentierte Deklarationen verfügbar.
+
 
 ### Entfernt
 
@@ -43,20 +50,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Alarm-Init: Beschreibung des gemeinsamen Kalenderabrufalarms unabhängig von ChurchTools formuliert; Kommentar an die vier Standardalarme angepasst.
 - Addon-Alarmanzeige: Deutsche Umlaute und ß in externen Namen und Meldungstexten als HTML-Entities ausgeben, ohne gespeicherte Alarmtexte oder die übrige Zeichenkodierung zu verändern.
 - Lokale Prüfung der Wetter-Abrufzeitzeile an die bereits vorhandene HTML-Struktur der gemeinsamen Hinweisblöcke angepasst. Die Erwartungen an Zeitwerte, Warnungen und fehlende Werte bleiben unverändert.
-
-## [2026-12-08]
-
-### Hinzugefügt
-
-- Tools: `Tool-Init-Variablen.hsc` legt die optionalen Zeichenketten `Tool-Reboot`, `Tool-Nach-dem-Reboot` und `Tool-Heizgruppen-Modus-Zurücksetzen` mit dem Standard-Init-Code an. Vorhandene Werte bleiben erhalten.
-
-### Geändert
-
-- CloudMatic-Diagramsicherung: Shell-Aufrufe an die Systemprotokollsicherung angeglichen. Die Sicherung schreibt synchron mit `printf`, protokolliert Schreibfehler und prüft das Zielverzeichnis auch bei USB-Symlinks.
-- Reboot-Tools: Bei leerer Programmliste wird die jeweilige optionale Systemvariable gelesen. Die bisherigen Programmlisten sind als vollständige, auskommentierte Deklarationen verfügbar.
-
-### Behoben
-
+- HeizkalenderInstallation: Das Präfix wird pro Host gespeichert. Beim Wechsel in der Host-Auswahlliste lädt der Installer das zugehörige Präfix. Fehlt ein gespeicherter Wert, wird das Präfixfeld geleert.
 - Protokollsicherung: Fehlende Datenpunkte können beim Formatieren archivierter Werte keinen ungeschützten ID-Aufruf mehr auslösen.
 
 ## [2026-12-07]

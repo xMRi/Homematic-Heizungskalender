@@ -66,6 +66,7 @@ protected:
 	afx_msg void OnBnClickedAbout();
 	afx_msg void OnCbnSelchangeCbMode();
 	afx_msg void OnCbnSelchangeCbHost();
+	afx_msg void OnCbnEditchangeCbHost();
 	afx_msg void OnBnClickedBtReadres();
 };
 

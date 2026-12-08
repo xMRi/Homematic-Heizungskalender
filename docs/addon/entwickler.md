@@ -59,12 +59,48 @@ Ab 0.13.0 binden alle sieben HTML-CGIs `hkalerts.tcl` relativ zum eigenen
 Skriptpfad ein und geben `hk_alerts_render` unmittelbar nach der Navigation aus.
 Download- und Versionsabruf-Endpunkte erhalten keinen HTML-Warnblock.
 
-`hkalerts-data.tcl` liefert über `hk_alerts_read` eine Liste aus Namen und
-Beschreibungen gesetzter Alarmvariablen. Die ReGa-Abfrage liest den gewählten
-`HK-Addon-Prefix` selbst und berücksichtigt nur die passenden `HK-`, `HK1-`,
-`HK2-` und `HK3-`-Namen mit binärem Alarmtyp. Normale Logikvariablen und
-Geräte-Servicemeldungen werden nicht übernommen. Die Logseiten laden
-`tclrega.so` erst bei Bedarf; vorhandene ReGa-Befehle bleiben erhalten.
+`hkalerts-data.tcl` liefert über `hk_alerts_read` die Namen und Beschreibungen gesetzter Alarmvariablen. Die ReGa-Abfrage liest den eingestellten `HK-Addon-Prefix` selbst aus und berücksichtigt die dazu passenden binären Alarmvariablen mit den Namenspräfixen `HK-`, `HK1-`, `HK2-` und `HK3-`.
+Unabhängig vom eingestellten `HK-Addon-Prefix` enthält die Liste auch alle ausgelösten Systemalarme, deren Name mit `WatchDog:` beginnt. Normale Logikvariablen und Geräte-Servicemeldungen bleiben unberücksichtigt.
+
+**Bekannte WatchDog-Alarme (OpenCCU) **
+
+| Typ / Kategorie | WatchDog-Alarm | Bedeutung / Auslöser |
+| :--- | :--- | :--- |
+| **Dienste & Prozesse** | `WatchDog: crond-restart` | Zeitsteuerungs-Dienst (*crond*) wurde neu gestartet. |
+| **Dienste & Prozesse** | `WatchDog: dbus-restart` | Systembus-Dienst (*dbus*) wurde neu gestartet. |
+| **Dienste & Prozesse** | `WatchDog: hmipserver-restart` | Homematic IP Server (*HMIPServer*) wurde neu gestartet. |
+| **Dienste & Prozesse** | `WatchDog: hs485d-restart` | Wired-Daemon (*hs485d*) für Homematic Wired wurde neu gestartet. |
+| **Dienste & Prozesse** | `WatchDog: irqbalance-restart` | Dienst zur Interrupt-Verteilung (*irqbalance*) wurde neu gestartet. |
+| **Dienste & Prozesse** | `WatchDog: klogd-restart` | Kernel-Logging-Dienst (*klogd*) wurde neu gestartet. |
+| **Dienste & Prozesse** | `WatchDog: lighttpd-restart` | Webserver (*lighttpd*) der WebUI wurde neu gestartet. |
+| **Dienste & Prozesse** | `WatchDog: multimacd-restart` | Multiplexer-Daemon (*multimacd*) für gemeinsame Funkmodul-Nutzung wurde neu gestartet. |
+| **Dienste & Prozesse** | `WatchDog: regahss-restart` | Logikschicht (*ReGaHss*) ist abgestürzt oder hat nicht mehr reagiert und wurde neu gestartet. |
+| **Dienste & Prozesse** | `WatchDog: rfd-restart` | Funk-Daemon (*rfd*) für klassisches Homematic (BidCoS-RF) wurde neu gestartet. |
+| **Dienste & Prozesse** | `WatchDog: rngd-restart` | Zufallszahlengenerator-Dienst (*rngd*) wurde neu gestartet. |
+| **Dienste & Prozesse** | `WatchDog: ssdpd-restart` | UPnP-Erkennungsdienst (*ssdpd*) wurde neu gestartet. |
+| **Dienste & Prozesse** | `WatchDog: syslogd-restart` | System-Logging-Dienst (*syslogd*) wurde neu gestartet. |
+| **Dienste & Prozesse** | `WatchDog: tailscaled-restart` | Tailscale-VPN-Dienst (*tailscaled*) wurde neu gestartet. |
+| **Dienste & Prozesse** | `WatchDog: udevd-restart` | Geräteverwaltungs-Dienst (*udevd*) wurde neu gestartet. |
+| **Hardware & Strom** | `WatchDog: high-temp` | CPU- oder Systemtemperatur hat den kritischen Schwellenwert überschritten. |
+| **Hardware & Strom** | `WatchDog: rpi-rf-mod` | Funkmodul (*RPI-RF-MOD* / *HmIP-RFUSB*) nicht erkannt oder Kommunikationsfehler. |
+| **Hardware & Strom** | `WatchDog: under-voltage` | Unterspannung erkannt (meist zu schwaches Netzteil oder defektes Kabel am Raspberry Pi). |
+| **Hardware & Strom** | `WatchDog: usb3-gpio` | Gerät an einem blauen USB-3.0-Port (Raspberry Pi 4) stört das GPIO-Funkmodul. |
+| **Netzwerk & Internet** | `WatchDog: eth0-carrier` | Netzwerkkabel getrennt oder Link-Verlust am Ethernet-Anschluss (`eth0`). |
+| **Netzwerk & Internet** | `WatchDog: hb-rf-eth-connection` | Netzwerkverbindung zur abgesetzten Funkmodul-Platine *HB-RF-ETH* unterbrochen. |
+| **Netzwerk & Internet** | `WatchDog: no-internet` | Keine Internetverbindung über mehrere Prüfzyklen hinweg erreichbar. |
+| **Netzwerk & Internet** | `WatchDog: wlan0-carrier` | WLAN-Verbindung (`wlan0`) abgebrochen. |
+| **Sicherheit** | `WatchDog: port-forwarding` | Unsichere Portweiterleitung aus dem Internet direkt auf die OpenCCU erkannt. |
+| **Speicher & System** | `WatchDog: bad-blocks` | Defekte Speicherblöcke auf der SD-Karte oder dem Datenträger erkannt. |
+| **Speicher & System** | `WatchDog: cpu-usage` | CPU-Auslastung über längere Zeit extrem hoch. |
+| **Speicher & System** | `WatchDog: disk-space` | Freier Speicherplatz auf `/usr/local` oder im Root-Dateisystem wird knapp. |
+| **Speicher & System** | `WatchDog: emmc-wear` | Verschleißgrenze (Wear Leveling > 90 %) des internen eMMC-Speichers erreicht. |
+| **Speicher & System** | `WatchDog: memory-usage` | Arbeitsspeicher (RAM) dauerhaft stark ausgelastet. |
+| **Speicher & System** | `WatchDog: unclean-shutdown` | System wurde beim letzten Mal nicht sauber heruntergefahren (z. B. Stromausfall). |
+| **Speicher & System** | `WatchDog: usb-ro` | Angeschlossener USB-Speicherstick ist wegen Fehlern nur noch lesbar (*read-only*). |
+| **Speicher & System** | `WatchDog: userfs-ro` | Benutzer-Dateisystem (`/usr/local`) wurde wegen Dateisystemfehlern auf *nur-lesen* gesetzt. |
+
+
+Die Logseiten laden `tclrega.so` erst bei Bedarf. Bereits vorhandene ReGa-Befehle bleiben erhalten.
 
 Das Datenprotokoll besitzt eindeutige Start- und Endmarkierungen. Prozentzeichen,
 Tabulatoren, Zeilenumbrüche und geschweifte Klammern werden vor der Ausgabe

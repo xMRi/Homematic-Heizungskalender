@@ -104,8 +104,8 @@ Wetter-Ersatzverhalten und
 Protokollsicherung behalten ihre bisherigen Abläufe. Es gibt keinen Alarm
 allein wegen eines leeren Kalenders und keine zusätzliche Sensor-Altersprüfung.
 
-`Skripte/HK-Init-Variablen Alarmmeldungen.hsc` legt die drei bisherigen
-Fehleralarmvariablen manuell an. `Skripte/HK-Init-Skript 4_Frostschutz.hsc`
+`Skripte/HK-Init-Variablen Alarmmeldungen.hsc` legt die vier
+Standard-Fehleralarmvariablen manuell an. `Skripte/HK-Init-Skript 4_Frostschutz.hsc`
 richtet zusätzlich `HK4-Alarm-Frostschutz` ein. Beide verwenden native
 `OT_ALARMDP`-Systemalarme mit binärer Alarmbedingung und inaktivem
 Startwert an. `AlType(atSystem)` legt den Systemalarmtyp fest;
@@ -145,13 +145,21 @@ Geokoordinaten und das Alter eines vorhandenen Temperaturwerts sind nicht
 Teil dieses Alarmfalls. Temperaturwerte, Abrufzeitstempel und die bisherige
 Heizungsberechnung werden durch die Alarmierung nicht verändert.
 
-### HK1-Alarm-Termineinlesen
+### HK-Alarm-Termineinlesen
 
 Alle `HK-Skript 1 <Varianten> .hsc` setzen den Alarm im bereits vorhandenen Fehlerzweig, nach Log- und DEBUG-Ausgabe und vor dem Abbruch.
 Eine gültige leere Antwort löst keinen Alarm aus. Eine etwaige Sonderbefehlsperre
 bleibt unverändert.
 
-Tritt beim Einlesen der Termine ein Fehler auf, setzen alle Skriptvarianten die Alarmvariable `HK1-Alarm-Termineinlesen`. Bereits eingelesene Termine bleiben erhalten, sofern sie noch nicht abgelaufen sind. Der Heizkalender kann die Heizung für diese Termine weiterhin wie geplant schalten. Ein kurzfristiger Ausfall der Internetverbindung beeinträchtigt den Heizbetrieb daher nicht, solange die anstehenden Termine bereits eingelesen wurden.
+Tritt beim Einlesen der Termine ein Fehler auf, setzen alle Skriptvarianten die Alarmvariable `HK-Alarm-Termineinlesen`. Bereits eingelesene Termine bleiben erhalten, sofern sie noch nicht abgelaufen sind. Der Heizkalender kann die Heizung für diese Termine weiterhin wie geplant schalten. Ein kurzfristiger Ausfall der Internetverbindung beeinträchtigt den Heizbetrieb daher nicht, solange die anstehenden Termine bereits eingelesen wurden.
+
+### HK-Alarm-Temperaturabfrage
+
+Das `HK-Skript 2` verwendet die gemessene Ist-Temperatur des Raums, um die Vorheizzeit zu berechnen. Nach einem Neustart der CCU kann es einige Zeit dauern, bis der Temperatursensor wieder Funkkontakt hat. Bis dahin liefert die Temperaturabfrage den Wert `0 °C`.
+
+Liegt mehr als eine Stunde nach dem Neustart weiterhin kein Messwert vor, verwendet das Skript für die Berechnung den höheren der beiden Werte aus Außentemperatur und Grundtemperatur des Raums.
+
+Gleichzeitig löst das Skript den Alarm `HK-Alarm-Temperaturabfrage` aus und gibt den Namen des betroffenen Raums an. Sind mehrere Räume betroffen, zeigt der Alarm nur den zuletzt geprüften Raum mit fehlendem Messwert an.
 
 ### Wiederholungen und Quittierung
 
@@ -305,7 +313,7 @@ Status;Modus;Heiztyp;Wohlfühltemp[/Grundtemp];Vorheizzeit[*Faktor[*MindestMin]]
 | Feld | Index | Typ | Werte |
 | :--- | :---: | :--- | :--- |
 | Status | 0 | Integer | `0` = Aus, `1` = aktive Heizphase, `2` = Dauer-Aus, `3` = Dauer-Ein |
-| Modus | 1 | String | `H` = Heizen, `S` = Schalten, `HS` = Heizen + Schalten, `V` = Variable setzen |
+| Modus | 1 | String | `H` = Heizen, `S` = Schalten, `HS` = Heizen + Schalten |
 | Heiztyp | 2 | String | `IP`, `RT`, `TC`, `IT` (Thermostate), `SW` (Schalt-Aktor) |
 | Wohlfühltemp | 3 | Float | Zieltemperatur in °C |
 | Grundtemp | 3 | Float | Optional, Suffix `/Grundtemp`: raumindividuelle Grundtemperatur in °C (z.B. `21/16`) |
@@ -313,8 +321,8 @@ Status;Modus;Heiztyp;Wohlfühltemp[/Grundtemp];Vorheizzeit[*Faktor[*MindestMin]]
 | Faktor | 4 | Float | Optional, Suffix `*Faktor`: Skalierungsfaktor für den kurvenbasierten Anteil der Vorheizzeit (0,20–5,0). Gesamtvorheizzeit = Offset + Faktor × HK2-Kurve(Außentemperatur); z.B. `60*1.5` |
 | MindestMin | 4 | Integer | Optional, zweiter Suffix `*Faktor*MindestMin`: Mindest-Vorlaufzeit in Minuten (1–480, Default 15); verhindert, dass faktor2HeizBedarf die Zeit bei IST nahe ZIEL wegrechnet |
 | VorzeitAus | 5 | Integer | Minuten vor Terminende, nach denen abgeschaltet wird |
-| Aktor-/Sensorkanal | 6 | String | In `H` Steuerungs- und Temperaturkanal, in `HS` nur Temperaturquelle; in `S` erster Schaltaktor, in `V` Variable |
-| Weitere Aktoren | 7+ | String | Zusätzliche Steuerobjekte; in `HS` beginnt hier die Schaltaktorenliste. Der Installer bietet einen Steuerungskanal beziehungsweise in `HS` eine Temperaturquelle und einen Schaltkanal. |
+| Aktor-/Sensorkanal | 6 | String | In `H` Steuerungs- und Temperaturkanal, in `HS` nur Temperaturquelle; in `S` erstes Schaltobjekt (Schaltaktor oder Systemvariable) |
+| Weitere Aktoren | 7+ | String | Zusätzliche Steuerobjekte; in `HS` beginnt hier die Schaltaktorenliste. Im Installer wird in `HS` die Temperaturquelle getrennt von den nachfolgenden Schaltobjekten erfasst. |
 
 Die Indizes zählen ab 0: Index 6 ist das siebte Semikolonfeld. Normales Heizen setzt Status 1 beziehungsweise 0; `#AUS#` setzt 2, `#EIN#` setzt 3 und `#RESET#`/`#NORMAL#` hebt einen Dauerzustand auf. Die negativen Steuerungscodes in `HK1-Schaltliste` sind davon getrennt zu betrachten.
 
@@ -335,8 +343,8 @@ Beispiele:
 - `0;HS;SW;21;0;30;BidCoS-RF.ABC12345:1;BidCoS-RF.DEF67890:1`
     Heizen + Schalten, keine abweichende Grundtemperatur, keine individuelle Vorheizzeit, 30 min vor Terminende aus, keine abweichende minimale Vorheizzeit (15min Default)
     Thermostat an Feld 6, ein Schaltaktor an Feld 7
-- `0;V;SW;21;0;0;xyz`
-    Variable *xyz*, auf true setzen
+- `0;S;SW;21;0;0;xyz`
+    Systemvariable *xyz* zeitgesteuert ein- und ausschalten
 
 #### Betriebsmodi im Detail
 
@@ -352,8 +360,8 @@ Steuert einen Thermostat (z.B. HmIP-eTRV) über dessen Solltemperatur.
 
 | Eigenschaft | Verhalten |
 | :--- | :--- |
-| Aktor-Typ | Thermostatkanal ab Feld 6; Ansteuerung über `DPByHssDP` mit Thermostat-Parameter (`SET_POINT_TEMPERATURE`, `SET_TEMPERATURE` etc. je nach Heiztyp) |
-| Sensor (Feld 6) | Temperatur und Luftfeuchte vom Steuerkanal, sofern die jeweiligen Datenpunkte vorhanden sind |
+| Aktor-Typ | Thermostatkanäle und Systemvariablen ab Feld 6; bei Thermostatkanälen Ansteuerung über `DPByHssDP` mit Thermostat-Parameter (`SET_POINT_TEMPERATURE`, `SET_TEMPERATURE` etc. je nach Heiztyp) |
+| Sensor (Feld 6) | Temperatur und Luftfeuchte vom ersten Steuerkanal, sofern die jeweiligen Datenpunkte vorhanden sind. Steht dort eine Systemvariable, greift die bestehende Berechnung ohne Raum-Sensorwerte. |
 | Vorheizzeit | Vollständig wirksam: Offset + Faktor × HK2-Kurve(AT), skaliert mit faktor2HeizBedarf (IST-Temperatur-Korrektur) |
 | AT-Schwelle | Heizvorgang wird unterdrückt wenn Außentemperatur ≥ `HK2-A.Temp.Grenze` |
 | Einschalten | Setzt Solltemperatur (Wohlfühltemp) am Thermostat |
@@ -368,7 +376,7 @@ separatem Stellantrieb.
 
 | Eigenschaft | Verhalten |
 | :--- | :--- |
-| Aktor-Typ | Thermostat an Feld 6 (nur als Sensor), Schaltaktor(en) ab Feld 7; Ansteuerung über `DPByHssDP("STATE")` |
+| Aktor-Typ | Thermostat an Feld 6 (nur als Sensor), Schaltobjekte ab Feld 7 (Schaltaktoren oder Systemvariablen) |
 | Sensor (Feld 6) | CCU-Gerätekanal des Thermostats — wird für IST-Temperatur gelesen |
 | Vorheizzeit | Wie `H`: Offset + Faktor × HK2-Kurve(AT), skaliert mit faktor2HeizBedarf (IST-Temperatur-Korrektur) |
 | AT-Schwelle | Wie `H`: Heizvorgang wird unterdrückt wenn AT ≥ Grenze |
@@ -401,33 +409,15 @@ Temperatursteuerung.
 
 | Eigenschaft | Verhalten |
 | :--- | :--- |
-| Aktor-Typ | Erster Schaltaktor an Index 6; Ansteuerung über `DPByHssDP("STATE")` |
-| Sensor | Keine getrennte Temperaturquelle für die Vorheizberechnung; Index 6 enthält den Schaltaktor |
+| Aktor-Typ | Erstes Schaltobjekt an Index 6 |
+| Sensor | Keine getrennte Temperaturquelle für die Vorheizberechnung; Index 6 enthält das erste Schaltobjekt |
 | Vorheizzeit | Nur der feste Offset (Feld 4) wird verwendet; kein faktor1HK2Kurve, kein faktor2HeizBedarf, keine HK2-Kurve |
 | AT-Schwelle | **Keine** — Schaltvorgang wird immer ausgeführt, unabhängig von der Außentemperatur |
-| Einschalten | `State(1)` auf dem Schaltaktor |
-| Ausschalten | `State(0)` auf dem Schaltaktor |
+| Einschalten | `State(1)` auf dem Schaltobjekt |
+| Ausschalten | `State(0)` auf dem Schaltobjekt |
 | Heizkurvenkontrolle | Übersprungen |
 
-##### `V` — Variable setzen
-
-Setzt eine CCU-Systemvariable auf `true`/`false` statt einen physischen
-Aktor zu schalten. Nützlich für Automatisierungen, die auf
-Systemvariablen reagieren (z.B. Lüftung, Beschattung, Benachrichtigungen).
-
-| Eigenschaft | Verhalten |
-| :--- | :--- |
-| Aktor-Typ | CCU-Systemvariable an Index 6; kein `DPByHssDP`, das Variablenobjekt wird direkt über `State()` gesetzt |
-| Sensor | Keine getrennte Temperaturquelle; Index 6 enthält den Variablennamen |
-| Vorheizzeit | Nur der feste Offset (Feld 4); kein faktor1HK2Kurve, kein faktor2HeizBedarf, keine HK2-Kurve |
-| AT-Schwelle | **Keine** — Variable wird immer gesetzt, unabhängig von der Außentemperatur |
-| Einschalten | `State(1)` auf der Systemvariable |
-| Ausschalten | `State(0)` auf der Systemvariable |
-| Heizkurvenkontrolle | Übersprungen |
-
-> **Achtung:** Im Modus `V` darf `DPByHssDP` auf den konfigurierten Variablenobjekten
-> nicht aufgerufen werden. Systemvariablen haben keine HSS-Datenpunkte.
-> Code, der auf Felder der Raumvariable zugreift, muss den Modus prüfen.
+In `H` und `S` beginnt die Aktorenliste an Index 6, in `HS` nach der Temperaturquelle an Index 7. Schaltaktoren werden über `DPByHssDP("STATE")` angesteuert. CCU-Systemvariablen erhalten `State(1)` oder `State(0)` direkt auf dem Variablenobjekt. Beide Objekttypen können in einer Schaltliste stehen.
 
 #### Gemeinsam verwendete Schaltaktoren
 
@@ -460,8 +450,7 @@ den Zustand eines gemeinsam verwendeten Relais. Fehlende Steuerobjekte und
 Datenpunkte werden weiterhin einzeln behandelt, ohne neue Gesamtprüfung oder
 Funkbestätigung.
 
-Thermostatsteuerung (`H`), Variablensteuerung (`V`) und die direkten
-Kalender-Sonderbefehle bleiben von dieser Terminende-Korrektur unberührt.
+Thermostatsteuerung (`H`) und die direkten Kalender-Sonderbefehle bleiben von dieser Terminende-Korrektur unberührt.
 Insbesondere sind ausdrückliche Sonderbefehle kein Bestandteil der
 raumübergreifenden Bedarfssicherung. Es sind keine neuen Systemvariablen oder
 Installer-Anpassungen nötig. Lokale Quellblock-Mocktests stehen unter
@@ -484,7 +473,7 @@ RessourcenID;Startzeit;Endezeit;Steuerung;Modus;RessourcenID;Startzeit;...
 | Startzeit | Datum | Terminbeginn im Format yyyy-mm-dd hh:mm:ss |
 | Endezeit | Datum | Terminende im Terminbeginn im Format yyyy-mm-dd hh:mm:ss |
 | Spezielle Steuerbefehle | Numerisch / Fließkomma | `0` = normal, `-1` = `#AUS#`, `-2` = `#EIN#`, `-3` = `#RESET#`/`#NORMAL#`; positive Zahl = Temperaturvorgabe, auch mit Nachkommastellen |
-| Modus | String | `H` = Heizen, `S` = Schalten, `HS` = Heizen+Schalten, `V` = Variable setzen |
+| Modus | String | `H` = Heizen, `S` = Schalten, `HS` = Heizen+Schalten |
 
 Trennzeichen:
 
@@ -565,21 +554,25 @@ Bei einer Installation mit Präfix enthalten die Referenzen diesen Präfix.
 Skript 4 liest `HK2-HKG-Liste`, löst `+`-Zuordnungen auf und prüft jeden
 konfigurierten HS-Raum einmal. Es liest ausschließlich Feld 6 über
 `ACTUAL_TEMPERATURE` oder ersatzweise `TEMPERATURE`. Ein vorhandener Messwert
-unter 7 °C und ungleich 0 erzeugt eine Anforderung. H, S und V bleiben unberührt.
-Die 7-°C-Schwelle ist eine örtliche Anpassung im Branch `ccu/egn` vom
-07.12.2026 auf Empfehlung der Energieberatung; zuvor galten 5 °C.
+unter 7 °C und ungleich 0 erzeugt eine Anforderung. H und S bleiben unberührt.
+Die 7-°C-Schwelle ist eine örtliche Anpassung vom 07.12.2026 auf Empfehlung
+der Energieberatung; zuvor galten 5 °C. Sie bleibt beim Umbau auf den
+Standard `37df361` im Branch `feat/frostschutz` erhalten.
 Die Skriptvariable `real fsGrenze=7.0;` im Kopf von Skript 4 legt die
 Schwelle in Grad Celsius fest. Sie ist keine CCU-Systemvariable. Bei einer
 Anpassung gelten Anforderung und Entfall relativ zu diesem Wert.
 
 Die Liste wird bei jedem Lauf aus den aktuellen Messwerten neu aufgebaut.
 Ein Raum ab 7 °C, mit 0 °C, leerer Temperaturquelle oder fehlendem
-Sensor-/Datenpunktobjekt erhält keine Anforderung. Ein bisheriger Eintrag
+Sensor-/Datenpunktobjekt erhält keine Anforderung. Die Temperaturquelle muss
+ein Gerätekanal (`OT_CHANNEL`) sein; eine Systemvariable an dieser Position
+ist keine gültige Temperaturquelle. Ein bisheriger Eintrag
 wird dann entfernt; eine Diagnose benötigt Logging oder DEBUG. Es gibt keine
 Sensoraltersprüfung und keinen Grund-/Außentemperatur-Ersatzwert.
 
 Bewusst leere Sensorfelder werden ohne wiederkehrende Diagnose übersprungen.
-Bei eingetragener, aber fehlender Temperaturquelle, fehlendem Temperaturdatenpunkt
+Bei eingetragener, aber fehlender oder nicht als Gerätekanal geeigneter
+Temperaturquelle, fehlendem Temperaturdatenpunkt
 oder einem Messwert von 0 bleibt die Diagnose über Logging beziehungsweise DEBUG
 erhalten. Der Entfall einer bisherigen Anforderung wird weiterhin protokolliert.
 
@@ -588,6 +581,10 @@ solange der Raum kalt ist. Skript 3 berücksichtigt normalen Kalenderbedarf
 oder gültigen Frostschutzbedarf und bleibt alleiniger Schreiber von Aktoren
 und Raumstatus. Es validiert die Liste erneut gegen die konfigurierten HS-Räume,
 verwendet die vorbereitete `RaumAktorenListe` und überspringt die Temperaturquelle.
+Die folgenden Schaltziele können Gerätekanäle und boolesche Systemvariablen
+in derselben Liste sein. Bei Frostbeginn setzt Skript 3 Kanal-`STATE` auf `1`
+und Variablen direkt auf `true`. Beim Ende des gesamten Bedarfs setzt die
+Standardsteuerung diese Ziele wieder auf `0` beziehungsweise `false`.
 Normales Terminende, Nachtschaltung und Auffangprüfung dürfen eine gültige
 Anforderung desselben Raums nicht beenden. Wird sie entfernt, bleibt ein
 noch aktiver Kalenderbedarf erhalten; andernfalls greift die Auffangprüfung.

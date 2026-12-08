@@ -6,6 +6,10 @@ Skripte mit dem Namenskürzel _Skript 1_ beschreiben die verschiedenen Methoden 
 Das _Skript 2_ ist das Hauptskript zum Berechnen der Schaltzeiten.
 Das _Skript 3_ ist das Hauptskript zum Schalten der Heizung.
 
+Die optionalen Systemvariablen `Tool-Reboot`, `Tool-Nach-dem-Reboot` und
+`Tool-Heizgruppen-Modus-Zurücksetzen` sind in der
+[Tools-Dokumentation](../tools/readme.md#optionale-systemvariablen-anlegen) beschrieben.
+
 ## HeizkalenderInstallation.exe
 
 Die HeizkalenderInstallation.exe dient zur Installation und Einrichtung der verschiedenen Skriptvarianten. Dieses Programm kann bestehende Installationen aktualisieren oder kann einfach neue Installationen erzeugen.
@@ -117,7 +121,7 @@ Dieses Skript legt alle Systemvariablen an, die für das Berechnungs- und das Sc
 | HK2-Aussentemperatur-Aktuell | Optional. Momentaner Außentemperaturwert der letzten vollen Stunde (kein Durchschnitt). Wird vom AT-Skript geschrieben, nur wenn die Variable vorhanden ist. Dient zur Anzeige und als Diagnosewert. |
 | HK2-Aussentemperatur-Abrufzeit | Optional. Zeitpunkt des letzten erfolgreichen Open-Meteo-Abrufs als lesbarer lokaler Datum-/Zeittext `JJJJ-MM-TT HH:MM:SS` in einer Zeichenkette. Wird auch bei unveränderter Temperatur aktualisiert; dient der Aktualitätsanzeige im Addon. Manuell anlegen, siehe Abschnitt zum Außentemperatur-Skript. |
 | HK2-Hand-Temp | Wenn `true` Vorrang einer manuell am Thermostat eingestellten Temperatur beim Ausschalten |
-| HK2-Hand-Grundtemp | Wenn `true` aktiviert die Nachtschaltung. `HK-Skript 3` prüft täglich zwischen 00:57 und 01:03 Uhr alle Räume und setzt sie auf Grundtemperatur, sofern kein aktiver Termin (Schaltzustand=1) vorliegt. Bei Heizräumen (HSFlag=H) wird die Solltemperatur am Thermostat gesetzt, bei Schaltaktoren (HSFlag=S/HS) wird der Aktor ausgeschaltet. Die Prüfung erfolgt direkt am Aktor, nicht nur in der Systemvariablen. |
+| HK2-Hand-Grundtemp | Wenn `true` aktiviert die Nachtschaltung. `HK-Skript 3` prüft täglich zwischen 00:57 und 01:03 Uhr alle Räume und setzt sie auf Grundtemperatur, sofern kein aktiver Termin (Schaltzustand=1) vorliegt. Bei Heizräumen (HSFlag=H) wird die Solltemperatur am Thermostat gesetzt, bei Schaltobjekten (HSFlag=S/HS) wird der Aktor oder die Systemvariable ausgeschaltet. Die Prüfung erfolgt direkt am Aktor, nicht nur in der Systemvariablen. |
 | HK2-VorzeitAus | Globale Grundoffsetzeit in Minuten, um die vor Terminende ausgeschaltet wird. Wird nur bei Heizvorgängen angewendet, nicht bei reinem Schalten. Gegenstück zu HK2-Kurvenversatz (Einschalt-Offset). Default: 0 |
 | HK2-Kurvenversatz | Globale Grundoffsetzeit in Minuten, um die vor Terminbeginn eingeschaltet wird. Wird nur bei Heizvorgängen angewendet, nicht bei reinem Schalten. Gegenstück zu HK2-VorzeitAus (Ausschalt-Offset). Default: 0 |
 | HK2-Kurve | Heizkurve: 8 Vorlaufzeiten in Minuten zu den Außentemperatur-Stützpunkten −10, −5, 0, 8, 10, 12, 15, 17,5 °C (semikolongetrennt). Zwischen den Stützpunkten interpoliert `HK-Skript 2` linear; der höchste Wert (bei tiefster Außentemperatur) ist die längste Vorheizzeit. Installation-Default (konservativ): `162;130;100;59;50;41;30;20` (max. 162 min ≈ 2,7 h). Als Orientierungshilfe sind drei Beispielkurven bekannt (konservativ / mittel / großzügig); Details und eine vollständige Vergleichstabelle siehe [Anwenderhandbuch](../heizkalender/anwenderhandbuch.md) und [../heizkalender/heizsteuerung-vorheizzeit.md](../heizkalender/heizsteuerung-vorheizzeit.md). |
@@ -183,14 +187,15 @@ einen Namenspräfix wie in den betroffenen produktiven Skripten setzen.
 | --- | --- |
 | [HK-Alarm-Protokollsicherung](../heizkalender/entwickler.md#hk-alarm-protokollsicherung) | Nicht verfügbares Sicherungsverzeichnis oder erkannter Schreibfehler |
 | [HK-Alarm-Aussentemperatur](../heizkalender/entwickler.md#hk-alarm-aussentemperatur) | Open-Meteo-Abruf nach zehn erfolglosen Versuchen |
-| [HK1-Alarm-Termineinlesen](../heizkalender/entwickler.md#hk1-alarm-termineinlesen) | Fehler beim Einlesen der Kalenderdaten |
+| [HK-Alarm-Temperaturabfrage](../heizkalender/entwickler.md#hk-alarm-temperaturabfrage) | Temperaturabfrage eines Sensors ist auch mehr als 60min nach einem CCU Neustart nicht möglich |
+| [HK-Alarm-Termineinlesen](../heizkalender/entwickler.md#hk-alarm-termineinlesen) | Fehler beim Einlesen der Kalenderdaten |
 
 Die Alarmierung ergänzt Meldungen, verändert aber nicht das bisherige
 Sicherungs-, Wetter- oder Kalenderverhalten. Gleichlautende bereits gesetzte
 Alarme werden nicht erneut gesetzt. Ein späterer Erfolg setzt sie nicht
 automatisch zurück. Die Quittierung und verbleibenden Grenzen sind in der
 [Entwicklerdokumentation](../heizkalender/entwickler.md#wiederholungen-und-quittierung)
-beschrieben. Der Windows-Installer richtet die drei bisherigen Alarmvariablen
+beschrieben. Der aktuelle Windows-Installer richtet die vier Standardalarmvariablen
 ein. Der zusätzliche Frostschutzalarm `HK4-Alarm-Frostschutz` gehört zur
 eigenen Skript-4-Initialisierung, nicht zu dieser gemeinsamen Initialisierung.
 
@@ -205,7 +210,7 @@ Es wird für den Betrieb des Heizkalenders eine der nachfolgenden Datenquellen (
 
 Alle diese Skripte bedienen die Variable `HK1-Schaltliste`. In dieser Variable werden aktuelle Termine eingetragen, die durch das Berechnungsskript 2 berücksichtigt werden sollen.
 
-Tritt beim Einlesen der Termine ein Fehler auf, setzen alle Skriptvarianten die Alarmvariable `HK1-Alarm-Termineinlesen`. Bereits eingelesene Termine bleiben erhalten, sofern sie noch nicht abgelaufen sind. Der Heizkalender kann die Heizung für diese Termine weiterhin wie geplant schalten. Ein kurzfristiger Ausfall der Internetverbindung beeinträchtigt den Heizbetrieb daher nicht, solange die anstehenden Termine bereits eingelesen wurden.
+Tritt beim Einlesen der Termine ein Fehler auf, setzen alle Skriptvarianten die Alarmvariable `HK-Alarm-Termineinlesen`. Bereits eingelesene Termine bleiben erhalten, sofern sie noch nicht abgelaufen sind. Der Heizkalender kann die Heizung für diese Termine weiterhin wie geplant schalten. Ein kurzfristiger Ausfall der Internetverbindung beeinträchtigt den Heizbetrieb daher nicht, solange die anstehenden Termine bereits eingelesen wurden.
 
 ### HK-Skript 1_ChurchDeskAPI.hsc
 
@@ -295,7 +300,7 @@ Skript 2 berechnet die Heiz- und Schaltzeiten; es steuert die Aktoren nicht selb
 Benötigte Variablen: `HK1-R-Liste`, `HK1-Schaltliste`, `HK2-Schaltliste`, `HK2-A.Temp.Grenze`, `HK2-Aussentemperatur`, `HK2-Grundtemperatur`, `HK2-HKG-Liste`, `HK2-Kurve`, `HK2-Kurvenversatz`, `HK2-Log`, `HK2-Logging`, `HK2-VorzeitAus`. Optional: `HK2-Kurvenanpassung` (wird gelesen), `HK2-Schaltzeiten` (wird bei Bedarf aktualisiert), `HK1-Vorlaufzeit` (wird bei Bedarf erhöht).
 Sowie weitere Raum-Variablen `HKG-Raum-*`
 
-Ist die Ressourcen-ID eines Schaltlisteneintrags nicht in `HK1-R-Liste` enthalten, wird dieser Eintrag nach einer Meldung bei aktiviertem Logging beziehungsweise DEBUG übersprungen. Das Skript wird dadurch nicht vollständig abgebrochen. In den Modi `S` und `V` gelten die festen Raumverschiebungen aus den Feldern 4 und 5 weiterhin; nur die Heizkurvenberechnung und die globalen Heiz-Offsets werden nicht angewendet.
+Ist die Ressourcen-ID eines Schaltlisteneintrags nicht in `HK1-R-Liste` enthalten, wird dieser Eintrag nach einer Meldung bei aktiviertem Logging beziehungsweise DEBUG übersprungen. Das Skript wird dadurch nicht vollständig abgebrochen. Im Modus `S` gelten die festen Raumverschiebungen aus den Feldern 4 und 5 weiterhin; nur die Heizkurvenberechnung und die globalen Heiz-Offsets werden nicht angewendet.
 
 Lokale Bereinigungsprüfungen: `python3 Tests/Skript2-Bereinigung/test_cleanup.py`. Die engen Quelltextprüfungen sichern die Ressourcenzuordnungsmeldung und die beibehaltenen Berechnungszweige ab; sie sind kein HSC-Interpreter oder CCU-Laufzeitnachweis.
 
@@ -312,6 +317,9 @@ Optional liest Skript 3 `HK4-Frostschutz`. Eine fehlende oder leere Liste
 erzeugt keinen zusätzlichen Heizbedarf. Gültige Anforderungen werden nur für
 konfigurierte HS-Räume ausgeführt, auch ohne Kalendertermine. Skript 3 bleibt
 der einzige Schreiber von Aktoren und Raumstatus.
+Nach der HS-Temperaturquelle sind auch im Frostschutz gemischte Schaltaktoren
+und boolesche Systemvariablen möglich. Kalenderbedarf und Frostbedarf werden
+mit ODER berücksichtigt; erst ohne beide Bedarfsarten wird ausgeschaltet.
 
 Außentemperatur und Außentemperaturgrenze werden von Skript 2 bei der Berechnung berücksichtigt. Skript 3 liest die daraus entstandene Schaltliste. Die optionale Anzeigevariable `HK2-Schaltzeiten` wird von Skript 2 geschrieben, nicht von Skript 3.
 
@@ -321,16 +329,20 @@ Ist `HK2-Hand-Grundtemp` auf `true` gesetzt, führt `HK-Skript 3` täglich zwisc
 
 ### Schaltlistenprüfung
 
-Bei jedem Skriptlauf (alle 5 Minuten) prüft `HK-Skript 3` zusätzlich alle Räume aus `HK2-HKG-Liste`. Für jeden Raum mit Schaltzustand=1 (aktiv) wird geprüft, ob er in diesem Lauf tatsächlich einen gültigen Schaltlisteneintrag hatte. Fehlt ein solcher Eintrag, wurde der Termin offenbar gelöscht oder der Ausschaltpunkt wurde verpasst. Der Raum wird dann sofort zurückgesetzt: die Systemvariable wird auf Schaltzustand=0 gesetzt und der Aktor direkt ausgeschaltet (Heiztyp H: Solltemperatur auf Grundtemperatur; Schalttyp: Relais auf AUS). Die Schaltlistenprüfung ist das Gegenstück zur Nachtschaltung: sie greift sofort im laufenden Betrieb, die Nachtschaltung dient als nächtliche Generalabsicherung.
+Bei jedem Skriptlauf (alle 5 Minuten) prüft `HK-Skript 3` zusätzlich alle Räume aus `HK2-HKG-Liste`. Für jeden Raum mit Schaltzustand=1 (aktiv) wird geprüft, ob in diesem Lauf eine aktive Kalenderphase oder gültiger HK4-Frostbedarf vorliegt. Fehlen beide, wird der Raum sofort zurückgesetzt: die Raumvariable wird auf Schaltzustand=0 gesetzt und die Schaltziele werden ausgeschaltet (Heiztyp H: Solltemperatur auf Grundtemperatur; Schalttyp: Relais auf AUS; boolesche Systemvariablen auf `false`). Die Prüfung greift auch bei gelöschten Terminen oder verpassten Ausschaltpunkten sofort im laufenden Betrieb.
 
 ## HK-Skript 4_Frostschutz.hsc
 
 Optionales, separat einzurichtendes Frostschutzprogramm für HS-Räume,
 empfohlen alle 30 Minuten. Es prüft die gemessenen Temperaturen und schreibt
 bei einem Nicht-0-Wert unter 7 °C die Raumvariablennamen in `HK4-Frostschutz`
-(örtliche Fassung `ccu/egn` vom 07.12.2026, zuvor 5 °C).
+(örtliche Anpassung vom 07.12.2026, im Branch `feat/frostschutz` erhalten;
+zuvor 5 °C).
 Die Schwelle wird über `real fsGrenze=7.0;` im Skriptkopf eingestellt,
 nicht über eine CCU-Systemvariable.
+Die Temperaturquelle muss ein Gerätekanal sein. Fehlende Quellen und
+Nichtkanal-Objekte werden ohne Ersatzwert behandelt und bei aktiviertem
+Logging oder DEBUG diagnostiziert.
 Bei erreichter Schwelle oder fehlendem gültigem Messwert wird ein bisheriger
 Eintrag entfernt. Das Skript schreibt nur seine Anforderungsliste, Alarm und
 eigenes Log; es steuert keine Aktoren und verändert keinen Raumstatus.
@@ -446,7 +458,7 @@ Dies ist ein einfaches Testskript, das die aktuellen Einstellungen des Heizkalen
 
 Die Diagnose beschreibt Status 2 als Dauer-Aus und Status 3 als Dauer-Ein. Der Steuerungswert in beiden Schaltlisten kann normale Steuerung, Sonderbefehle oder eine Temperaturvorgabe enthalten. In `HK2-Schaltliste` werden Außentemperatur (Feld 6) und Isttemperatur (Feld 7) getrennt bezeichnet. Das Raumfeld `VorzeitAus` beschreibt bei positiven Werten das Ausschalten vor Terminende, bei negativen Werten nach Terminende. Die Beschriftungskorrekturen ändern die gespeicherten Werte nicht.
 
-Die Ausgabe der Steuerobjekte richtet sich nach dem Raummodus: `H` liest den Solltemperatur-Datenpunkt des Heiztyps, `S` und `HS` den Schaltzustand `STATE`, `V` den Wert des Variablenobjekts direkt. Die Bezeichnung „Steuerobjekte“ umfasst damit sowohl Aktoren als auch Variablen. Bei `HS` wird die Temperaturquelle aus Feld 6 separat benannt; die Aktorenliste beginnt erst ab Feld 7. Es wird keine zusätzliche Temperaturabfrage des Sensors ausgeführt. Die Zustandsabfragen verwenden `State()` ohne Argument; das Skript sendet keine Schaltbefehle.
+Die Ausgabe der Steuerobjekte richtet sich nach dem Raummodus: `H` liest bei Thermostatkanälen den Solltemperatur-Datenpunkt des Heiztyps. `S` und `HS` lesen bei Schaltaktoren den Schaltzustand `STATE`. In allen drei Modi wird der Wert einer Systemvariable direkt gelesen. Die Bezeichnung „Steuerobjekte“ umfasst damit sowohl Aktoren als auch Variablen. Bei `HS` wird die Temperaturquelle aus Feld 6 separat benannt; die Aktorenliste beginnt erst ab Feld 7. Es wird keine zusätzliche Temperaturabfrage des Sensors ausgeführt. Die Zustandsabfragen verwenden `State()` ohne Argument; das Skript sendet keine Schaltbefehle.
 
 Die aus `HK2-HKG-Liste` abgeleiteten Raumnamen werden unter „HK2-HKG-Liste Raumnamen“ ausgegeben; die Kalenderressourcen stammen aus `HK1-R-Liste`. Bei der Logprüfung bezeichnet `HK-LogHeizkurvenkontrolle` den Protokollpuffer, nicht das Logging-Flag `HK-LoggingHeizkurvenkontrolle`. Überflüssige lokale Parameterdeklarationen werden für diese Diagnose nicht benötigt.
 

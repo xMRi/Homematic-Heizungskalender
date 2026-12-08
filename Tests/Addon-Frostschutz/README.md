@@ -17,10 +17,10 @@ Geprüft werden:
 
 - Raumübersicht: Die optionale Liste `HK4-Frostschutz` (vollständige Namen
   einschließlich Installationspräfix) erzeugt bei exakt betroffenen Räumen die
-  feste Zeile „Frostschutz angefordert“ in der vorhandenen Terminspalte.
+  Warnmarkierung „Frostschutz angefordert“ in der vorhandenen Terminspalte.
   Fehlende, leere und nur aus Trennern bestehende Listen ändern nichts. Ein
   kalter Raum ohne Kalender, normale Termine einschließlich mehrerer Details
-  sowie alle Raumstatus (0 bis 3) bleiben unverändert dargestellt. Die Zeile
+  sowie alle Raumstatus (0 bis 3) bleiben unverändert dargestellt. Die Markierung
   enthält kein Ende, keine Dauer und keine Aktoraussage. Exaktes Matching
   (`RaumA` gegen `RaumAA`, fremde oder fehlende Präfixe, Groß-/Kleinschreibung,
   `+`-Verbünde), Präfixe mit Metazeichen und HTML-Maskierung.

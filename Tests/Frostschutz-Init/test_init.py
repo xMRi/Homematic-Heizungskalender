@@ -69,11 +69,12 @@ class InitTests(unittest.TestCase):
         self.assertEqual(dom.updates, [])
         self.assertTrue(all(obj.active and obj.text == "Bestand" for obj in dom.objects.values()))
 
-    def test_no_old_activation_variable_and_shared_alarm_init_only_three(self):
+    def test_no_old_activation_variable_and_shared_alarm_init_without_hk4(self):
         self.assertNotIn("HK2-Frostschutz-Aktiv", Path("Skripte/HK-Init-Skript 2+3.hsc").read_text())
         env, _ = mock.environment("unused", present=False)
         exec(mock.INIT_CODE, env)
-        self.assertEqual(set(env["dom"].objects), set(mock.NAMES))
+        self.assertEqual(set(env["dom"].objects), set(mock.INIT_NAMES))
+        self.assertNotIn("HK4-Alarm-Frostschutz", env["dom"].objects)
 
 
 if __name__ == "__main__":

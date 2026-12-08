@@ -1,6 +1,6 @@
 !// Reboot der HomeMatic CCU3 mit sichern des Systemprotokolls
 !//================================================================================================
-!// Stand:    30.11.2026
+!// Stand:    08.12.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -13,6 +13,8 @@
 !// Quelle für Reboot Code auf der CCU3:
 !//   https://www.christian-luetgens.de/homematic/programmierung/tools/neustart/Neustart.htm
 !//
+!// MRi: 2026-12-08 Vorgabe für die CloudMatic-Sicherung auf den Programmnamen Tool-CloudMatic Diagramm Daten sichern korrigiert.
+!// MRi: 2026-12-08 Optionale Systemvariable Tool-Reboot für Programme vor dem Neustart ergänzt. Die bisherige Liste bleibt als Beispiel verfügbar.
 !// TT:  2026-11-30 Ungenutzte Ausgabedeklarationen entfernt und den Kommentar zum
 !//                 verzögerten Neustart direkt dem Reboot-Befehl zugeordnet.
 !// TT:  2026-11-29 Ungenutzte Logging-Vorgabe samt Kommentar entfernt,
@@ -28,10 +30,23 @@ string vrps=" ";
 
 !// Name des Programme, die vor dem Neustart ausgeführt werden sollen.
 !// Bei uns muß das Systemprotokoll gesichert werden.
-string listeProgramme = "HK-Systemprotokoll sichern;HK-CloudMatic Diagramm Daten sichern";
+!// Bei leerer Liste wird die optionale Systemvariable Tool-Reboot (Zeichenkette) gelesen.
+!// Mehrere Programmnamen mit Semikolon trennen.
+!// Für die feste Vorgabe die Beispielzeile aktivieren und die leere Deklaration auskommentieren.
+!//   string listeProgramme = "HK-Systemprotokoll sichern;Tool-CloudMatic Diagramm Daten sichern";
+string listeProgramme = "";
 
 !//#######---Ende Variabler Bereich---#############################################################
 !//Im Folgenden Hier keine Veränderungen vornehmen!
+
+if (listeProgramme == ""){
+  object programmListe = dom.GetObject(ID_SYSTEM_VARIABLES).Get("Tool-Reboot");
+  if (programmListe){
+    if (programmListe.ValueType() == ivtString){
+      listeProgramme = programmListe.State();
+    }
+  }
+}
 
 
 !// Einträge in die Logs zuerst schreiben. Ist sinnlos, wenn das System Protokoll
@@ -61,7 +76,7 @@ system.Save();
 !//         https://homematic-forum.de/forum/viewtopic.php?t=37907
 string programm;
 foreach(programm,listeProgramme.Split(";")){
-  var objpr = dom.GetObject(programm);
+  var objpr = dom.GetObject(ID_PROGRAMS).Get(programm);
   if (objpr && objpr.Active()){
     objpr.ProgramExecute();
   }

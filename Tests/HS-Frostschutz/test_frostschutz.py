@@ -48,7 +48,7 @@ class System:
 
 
 def plan(temps, old="", statuses=None, modes=None, listing=None, prefix="", logging=True,
-         alarm=True, missing=(), empty=(), threshold=None):
+         alarm=True, missing=(), empty=(), threshold=None, nonchannel=()):
     writes = []
     objects = {}
     statuses, modes = statuses or {}, modes or {}
@@ -59,7 +59,10 @@ def plan(temps, old="", statuses=None, modes=None, listing=None, prefix="", logg
             f"{statuses.get(name, 0)};{modes.get(name, 'HS')};SW;20/12;60;0;{sensor};Aktor"))
         if temp is not None and sensor:
             param, value = temp if isinstance(temp, tuple) else ("ACTUAL_TEMPERATURE", temp)
-            objects[sensor] = hsc.mock.Channel({param: Point(writes, sensor, value)})
+            objects[sensor] = (hsc.Variable(writes, sensor, value) if name in nonchannel
+                               else hsc.Channel(sensor, Point(writes, sensor, value)))
+            if name not in nonchannel:
+                objects[sensor].points = {param: Point(writes, sensor, value)}
     for name, value in (("HK4-Frostschutz", Text(old)), ("HK4-Log", Text("")),
                         ("HK4-Logging", logging), ("HK2-HKG-Liste", Text(listing if listing is not None
                          else ";".join(prefix + "HKG-Raum-" + n for n in temps)))):
@@ -81,12 +84,22 @@ def plan(temps, old="", statuses=None, modes=None, listing=None, prefix="", logg
         assert count == 1, "Genau eine Kopfdeklaration real fsGrenze erwartet"
     source = source.replace('string vrp="";', 'string vrp=testPrefix;')
     env = dict(dom=dom, system=System(), Text=Text, Time=hsc.Time,
-               ivtString=3, ivtBinary=1, istAlarm=2, testPrefix=Text(prefix), WriteLine=lambda value: None)
+               ivtString=3, ivtBinary=1, istAlarm=2, OT_CHANNEL="CHANNEL",
+               testPrefix=Text(prefix), WriteLine=lambda value: None)
     exec(hsc.compile_hsc(source), env)
     return env, writes, alarm_obj
 
 
 class FrostschutzTests(unittest.TestCase):
+    def test_nonchannel_sensor_diagnosed_and_old_request_removed_once(self):
+        env, writes, alarm = plan(dict(A=3), nonchannel=("A",), old="HKG-Raum-A")
+        self.assertEqual(env["fsNeu"], "")
+        logs = [value for name, value in writes if name == "HK4-Log"]
+        self.assertEqual(logs, ["HKG-Raum-A: Temperaturquelle ist kein Gerätekanal",
+                                "Frostschutzanforderung entfallen: HKG-Raum-A"])
+        self.assertFalse(alarm.value)
+        self.assertFalse(any(name == "Sensor-A" for name, value in writes))
+
     def test_empty_sensor_without_request_is_silent_and_never_looked_up(self):
         env, writes, alarm = plan(dict(A=3), empty=("A",))
         self.assertEqual(env["fsNeu"], "")
@@ -124,7 +137,8 @@ class FrostschutzTests(unittest.TestCase):
     def test_threshold_sensor_fallback_and_status_independence(self):
         env, writes, _ = plan(dict(A=6.9, B=7, C=0, D=None, E=("TEMPERATURE", -2)), statuses={"A": 1})
         self.assertEqual(env["fsNeu"], "HKG-Raum-A;HKG-Raum-E")
-        self.assertTrue(all(name.startswith("HK4-") for name, value in writes))
+        self.assertTrue(all(name in ("HK4-Frostschutz", "HK4-Log", "HK4-Alarm-Frostschutz")
+                            for name, value in writes))
 
     def test_local_seven_degree_boundaries_new_and_existing_requests(self):
         for temp in (-2, 0, 4.9, 5, 6, 6.9, 7, 7.1):
@@ -210,7 +224,8 @@ class FrostschutzTests(unittest.TestCase):
             self.assertFalse(any(name == "HK4-Alarm-Frostschutz" for name, value in writes))
 
 
-def switch3(status=0, requests="HKG-Raum-A", entries="", mode="HS", night=False, listing=None):
+def switch3(status=0, requests="HKG-Raum-A", entries="", mode="HS", night=False, listing=None,
+            mixed=False, missing=(), missing_dp=(), logging=False, variable=False):
     writes = []
     room = "HKG-Raum-A"
     fields = "Sensor;Aktor" if mode == "HS" else "Aktor"
@@ -218,8 +233,16 @@ def switch3(status=0, requests="HKG-Raum-A", entries="", mode="HS", night=False,
                "Sensor": hsc.mock.Channel({"STATE": Point(writes, "Sensor", 0)}),
                "Aktor": hsc.mock.Channel({"STATE": Point(writes, "Aktor", status == 1),
                                           "SET_POINT_TEMPERATURE": Point(writes, "Aktor", 12)})}
-    if mode == "V":
-        objects["Aktor"] = Point(writes, "Aktor", 1 if status == 1 else 0)
+    if variable:
+        objects["Aktor"] = hsc.Variable(writes, "Aktor", 1 if status == 1 else 0)
+    if mixed:
+        objects[room].value = Text(str(objects[room].value) + ";Variable;Alarmziel")
+        objects["Variable"] = hsc.Variable(writes, "Variable", status in (1, 3))
+        objects["Alarmziel"] = hsc.AlarmVariable(writes, "Alarmziel", status in (1, 3))
+    for name in missing:
+        objects.pop(name, None)
+    for name in missing_dp:
+        objects[name].points = {}
     if requests is not None:
         objects["HK4-Frostschutz"] = Point(writes, "HK4-Frostschutz", Text(requests))
     dom = hsc.mock.Dom(objects)
@@ -229,7 +252,9 @@ def switch3(status=0, requests="HKG-Raum-A", entries="", mode="HS", night=False,
     env = dict(dom=dom, Text=Text, Time=hsc.Time, int=int, system=hsc.System(),
                VarNamen=Text(room if listing is None else listing),
                SListe=Text(entries), NOW=3600 if night else 1200, vrp=Text(""),
-               log=False, DEBUG=False, WriteLine=lambda value: None, GTStandard=12,
+               log=logging, logObj=Point(writes, "Log", Text("")), DEBUG=False,
+               OT_VARDP="VARDP", OT_ALARMDP="ALARMDP",
+               WriteLine=lambda value: None, GTStandard=12,
                Flag_Hand_Grundtemp=night, Flag_Hand_Temp=False, AGFParamIP=Text("SET_POINT_TEMPERATURE"))
     # Uninitialisierte HSC-Strings haben den leeren Wert, nicht Python None.
     source = source.replace('string  RVNListeAn;', 'string RVNListeAn="";')
@@ -238,15 +263,61 @@ def switch3(status=0, requests="HKG-Raum-A", entries="", mode="HS", night=False,
 
 
 class Skript3Tests(unittest.TestCase):
+    def test_mixed_frost_targets_and_individual_failures(self):
+        for missing, missing_dp in (((), ()), (("Aktor",), ()), ((), ("Aktor",)),
+                                    (("Variable",), ())):
+            for status in (0, 2):
+                with self.subTest(missing=missing, missing_dp=missing_dp, status=status):
+                    writes, objects, _ = switch3(status=status, mixed=True, missing=missing,
+                                                 missing_dp=missing_dp, logging=True)
+                    self.assertIn(("Alarmziel", 1), writes)
+                    if "Variable" not in missing:
+                        self.assertIn(("Variable", 1), writes)
+                    if "Aktor" not in missing + missing_dp:
+                        self.assertIn(("Aktor", 1), writes)
+                    self.assertFalse(any(name == "Sensor" for name, value in writes))
+                    self.assertTrue(objects["HKG-Raum-A"].State().startswith("1;"))
+                    logs = ";".join(value for name, value in writes if name == "Log")
+                    if missing:
+                        self.assertIn("Objekt existiert nicht", logs)
+                    if missing_dp:
+                        self.assertIn("Datenpunkt STATE nicht vorhanden", logs)
+
+    def test_mixed_calendar_or_frost_all_removal_combinations(self):
+        active = hsc.entry("HKG-Raum-A", start=0, end=7200)
+        expired = hsc.entry("HKG-Raum-A", start=0, end=1200)
+        for frost in (False, True):
+            for entries in ("", expired, active):
+                for night in (False, True):
+                    with self.subTest(frost=frost, entries=entries, night=night):
+                        writes, objects, _ = switch3(status=1, mixed=True, night=night,
+                            requests="HKG-Raum-A" if frost else "", entries=entries)
+                        required = frost or entries == active
+                        self.assertTrue(objects["HKG-Raum-A"].State().startswith(
+                            "1;" if required else "0;"))
+                        for target in ("Aktor", "Variable", "Alarmziel"):
+                            if required:
+                                self.assertNotIn((target, 0), writes)
+                            else:
+                                self.assertIn((target, 0), writes)
+                        self.assertFalse(any(name == "Sensor" for name, value in writes))
+
+    def test_active_and_permanent_status_not_rewritten_by_frost(self):
+        for status in (1, 3):
+            writes, objects, _ = switch3(status=status, mixed=True)
+            self.assertEqual(writes, [])
+            self.assertTrue(objects["HKG-Raum-A"].State().startswith(f"{status};"))
+
     def test_normal_calendar_modes_and_fallback_with_missing_hk4(self):
         active = hsc.entry("HKG-Raum-A", start=0, end=2400)
-        for mode in ("H", "S", "HS", "V"):
-            with self.subTest(mode=mode):
-                writes, objects, env = switch3(requests=None, mode=mode, entries=active)
+        for mode, variable in (("H", False), ("S", False), ("HS", False), ("S", True)):
+            with self.subTest(mode=mode, variable=variable):
+                writes, objects, env = switch3(requests=None, mode=mode, entries=active,
+                                               variable=variable)
                 self.assertIn(("Aktor", 20 if mode == "H" else 1), writes)
                 self.assertEqual(env["FrostschutzListe"], "")
                 self.assertTrue(objects["HKG-Raum-A"].State().startswith("1;"))
-                writes, objects, _ = switch3(status=1, requests=None, mode=mode)
+                writes, objects, _ = switch3(status=1, requests=None, mode=mode, variable=variable)
                 self.assertIn(("Aktor", 12 if mode == "H" else 0), writes)
                 self.assertTrue(objects["HKG-Raum-A"].State().startswith("0;"))
 
@@ -275,7 +346,7 @@ class Skript3Tests(unittest.TestCase):
                 self.assertTrue(objects["HKG-Raum-A"].State().startswith("3;"))
 
     def test_invalid_non_hs_missing_empty_and_prefix_requests(self):
-        for mode in ("H", "S", "V"):
+        for mode in ("H", "S"):
             _, _, env = switch3(mode=mode)
             self.assertEqual(env["FrostschutzGueltig"], ";")
         for requests in (None, "", "HKG-Raum-AA", "Ghost"):

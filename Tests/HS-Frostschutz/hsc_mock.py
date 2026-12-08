@@ -144,12 +144,25 @@ class Point(mock.DP):
 
 
 class Channel(mock.Channel):
+    def IsTypeOf(self, type_id):
+        return type_id == "CHANNEL"
+
     def __init__(self, identity, point):
         super().__init__({"STATE": point, "SET_POINT_TEMPERATURE": point})
         self.identity = identity
 
     def ID(self):
         return self.identity
+
+
+class Variable(mock.SystemVariable):
+    def IsTypeOf(self, type_id):
+        return type_id == "VARDP"
+
+
+class AlarmVariable(Variable):
+    def IsTypeOf(self, type_id):
+        return type_id == "ALARMDP"
 
 
 class System:

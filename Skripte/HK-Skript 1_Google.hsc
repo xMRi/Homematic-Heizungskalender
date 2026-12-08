@@ -1,6 +1,6 @@
 !// Skript 1 um die Termine aus Google auszulesen
 !//================================================================================================
-!// Stand:    04.12.2026
+!// Stand:    07.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -15,6 +15,8 @@
 !// Skript sollte alle 30min laufen
 !//
 
+!// MRi: 2026-12-07 Logging-Vergleich klammern und Reststring beim Einlesen direkt übernehmen.
+!// MRi: 2026-12-05 Alarmvariable in HK-Alarm-Termineinlesen umbenennen 
 !// MRi: 2026-12-04 Alarmvariablen eingeführt
 !// TT:  2026-11-22 Nachlaufberechnung hinter das Laden der Raumliste verschieben;
 !//               lokales Vorlesefenster mit Tagesgrenzen, Vor-/Nachlauf und Zeitzonen erhalten.
@@ -57,7 +59,7 @@ if (log<0) {
   log = false;
 } elseif (log==0) {
 !// Einstellung der Logging Variable prüfen
-  if (loggingObj && loggingObj.State()!=0){
+  if (loggingObj && (loggingObj.State()!=0)){
     log = true;
   }
 } else {
@@ -169,7 +171,7 @@ if (!stdout.StartsWith("{\"kind\":\"calendar#events\"")){
   }
   
   !// Alarm
-  object objAlarm=dom.GetObject(vrp # "HK1-Alarm-Termineinlesen");
+  object objAlarm=dom.GetObject(vrp # "HK-Alarm-Termineinlesen");
   boolean alarmGueltig=false;
   string alarmText="Fehler beim Lesen der Event-Daten von ChurchTools!";
   if (objAlarm) {
@@ -345,7 +347,7 @@ if (iPos<=0) {
       string cap = "0";
       iPos = strTemp.Find("#");
       if (iPos>=0){
-        strTemp = strTemp.Substr(iPos+1,strTemp.Length()-iPos-1);
+        strTemp = strTemp.Substr(iPos+1);
         iPos = strTemp.Find("#");
         !// Ende vorhanden?
         if (iPos>=0){

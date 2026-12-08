@@ -144,10 +144,12 @@ catch {
             string name = sv.Name();
             if (name.StartsWith(addonPrefix # "HKG-Raum-")) {
                 string val = sv.Value();
+                string modus = val.StrValueByIndex(";", 1);
+                if ((modus != "H") && (modus != "HS")) { continue; }
                 string sensor = val.StrValueByIndex(";", 6);
                 if (sensor != "") {
                     var ch = dom.GetObject(sensor);
-                    if (ch) {
+                    if (ch && (ch.IsTypeOf(OT_CHANNEL))) {
                         var dpTemp = ch.DPByHssDP("ACTUAL_TEMPERATURE");
                         if (!dpTemp) { dpTemp = ch.DPByHssDP("TEMPERATURE"); }
                         if (dpTemp) { result = result # name # "\t" # dpTemp.State() # "\n"; }
@@ -177,10 +179,10 @@ catch {
         if {$eq > 0} {
             set rname [string range $line 0 [expr {$eq - 1}]]
             set rval  [string range $line [expr {$eq + 1}] end]
-            # Nur Raeume mit Modus H, HS oder S (nicht V = Variable setzen)
+            # Nur Raeume mit Modus H oder HS
             set fields [split $rval ";"]
             set modus [lindex $fields 1]
-            if {[string equal $modus "H"] || [string equal $modus "HS"] || [string equal $modus "S"]} {
+            if {[string equal $modus "H"] || [string equal $modus "HS"]} {
                 lappend raeume_namen $rname
                 set raeume_werte($rname) $rval
             }

@@ -1,6 +1,6 @@
 !// Skript 2 zur Berechnung der Schaltzeiten
 !//================================================================================================
-!// Stand:    30.11.2026
+!// Stand:    07.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -14,6 +14,9 @@
 !//
 !// Skript sollte alle 5min laufen
 !//
+!// MRi: 2026-12-07 Logging-Vergleich klammern, Reststring direkt lesen und Sensor vor der Typprüfung absichern.
+!// MRi  2026-12-07 V aus den Schaltprotokollen entfernt.
+!// MRi: 2026-12-06 Alarmwarnung für fehlende Temperatursensormeldung.
 !// TT:  2026-11-30 Ungenutzte Deklaration entfernt, Ressourcenzuordnungsfehler korrekt
 !//                 beschreiben und Kommentare zu festen S/V-Raumversätzen präzisieren.
 !//                 Berechnung und Behandlung fehlerhafter Einträge unverändert lassen.
@@ -107,7 +110,7 @@ if (log<0) {
   log = false;
 } elseif (log==0) {
 !// Einstellung der Logging Variable prüfen
-  if (loggingObj && loggingObj.State()!=0){
+  if (loggingObj && (loggingObj.State()!=0)){
     log = true;
   }
 } else {
@@ -146,7 +149,7 @@ while (iPos<TerminListe.Length()) {
   if (TerminListe.Substr(iPos,1)==";"){
     iEntry=iEntry+1;
     if ((iEntry%5)==0){
-      TerminListe = TerminListe.Substr(0,iPos) # "\t" # TerminListe.Substr(iPos+1,TerminListe.Length()-iPos-1);
+      TerminListe = TerminListe.Substr(0,iPos) # "\t" # TerminListe.Substr(iPos+1);
     }
   }
   iPos = iPos+1;
@@ -215,9 +218,6 @@ foreach(TLEintrag,TerminListe){
   }else{
     !// SCHALTEN / VARIABLE: Originaltermin protokollieren; feste Raumversätze folgen später.
     string strTemp = "Schalten: ";
-    if (HSFlag=="V"){
-      strTemp = "Variable setzen: ";
-    }
     if(log) {logObj.State("---Schaltlisteneintrag für Ressource " # AktSRName # "(" # AktSR # ") " # strTemp # EIN.ToTime().Format("%X").Substr(0,5) # " - " #
                                             AUS.ToTime().Format("%X").Substr(0,5));}
     if(DEBUG)  {WriteLine("---Schaltlisteneintrag für Ressource " # AktSRName # "(" # AktSR # ") " # strTemp # EIN.ToTime().Format("%X").Substr(0,5) # " - " #
@@ -331,8 +331,6 @@ foreach(TLEintrag,TerminListe){
           strTemp = "Heizen";
         }elseif (HSFlag=="HS"){
           strTemp = "Heizen / Schalten";
-        } elseif (HSFlag=="V"){
-          strTemp = "Variable setzen";
         }
 
         !// Log Eintrag für Eintrag erzeugen, der in Schaltung ist. Diese Daten verändern sich nicht mehr
@@ -474,7 +472,7 @@ foreach(TLEintrag,TerminListe){
         AktAktor = RVI.StrValueByIndex(";",6);
         if(DEBUG) { WriteLine("AktAktor=" # AktAktor); }
         objAktor = dom.GetObject(AktAktor);
-        if (AktAktor && objAktor){
+        if ((AktAktor && objAktor) && (objAktor.IsTypeOf(OT_CHANNEL))){
           objDP = objAktor.DPByHssDP("ACTUAL_TEMPERATURE");
           if (!objDP){
             objDP = objAktor.DPByHssDP("TEMPERATURE");
@@ -534,15 +532,35 @@ foreach(TLEintrag,TerminListe){
           }
 
           !// Notberechnung mit max(AT,GT) als Basis, weil wir nach 60min immer noch keine Temperatur haben.
+          string alarmText=RaumLogName # ": Temperaturstoerung (0°C) nach mindestens einer Stunde Kernellaufzeit";
           ISTTemperatur=GT.Max(AT);
-          if(log){logObj.State(RaumLogName # ": Temperaturstoerung (0°C) nach mindestens einer Stunde Kernellaufzeit; Neuberechnung mit Raumtemp.-Schaetzwert=" # ISTTemperatur.ToString(1) # "°C (Max aus Grundtemp./Aussentemp.)!");}
-          if(DEBUG) {WriteLine(RaumLogName # ": Temperaturstoerung (0°C) nach mindestens einer Stunde Kernellaufzeit; Neuberechnung mit Raumtemp.-Schaetzwert=" # ISTTemperatur.ToString(1) # "°C (Max aus Grundtemp./Aussentemp.)!");}
+          if(log){logObj.State(alarmText # "; Neuberechnung mit Raumtemp.-Schaetzwert=" # ISTTemperatur.ToString(1) # "°C (Max aus Grundtemp./Aussentemp.)!");}
+          if(DEBUG) {WriteLine(alarmText # "; Neuberechnung mit Raumtemp.-Schaetzwert=" # ISTTemperatur.ToString(1) # "°C (Max aus Grundtemp./Aussentemp.)!");}
+        
+          !// Alarm
+          object objAlarm=dom.GetObject(vrp # "HK-Alarm-Temperaturabfrage");
+          boolean alarmGueltig=false;
+          if (objAlarm) {
+            alarmGueltig=((objAlarm.ValueType()==ivtBinary) && (objAlarm.ValueSubType()==istAlarm));
+          }
+          if (alarmGueltig) {
+            !// Keine Antwortdaten oder Zugangsdaten speichern; gleichen aktiven Alarm nicht erneut auslösen.
+            if ((objAlarm.State()==false) || (objAlarm.DPInfo()!=alarmText)) {
+              objAlarm.DPInfo(alarmText);
+              if (objAlarm.State()==false) { objAlarm.State(true); }
+              dom.RTUpdate(1);
+            }
+          } else {
+            if(log) {logObj.State("Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+            if(DEBUG) {WriteLine("Optionale Alarmvariable fehlt oder ist kein Alarmtyp.");}
+          }
+          !// Ende Alarm
         }
 
         !// Luftfeuchte optional auslesen (nur wenn Datenpunkt vorhanden und Wert > 0).
         !// Wert 0 bedeutet: kein Sensor vorhanden (z.B. IP-Thermostat ohne Feuchtigkeitssensor).
         string HUMText = "";
-        if (AktAktor && objAktor){
+        if ((AktAktor && objAktor) && (objAktor.IsTypeOf(OT_CHANNEL))){
           objDP = objAktor.DPByHssDP("ACTUAL_HUMIDITY");
           if (!objDP){
             objDP = objAktor.DPByHssDP("HUMIDITY");
@@ -624,9 +642,6 @@ foreach(TLEintrag,TerminListe){
       }else{
         !// SCHALTEN / VARIABLE: feste Raumversätze, keine Heizkurve oder globalen Heiz-Offsets.
         string strTemp = " - Schalten - ";
-        if (HSFlag=="V"){
-          strTemp = " - Variable setzen - ";
-        }
 
         !// Merke Dir die länsgte Vorlaufzeit-Anzeige
         maxVorlauf = maxVorlauf.Max(0-(offsetRaumAn/60)).ToInteger();

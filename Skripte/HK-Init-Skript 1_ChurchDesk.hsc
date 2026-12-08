@@ -1,6 +1,6 @@
 !// Skript zum Anlegen der Systemvariablen für Skript 1 (ChurchDesk)
 !//================================================================================================
-!// Stand:    18.11.2026
+!// Stand:    07.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -25,6 +25,7 @@
 !// automatisch alle benötigten Variablen automatisch erzeugt.
 
 
+!// MRi: 2026-12-07 Beide Vergleiche beim Prüfen der API-Antwort einzeln klammern.
 !// TT:  2026-11-18 HK1-CD-Token: Archivierung deaktiviert (Zugangsdaten nicht ins Systemprotokoll)
 !// TT:  2026-11-15 API-Token nicht mehr im Fehler-Log ausgeben;
 !// MRi: 2026-11-03 Aufteilung Skript2 Termine vorbereiten, Skript 3 Schalten
@@ -223,7 +224,7 @@ if (apiToken && organizationId){
 
         !// Bei Color 0 ist das der Gemeinde-Eintrag, den überspringen wir.
         integer iPos = res.Find("\"color\":");
-        if (iPos>=0 && res.Substr(iPos+8,10).ToInteger()==0){
+        if ((iPos>=0) && (res.Substr(iPos+8,10).ToInteger()==0)){
           !// Den Gemeinde-Eintrag kann man beim buchen nicht benutzen.
           !// Einen anderen Indikator als die Farbe habe ich nicht gefunden.
           continue;

@@ -52,7 +52,7 @@ COMPILED = mock.compile_hsc(QUERY)
 
 def run_query(variables, prefix=None):
     class Collection:
-        def EnumUsedIDs(self): return list(range(len(variables)))
+        def EnumIDs(self): return list(range(len(variables)))
 
     class Dom:
         def GetObject(self, key):
@@ -93,6 +93,20 @@ class DataTests(unittest.TestCase):
                               Variable("other-HK4-Alarm-Frostschutz"),
                               Variable("HK4-Alarm-Frostschutz") if prefix else Variable("HK5-X")], prefix)
             expected = "1\n" + "HK4-Alarm-Frostschutz".encode().hex() + "\n\n"
+            self.assertEqual(read_body(body), expected)
+
+    def test_watchdog_with_hk4_prefix(self):
+        for prefix in [None, "", "A-", 'x\";[]$\\{}%-']:
+            p = prefix or ""
+            body = run_query([
+                Variable(p + "HK4-Alarm-Frostschutz", description="Frost"),
+                Variable("WatchDog: no-internet", description="Netz"),
+                Variable("WatchDog: Off", False),
+                Variable("WatchDog: Logic", subtype=0),
+                Variable("other-WatchDog: Fremd"),
+            ], prefix)
+            expected = "2\n" + "HK4-Alarm-Frostschutz".encode().hex() + "\n" + "Frost".encode().hex() + "\n"
+            expected += "WatchDog: no-internet".encode().hex() + "\n" + "Netz".encode().hex() + "\n"
             self.assertEqual(read_body(body), expected)
 
     def test_prefix(self):

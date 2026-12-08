@@ -107,7 +107,15 @@ class DP:
         return self.value
 
 
+class SystemVariable(DP):
+    def IsTypeOf(self, type_id):
+        return type_id == "VARDP"
+
+
 class Channel:
+    def IsTypeOf(self, type_id):
+        return False
+
     def __init__(self, points):
         self.points = points
 
@@ -125,7 +133,7 @@ class Dom:
 
 
 def run(mode, actors, missing=(), missing_dp=(), manual=False, value=12,
-        param="SET_POINT_TEMPERATURE", status=0, logging=False):
+        param="SET_POINT_TEMPERATURE", status=0, logging=False, variables=()):
     writes = []
     room = Text("HKG-Raum-Test")
     # Spiegel des unveraenderten AktorenListe-Aufbaus: sechs Pflichtfelder,
@@ -138,12 +146,15 @@ def run(mode, actors, missing=(), missing_dp=(), manual=False, value=12,
     for name in actors:
         if name and name not in missing:
             dp = DP(writes, name, value)
-            objects[name] = dp if mode == "V" else Channel(
-                {} if name in missing_dp else {parameter: dp})
+            if name in variables:
+                objects[name] = SystemVariable(writes, name, value)
+            else:
+                objects[name] = Channel({} if name in missing_dp else {parameter: dp})
     dom = Dom(objects)
     env = dict(istFrostschutz=False, SDFlag=0, EIN=0, AUS=1200, NOW=600, RVNListeAn=Text(""),
                RVN=room, aktuellerSchaltZustand=status, HSFlag=mode,
                AktorenListe=actor_list, Param=parameter, dom=dom, RVI=rvi,
+               OT_VARDP="VARDP", OT_ALARMDP="ALARMDP",
                GT=12, RTemp=20, Flag_Hand_Temp=manual, log=logging, DEBUG=logging,
                logObj=DP([], "Log"), WriteLine=lambda message: None,
                 RaumLogName=Text("Test"), SkipEntry=SkipEntry, Text=Text)
@@ -225,12 +236,25 @@ class SchalterfolgTests(unittest.TestCase):
             writes, _, _ = run(mode, prefix + ["A", "B"])
             self.assertEqual([name for name, _ in writes], ["A", "B", "HKG-Raum-Test"])
 
+    def test_heizen_schaltet_variable_unabhaengig_vom_reglervorrang(self):
+        for actors in (["Variable", "Thermostat"], ["Thermostat", "Variable"]):
+            with self.subTest(actors=actors):
+                writes, _, _ = run("H", actors, variables=["Variable"], manual=True)
+                self.assertEqual(writes[:2], [(name, 1 if name == "Variable" else 20)
+                                              for name in actors])
+                writes, _, _ = run("H", actors, variables=["Variable"], manual=True, value=17)
+                self.assertEqual(writes[0], ("Variable", 1))
+                self.assertNotIn(("Thermostat", 20), writes)
+
     def test_existing_status_and_sv_unchanged(self):
         for status in (1, 2, 3):
             self.assertEqual(run("H", ["Fehlt"], missing=["Fehlt"], status=status)[0], [])
-        for mode in ("S", "V"):
-            self.assertEqual(run(mode, ["A"])[0][0], ("A", 1))
-            self.assertTrue(run(mode, ["Fehlt"], missing=["Fehlt"])[0][-1][1].startswith("1;"))
+        for mode, source in (("S", []), ("HS", ["Sensor"])):
+            for actors in (["Variable", "Aktor"], ["Aktor", "Variable"]):
+                writes, _, dom = run(mode, source + actors, variables=["Variable"])
+                self.assertEqual(writes[:2], [(name, 1) for name in actors])
+                self.assertNotIn("Sensor", dom.lookups)
+            self.assertTrue(run(mode, source + ["Fehlt"], missing=["Fehlt"])[0][-1][1].startswith("1;"))
 
 
 if __name__ == "__main__":

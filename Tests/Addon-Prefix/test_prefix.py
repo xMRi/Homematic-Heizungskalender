@@ -96,6 +96,22 @@ class PrefixTests(unittest.TestCase):
                 self.assertIn("<td>Saal-HKG-Raum-Ende</td>", out)
                 self.assertIn('pname.StartsWith(addonPrefix # "Tool-")', query)
 
+    def test_vorlaufrechner_bietet_nur_heizraeume_an(self):
+        prefix = "A[.*]$"
+        metadata = f"===PREFIX==={prefix}\n"
+        rooms = (
+            f"{prefix}HKG-Raum-Heizraum=0;H;IP;21/12;60;0;Thermostat\n"
+            f"{prefix}HKG-Raum-HeizenUndSchalten=0;HS;SW;21/12;60;0;Sensor;Aktor\n"
+            f"{prefix}HKG-Raum-Schaltraum=0;S;SW;21/12;60;0;Schaltvariable\n"
+        )
+        out, query = self.render("hkrechner.cgi", prefix, ["AT:5\nGT:12\n",
+            metadata + rooms + "===TEMPS===\n"])
+        names = re.findall(r'"name":("(?:[^"\\]|\\.)*")', out)
+        self.assertCountEqual([json.loads(name) for name in names],
+                              ["HeizenUndSchalten", "Heizraum"])
+        self.assertLess(query.index('if ((modus != "H") && (modus != "HS"))'),
+                        query.index('string sensor = val.StrValueByIndex(";", 6);'))
+
     def test_log_and_javascript_contract(self):
         text = (WWW / "hkkurve.cgi").read_text()
         self.assertIn('set hkk_src "${addon_prefix}HK-LogHeizkurvenkontrolle"', text)

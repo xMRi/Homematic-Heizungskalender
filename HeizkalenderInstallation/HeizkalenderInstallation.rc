@@ -238,7 +238,7 @@ BEGIN
     DEFPUSHBUTTON   "OK",IDOK,110,179,50,14,WS_GROUP
 END
 
-IDD_ROOM DIALOGEX 0, 0, 293, 222
+IDD_ROOM DIALOGEX 0, 0, 293, 206
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Raum: "
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
@@ -263,15 +263,13 @@ BEGIN
     EDITTEXT        IDC_ED_FAKTOR,120,102,40,12,ES_AUTOHSCROLL
     LTEXT           "&Thermostat-Aktor/Kanal:",IDC_STATIC,7,136,106,8
     COMBOBOX        IDC_CB_AKTOR1,120,134,164,30,CBS_DROPDOWN | CBS_AUTOHSCROLL | CBS_SORT | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "&Schalter-Aktor/Kanal:",IDC_STATIC,7,152,106,8
+    LTEXT           "&Schaltobjekte/Variablen:",IDC_STATIC,7,152,106,8
     COMBOBOX        IDC_CB_AKTOR2,120,150,164,30,CBS_DROPDOWN | CBS_AUTOHSCROLL | CBS_SORT | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "System&variable:",IDC_STATIC,7,168,106,8
-    COMBOBOX        IDC_CB_VARIABLE,120,166,164,30,CBS_DROPDOWN | CBS_AUTOHSCROLL | CBS_SORT | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "&Gerätetyp:",IDC_STATIC,7,184,106,8
-    COMBOBOX        IDC_CB_GERAETETYP,120,182,164,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    DEFPUSHBUTTON   "OK",IDOK,55,200,50,14
-    PUSHBUTTON      "Abbrechen",IDCANCEL,121,200,50,14
-    PUSHBUTTON      "Test",IDC_BT_TEST,187,200,50,14
+    LTEXT           "&Gerätetyp:",IDC_STATIC,7,168,106,8
+    COMBOBOX        IDC_CB_GERAETETYP,120,166,164,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    DEFPUSHBUTTON   "OK",IDOK,55,183,50,14
+    PUSHBUTTON      "Abbrechen",IDCANCEL,121,183,50,14
+    PUSHBUTTON      "Test",IDC_BT_TEST,187,183,50,14
     LTEXT           "Minimale Vorheizzeit:",IDC_STATIC,7,120,106,8
     EDITTEXT        IDC_ED_VORZEIT_MINIMUM,120,118,40,12,ES_AUTOHSCROLL
     LTEXT           "min",IDC_STATIC,166,119,12,8
@@ -328,8 +326,8 @@ END
 //
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 5,3,0,0
- PRODUCTVERSION 5,3,0,0
+ FILEVERSION 5,4,0,0
+ PRODUCTVERSION 5,4,0,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -346,12 +344,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "xMRi-Software"
             VALUE "FileDescription", "Heizkalender Installations- und Updateprogramm"
-            VALUE "FileVersion", "5.3.0.0"
+            VALUE "FileVersion", "5.4.0.0"
             VALUE "InternalName", "HeizkalenderInstallation.exe"
             VALUE "LegalCopyright", "Copyright 2026 by xMRi-Software (Martin Richter) "
             VALUE "OriginalFilename", "HeizkalenderInstallation.exe"
             VALUE "ProductName", "Heizkalender"
-            VALUE "ProductVersion", "5.3.0.0"
+            VALUE "ProductVersion", "5.4.0.0"
         END
     END
     BLOCK "VarFileInfo"
@@ -425,7 +423,7 @@ BEGIN
         LEFTMARGIN, 7
         RIGHTMARGIN, 288
         TOPMARGIN, 6
-        BOTTOMMARGIN, 206
+        BOTTOMMARGIN, 198
     END
 
     IDD_PAGE_RESOURCES, DIALOG
@@ -659,7 +657,7 @@ BEGIN
                             "Sie haben bereits Zugangsdaten für den aktuellen Modus eingetragen. Diese gehen verloren, wenn Sie einen neue Terminquelle wählen!\nWollen Sie dennoch fortfahren?"
     IDP_QUERY_MODE_SWITCH_WARNING_RES 
                             "Es wurden bereits Raumdaten eingelesen und eine Raumliste angelegt. Wenn Sie die Quelle für die Termindaten ändern, wird die aktuelle Raumliste gelöscht. Die Variablen für die einzelnen Räume bleiben erhalten und können wiederverwendet werden. Aber alle Räume müssen neu zugeordnet.\nWollen Sie dennoch fortfahren?"
-    IDP_TEST_AKTOR_SCHALTEN "Test für Kanal ""%1""\nSchaltzustand:\t%2"
+    IDP_TEST_AKTOR_SCHALTEN "Test für Schaltobjekt ""%1""\nSchaltzustand:\t%2"
     IDP_NEED_MODE           "Um weitere Einstellungen sehen und Ändern zu können muss die Art festegelgt werden, wie Heiztermine eingelesen werden!"
     IDP_FILE_INVALID        "Eine der Programmdateien im Anwednungsverzeichnis hat ein falsches bzw. unerwartetes Format!\n\t%1"
     IDP_QUERY_DATA_MODIFIED "Es wurden bereits Daten für die Installations erfasst, eventuelle Änderungen würden veroren gehen!\nEs wurden bisher keine Änderungen an der CCU Installation vorgenommen!\nWollen Sie das Programm dennoch beenden?"
@@ -685,7 +683,7 @@ BEGIN
                             "Eine oder mehrere Raumvariablen stimmen nicht mit der Namenskovention für den Heizkalender überein. Die folgenden Raumvariablen, werden kopiert und neu angelegt:\n\t%1"
     IDS_TITLE_RESOURCES     "Id;Name;Zugeordnete Räume"
     IDS_PAGE_RESOURCES      "Kalenderzuordnungen"
-    IDS_RAUM_MODUS          "Heizen;H\tSchalten;S\tHeizen+Schalten;HS\tVariable setzen;V"
+    IDS_RAUM_MODUS          "Heizen;H\tSchalten;S\tHeizen+Schalten;HS"
     IDS_RAUM_DEVTYP         "IP - Homematic IP;RT- Klassik-Thermostate-Gerätetyp;TC - Klassik-Thermostate-Gerätetyp;IT - Klassik-Thermostate-Gerätetyp;SW - Sonstige"
     IDS_NEW_ROOM            "NeuerRaum"
     IDP_QUERY_DELETE_ROOM   "Soll der selektierte Raum ""%1"" gelöscht werden? Damit werden alle Kalenderzuordnungen für diesen Raum entfernt!\nWollen Sie fortfahren?"
@@ -735,7 +733,6 @@ BEGIN
     IDP_AKTOREN_FUER_HEIZENSCHALTEN_LEER 
                             "Im Modus Heizen+Schalten, muss als erster Kanal ein Temperatursensor angegeben werden und als zweiter bzw. weitere Kanal ein Schaltaktor!"
     IDP_PROGRAMME_NICHT_AKTUALISIERT "Programme werden nicht aktualisiert!"
-    IDP_TEST_VARIABLE       "Test für Variable ""%1""\nAktueller Wert:\t%2"
 END
 
 #endif    // German (Germany) resources

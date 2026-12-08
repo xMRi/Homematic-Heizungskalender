@@ -46,7 +46,7 @@ class PageTests(unittest.TestCase):
              'Protokollsicherung: Schreibfehler beim Dateiwechsel in Datei=HK-Log_2026-11-30.log'),
             ('HK-Alarm-Aussentemperatur', 'Alarm Au&szlig;entemperatur',
              'Außentemperatur: Wetterabruf fehlgeschlagen'),
-            ('HK1-Alarm-Termineinlesen', 'Alarm Termineinlesen', 'ChurchTools: Abruf fehlgeschlagen'),
+            ('HK-Alarm-Termineinlesen', 'Alarm Termineinlesen', 'ChurchTools: Abruf fehlgeschlagen'),
             ('HK2-Unbekannt<>&"', 'HK2-Unbekannt&lt;&gt;&amp;&quot;',
              'Langer Text ' + 'äüé ' * 80 + 'A%7B <>&" %250A%0AZeile2')]
         for page in PAGES:
@@ -123,6 +123,17 @@ class PageTests(unittest.TestCase):
                 self.assertIn("Kalt &lt;Saal&gt;", blocks[0])
                 self.assertNotIn("quitt", blocks[0].lower())
 
+    def test_standard_alarm_titles_on_all_pages(self):
+        for page in PAGES:
+            with self.subTest(page=page):
+                rendered = self.render(page, "HKALERTS_V1\nHK-Alarm-Termineinlesen\t1\tKalender\n"
+                                       "HK-Alarm-Temperaturabfrage\t1\tSensor\n"
+                                       "WatchDog: no-internet\t1\tNetz\nHKALERTS_END\n")
+                self.assertIn("<span>Alarm Termineinlesen</span>", rendered)
+                self.assertIn("<span>Alarm Temperaturabfrage</span>", rendered)
+                self.assertIn("<span>WatchDog: no-internet</span>", rendered)
+                self.assertNotIn("Technische Abfrage", rendered)
+
     def test_linebreak_css(self):
         css = (ROOT / "Addon/src/heizkalender/www/heizkalender.css").read_text()
         self.assertRegex(css, r"\.hk-alert-text\s*\{[^}]*white-space:\s*pre-line")
@@ -139,7 +150,8 @@ class PageTests(unittest.TestCase):
         prefix = 'Test[.*]-'
         alarms = [("HK-Alarm-Protokollsicherung", "hk-alarm-protokollsicherung"),
                   ("HK-Alarm-Aussentemperatur", "hk-alarm-aussentemperatur"),
-                  ("HK1-Alarm-Termineinlesen", "hk1-alarm-termineinlesen"),
+                  ("HK-Alarm-Termineinlesen", "hk-alarm-termineinlesen"),
+                  ("HK-Alarm-Temperaturabfrage", "hk-alarm-temperaturabfrage"),
                   ("HK4-Alarm-Frostschutz", "hk4-alarm-frostschutz")]
         description = 'Text <>&" sicher'
         body = "===PREFIX===" + prefix + "\n" + "".join(
@@ -149,7 +161,7 @@ class PageTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertRegex(html, re.escape(prefix + name) + r' <a href="[^"]+#' + anchor
                                  + r'" target="_blank" class="hk-doc-link"')
-        self.assertEqual(html.count('Text &lt;&gt;&amp;&quot; sicher'), 4)
+        self.assertEqual(html.count('Text &lt;&gt;&amp;&quot; sicher'), len(alarms))
         self.assertNotIn(description, html)
         self.assertNotIn('class="hk-alert hk-alert-warning"', html)
 

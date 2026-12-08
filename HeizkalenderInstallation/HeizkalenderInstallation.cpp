@@ -62,7 +62,7 @@ void CInstallerCommandLineInfo::ParseParam(const char* pszParam, BOOL bFlag, BOO
 	if (bFlag)
 	{
 		if (_strnicmp(pszParam, "scripts:", 8)==0 ||
-		    _strnicmp(pszParam, "skripte:", 8)==0)
+			_strnicmp(pszParam, "skripte:", 8)==0)
 		{
 			// Pfad auf scripte
 			pszParam += 8;
@@ -74,12 +74,12 @@ void CInstallerCommandLineInfo::ParseParam(const char* pszParam, BOOL bFlag, BOO
 			m_bSimulation = true;
 		}
 		else if (_stricmp(pszParam, "force")==0 ||
-			     _stricmp(pszParam, "updateerzwingen")==0)
+			_stricmp(pszParam, "updateerzwingen")==0)
 		{
 			m_bForceUpdate = true;
 		}
 		else if (_stricmp(pszParam, "noupdate")==0 ||
-			     _stricmp(pszParam, "keinupdate")==0)
+			_stricmp(pszParam, "keinupdate")==0)
 		{
 			m_bNoProgramUpdate = true;
 		}
@@ -314,7 +314,7 @@ BOOL CHeizkalenderInstallationApp::InitInstance()
 		}
 	}
 	finder.Close();
-	
+
 	// Default Daten laden. D.h die Daten aus der Vorgabe
 	{
 		CStringA strData;
@@ -413,7 +413,7 @@ bool CHeizkalenderInstallationApp::ConnectToCCU()
 
 bool CHeizkalenderInstallationApp::AnalyseLoadedData()
 {
-//-----------------------------------------------------------------------------
+	//-----------------------------------------------------------------------------
 	//// Prüfen ob wir alle Programme kennen
 	//CString strProgs;
 	//for (auto const& e : m_lstPrograms)
@@ -514,7 +514,7 @@ bool CHeizkalenderInstallationApp::AnalyseLoadedData()
 		if (bProgramIsNewer)
 			AppendTextWithDelimiter(strProgs,p.m_strName,_T("\n\t"));
 	}
-		
+
 	if (!strProgs.IsEmpty())
 	{
 		// Sollten wir neuere Programme haben, melden wir einen Fehler.
@@ -529,7 +529,7 @@ bool CHeizkalenderInstallationApp::AnalyseLoadedData()
 			m_bNoProgramUpdate = true;
 	}
 
-//---------------------------------------------------------------------------
+	//---------------------------------------------------------------------------
 
 	// Einige Variablen können neue Namen bekommen haben. Wir benennen diese
 	// Variablen um, erhalten aber den Inhalt, und auch die Id ändert sich nicht.
@@ -540,6 +540,7 @@ bool CHeizkalenderInstallationApp::AnalyseLoadedData()
 	const aVarsZumUmbenennen[] = 
 	{
 		_T("HK1-ICS-CD-Churchdesk-ID"),	_T("HK1-CD-OrganisationsId"),
+		_T("HK1-Alarm-Termineinlesen"),	_T("HK-Alarm-Termineinlesen"),
 	};
 
 	for (auto const &e : aVarsZumUmbenennen)
@@ -547,7 +548,7 @@ bool CHeizkalenderInstallationApp::AnalyseLoadedData()
 		// Wenn es die alte Variable existiert und die neue nicht, benenne die 
 		// alte Variable um.
 		auto *pVarAlt = m_lstSysVars.Find(AddPrefix(e.pszOld)),
-				*pVarNeu = m_lstSysVars.Find(AddPrefix(e.pszNew));
+			*pVarNeu = m_lstSysVars.Find(AddPrefix(e.pszNew));
 		if (pVarAlt && !pVarNeu)
 		{
 			// Setze den neuen Namen und setze das Modified-Flag. Dadurch
@@ -559,7 +560,7 @@ bool CHeizkalenderInstallationApp::AnalyseLoadedData()
 		}
 	}
 
-//-----------------------------------------------------------------------------
+	//-----------------------------------------------------------------------------
 
 	// Nun geht es an die Systemvariablen. Wir übertragen alle benötigten 
 	// Systemvariablen, in die Liste, die wir haben. Bei einer Änderung 	
@@ -595,8 +596,8 @@ bool CHeizkalenderInstallationApp::AnalyseLoadedData()
 		}
 	}
 
-//-----------------------------------------------------------------------------
-	
+	//-----------------------------------------------------------------------------
+
 	// Wir prüfen die Raumvariablen, alle Raumvariablen müssen den 
 	// RaumPrefix haben
 	std::set<CString> setZuKorrigieren;
@@ -816,7 +817,7 @@ foreach(vid, dom.GetObject(ID_SYSTEM_VARIABLES).EnumIDs()){
 bool CHeizkalenderInstallationApp::LoadProgramsFromCCU(const CString &strPrefix)
 {
 	CStringA strEnumProgs = 
-R"x(
+		R"x(
 !// Ausgabe alle Programme: Id, Name, Beschreibung, Aktiv, Script
 string vrp="%1%";
 string sProgramId;
@@ -919,7 +920,7 @@ foreach(sProgramId, dom.GetObject(ID_PROGRAMS).EnumUsedIDs()) {
 				strProg.Replace("%0A", "\n");
 				strProg.Replace("%09", "\t");
 				strProg.Replace("%25", "%");
-				
+
 				try
 				{
 					CString strPath;
@@ -1251,7 +1252,7 @@ bool CHeizkalenderInstallationApp::ReadResourcesChurchTool(CMapRaumListe &mapRae
 	// Token bestimmen	
 	auto *pVarToken = m_lstSysVars.Find(AddPrefix(_T("HK1-CT-Token")));
 	ASSERT(pVarToken);
-	
+
 	// Resource Daten von Churchtools lesen
 	CWGetEngine engine;
 	CString strURL = _T("https://") + pVarGemeinde->m_strContent +_T(".church.tools/api/resource/masterdata?login_token=") + pVarToken->m_strContent;
@@ -1282,7 +1283,7 @@ bool CHeizkalenderInstallationApp::ReadResourcesChurchTool(CMapRaumListe &mapRae
 	auto ToHex = [](TCHAR c)
 		{
 			return (c>=_T('0') && c<=_T('9')) ? c-_T('0') :
-				   (c>=_T('a') && c<=_T('f')) ? c-_T('a')+10 : c-_T('A')+10;
+				(c>=_T('a') && c<=_T('f')) ? c-_T('a')+10 : c-_T('A')+10;
 		};
 	for (int iPos = strResult.Find(_T("\\u00")); iPos>=0; iPos=strResult.Find(_T("\\u00"), iPos+1))
 	{
@@ -1414,7 +1415,7 @@ bool CHeizkalenderInstallationApp::ReadResourcesChurchDesk(CMapRaumListe &mapRae
 			// Einen anderen Indikator als die Farbe habe ich nicht gefunden.
 			continue;
 		}
-		
+
 		// OK gültiger Eintrag, Ressource Id laden
 		int resId = StringToInt(strRes);
 
@@ -1520,9 +1521,9 @@ void CHeizkalenderInstallationApp::UpdatePrograms()
 	// 3. Delete, wenn Id gesetzt ist, aber Update nicht erkannt wird (Line1 oder Datum fehlen)
 	//	  m_bNew = true, Id!=0
 	CString strScript1Prefix{HK1_SKRIPT_1},
-			strScript1Name;
+		strScript1Name;
 	strScript1Name += strScript1Prefix + _T("_") + GetNameFromScrip1Mode(m_modeScript1Installed);
-	
+
 	for (auto& pApp : m_lstAppPrograms)
 	{
 		// Speziell ist es wenn wir ein Skript 1 haben.
@@ -1790,8 +1791,8 @@ foreach(sId,sIds) {
 	}
 }
 )x",
-			CStringA{ strSVids }.GetString()
-		);
+CStringA{ strSVids }.GetString()
+);
 
 		// An die Liste aller Statements anfügen
 		strScriptForUpdate += strUpdateVar;
@@ -1806,7 +1807,7 @@ foreach(sId,sIds) {
 			// Wir legen hier normale Variablen an.
 			CStringA strUpdate;
 			strUpdate.Format(
-R"x(
+				R"x(
 object oSV = dom.CreateObject(%s); 
 dom.GetObject(ID_SYSTEM_VARIABLES).Add(oSV.ID()); 
 oSV.Name(%s); 
@@ -1814,30 +1815,17 @@ oSV.ValueType(%d);
 oSV.ValueSubType(%d);
 oSV.DPInfo(%s); 
 oSV.Visible(%s); 
-oSV.DPArchive(%s); 
+oSV.DPArchive(%s);
+oSV.Internal(false);
 )x",
-					e.m_dataSubType==DataSubType::istAlarm ? "OT_ALARMDP" : "OT_VARDP",
-					CStringA{ QuoteString(e.m_strName) }.GetString(),
-					static_cast<int>(e.m_dataType),
-					static_cast<int>(e.m_dataSubType),
-					CStringA{ QuoteString(e.m_strDescription) }.GetString(),
-					e.m_bVisible ? "true" : "false",
-					e.m_bProtocoll ? "true" : "false"
-			);
-			if (e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istAlarm)
-			{
-				strUpdate += "oSV.AlSetBinaryCondition();\noSV.AlType(atSystem);\noSV.AlArm(true);\n";
-				strUpdate.AppendFormat("oSV.State(%s);\n",
-					CStringA{ e.m_strContent }.GetString() 
-				);
-			}
-			else
-			{
-				strUpdate.AppendFormat("oSV.Variable(%s);\n",
-					CStringA{ e.m_dataType==DataType::ivtString ? QuoteString(e.m_strContent) : e.m_strContent }.GetString()
-				);
-			}
-
+e.m_dataSubType==DataSubType::istAlarm ? "OT_ALARMDP" : "OT_VARDP",
+CStringA{ QuoteString(e.m_strName) }.GetString(),
+static_cast<int>(e.m_dataType),
+static_cast<int>(e.m_dataSubType),
+CStringA{ QuoteString(e.m_strDescription) }.GetString(),
+e.m_bVisible ? "true" : "false",
+e.m_bProtocoll ? "true" : "false"
+);
 			// Prüfe was wir evtl. für Daten in den Attributen haben.
 			auto mapAttr = e.GetAttributesAsMap();
 
@@ -1882,6 +1870,22 @@ oSV.DPArchive(%s);
 				);
 			}
 
+			// Nach Erzeugen der Variablen setzen wir die Attribute und den Wert.
+			// Das ist wichtig, da sonst die Variable / der Alarm leer/undefiniert ist.
+			if (e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istAlarm)
+			{
+				strUpdate += "oSV.AlSetBinaryCondition();\noSV.AlType(atSystem);\noSV.AlArm(true);\n";
+				strUpdate.AppendFormat("oSV.State(%s);\n",
+					CStringA{ e.m_strContent }.GetString() 
+				);
+			}
+			else
+			{
+				strUpdate.AppendFormat("oSV.Variable(%s);\n",
+					CStringA{ e.m_dataType==DataType::ivtString ? QuoteString(e.m_strContent) : e.m_strContent }.GetString()
+				);
+			}
+
 			strScriptForUpdate += strUpdate;
 		}
 	}
@@ -1894,9 +1898,9 @@ oSV.DPArchive(%s);
 		if (!e.m_bNew && !e.m_bDeleted &&		// Neue und gelöschte wurden behandelt. Hier geht es nur um Updates
 			IsMatchingSysVar(e.m_strName) &&
 			((e.m_dataType==DataType::ivtFloat && e.m_dataSubType==DataSubType::istInteger) || 
-			 (e.m_dataType==DataType::ivtString && e.m_dataSubType==DataSubType::istChar8859) ||
-			 (e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istBool) ||
-			 (e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istAlarm)))
+				(e.m_dataType==DataType::ivtString && e.m_dataSubType==DataSubType::istChar8859) ||
+				(e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istBool) ||
+				(e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istAlarm)))
 		{
 			// Variable über Namen oder Id finden, oder anlegen
 			auto const* pSysVarDefault = m_lstSysVarsDefault.Find(RemovePrefix(e.m_strName));
@@ -1923,16 +1927,16 @@ oSV.DPArchive(%s);
 				);
 			}
 
-			// Wert geändert? 
-			if (e.m_bNew || e.m_bModified || e.m_strContent!=e.m_strContentOld)
+			// Wert geändert? (Aber nicht für Alarm Variablen, die haben einen eigenen Typ)
+			if ((e.m_bNew || e.m_bModified || e.m_strContent!=e.m_strContentOld) && e.m_dataSubType!=DataSubType::istAlarm)
 			{
 				strUpdateVar.AppendFormat("oSV.Variable(%s);\n",
 					CStringA{ e.m_dataType==DataType::ivtString ? QuoteString(e.m_strContent) : e.m_strContent }.GetString()
 				);
 			}
 
-			// Prüfe ob sich die Beschreibung geändert hat.
-			if (pSysVarDefault && e.m_strDescription!=pSysVarDefault->m_strDescription)
+			// Prüfe ob sich die Beschreibung geändert hat. Aber nicht für Alarm Variablen.
+			if (pSysVarDefault && e.m_strDescription!=pSysVarDefault->m_strDescription && e.m_dataSubType!=DataSubType::istAlarm)
 			{
 				strUpdateVar.AppendFormat("oSV.DPInfo(%s);\n",
 					CStringA{ QuoteString(e.m_strDescription) }.GetString()

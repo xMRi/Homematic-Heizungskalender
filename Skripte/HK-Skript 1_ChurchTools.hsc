@@ -1,6 +1,6 @@
 !// Skript 1 um die Termine aus ChurchTools auszulesen (API)
 !//================================================================================================
-!// Stand:    04.12.2026
+!// Stand:    07.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -15,6 +15,8 @@
 !// Skript sollte alle 30min laufen
 !//
 
+!// MRi: 2026-12-07 Logging-Vergleich klammern und Reststrings beim Einlesen direkt übernehmen.
+!// MRi: 2026-12-05 Alarmvariable in HK-Alarm-Termineinlesen umbenennen 
 !// MRi: 2026-12-04 Alarmvariablen eingeführt
 !// TT:  2026-12-04 Alarmvariable für das Termineinlesen in HK1-Alarm-Termineinlesen umbenennen.
 !// TT:  2026-12-03 Alarm direkt nach Log und DEBUG im bestehenden Fehlerzweig setzen, doppelte Präfixprüfung entfernen.
@@ -82,7 +84,7 @@ if (log<0) {
   log = false;
 } elseif (log==0) {
 !// Einstellung der Logging Variable prüfen
-  if (loggingObj && loggingObj.State()!=0){
+  if (loggingObj && (loggingObj.State()!=0)){
     log = true;
   }
 } else {
@@ -193,7 +195,7 @@ if (stdout.Contains("\"meta\":{\"count\":0}")){
     WriteLine("Fehler beim Lesen der Event-Daten von ChurchTools!");
   }
   !// Alarm
-  object objAlarm=dom.GetObject(vrp # "HK1-Alarm-Termineinlesen");
+  object objAlarm=dom.GetObject(vrp # "HK-Alarm-Termineinlesen");
   boolean alarmGueltig=false;
   string alarmText="Fehler beim Lesen der Event-Daten von ChurchTools!";
   if (objAlarm) {
@@ -282,7 +284,7 @@ if (stdout.Contains("\"meta\":{\"count\":0}")){
 
     !// Start und Enddatum holen.
     iPos = termin.Find("\"calculated\":{");
-    string strTemp = termin.Substr(iPos+14,termin.Length()-iPos-14);
+    string strTemp = termin.Substr(iPos+14);
     startDatum=strTemp.Substr(strTemp.Find("\"startDate\":\"")+13,19).Replace("T"," ");
     if (DEBUG){
       WriteLine(startDatum);
@@ -338,7 +340,7 @@ if (stdout.Contains("\"meta\":{\"count\":0}")){
       !// Sonderbefehl suchen
       iPos = strDesc.Find("#");
       if (iPos>=0){
-        strTemp = strDesc.Substr(iPos+1,strDesc.Length()-iPos-1);
+        strTemp = strDesc.Substr(iPos+1);
         iPos = strTemp.Find("#");
         !// Ende vorhanden?
         if (iPos>=0){

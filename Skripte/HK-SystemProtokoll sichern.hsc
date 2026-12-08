@@ -1,6 +1,6 @@
 !// Sichern des Systemprotokolls auf dem USB Stick
 !//================================================================================================
-!// Stand:    03.12.2026
+!// Stand:    08.12.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -20,6 +20,7 @@
 !// Die Anzahl der zu erhaltenen LOG Dateien kann eingestellt werden.
 !// Eine Log-Datei wird ca. 250KB bis 1MB groß, je nach Anzahl der Schaltvorgänge.
 
+!// MRi: 2026-12-08 Bereits ermittelten Datenpunkt ohne erneuten ID-Aufruf verwenden.
 !// TT:  2026-12-03 Bekannte Sicherungsfehler zusätzlich optional alarmieren, gleiche aktive Meldung nicht erneut setzen.
 !//                 Betroffene Datei im Alarm benennen, technische Fehlerdetails weiterhin nur protokollieren.
 !// TT:  2026-11-30 Pfadargumente auch bei Apostrophen schützen; ungenutzte Variable entfernen und Kommentare zum Ablauf präzisieren.
@@ -319,7 +320,7 @@ while (true){
         }
 
         string sRet = "";
-        object to = dom.GetObject( oDP.ID());
+        object to = oDP;
         if( to ) {
           if( to.IsTypeOf( OT_VARDP ) || to.IsTypeOf( OT_ALARMDP ) ) {
             integer itoVT = to.ValueType();

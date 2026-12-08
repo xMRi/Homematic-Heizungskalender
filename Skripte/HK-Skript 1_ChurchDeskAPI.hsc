@@ -1,6 +1,6 @@
 !// Skript 1 um die Termine aus ChurchDesk auszulesen (API)
 !//================================================================================================
-!// Stand:    04.12.2026
+!// Stand:    07.12.2026
 !// Autoren:  Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -17,6 +17,8 @@
 !// "öffentlich" werden aktuell von der API zurückgegegeben.
 !// ***********************************************************************************************
 
+!// MRi: 2026-12-07 Logging-Vergleich klammern und Reststrings beim Einlesen direkt übernehmen.
+!// MRi: 2026-12-05 Alarmvariable in HK-Alarm-Termineinlesen umbenennen 
 !// MRi: 2026-12-04 Alarmvariablen eingeführt
 !// MRi: 2026-11-07 Schaltliste bis 30 Minuten nach dem spätesten raumbezogenen Ausschaltzeitpunkt halten.
 !// TT:  2026-10-25 Bugfix: Fehlendes quit; bei HTTP-Fehler. Ohne quit; lief das Skript mit
@@ -70,7 +72,7 @@ if (log<0) {
   log = false;
 } elseif (log==0) {
 !// Einstellung der Logging Variable prüfen
-  if (loggingObj && loggingObj.State()!=0){
+  if (loggingObj && (loggingObj.State()!=0)){
     log = true;
   }
 } else {
@@ -170,7 +172,7 @@ if (stdout=="[]"){
   }
   
   !// Alarm
-  object objAlarm=dom.GetObject(vrp # "HK1-Alarm-Termineinlesen");
+  object objAlarm=dom.GetObject(vrp # "HK-Alarm-Termineinlesen");
   boolean alarmGueltig=false;
   string alarmText = "ChurchDesk-API Termindaten konnten nicht gelesen werden.";
   if (objAlarm) {
@@ -223,7 +225,7 @@ if (stdout=="[]"){
       !// Sonderbefehl suchen
       iPos = strTemp.Find("#");
       if (iPos>=0){
-        strTemp = strTemp.Substr(iPos+1,strTemp.Length()-iPos-1);
+        strTemp = strTemp.Substr(iPos+1);
         iPos = strTemp.Find("#");
         !// Ende vorhanden?
         if (iPos>=0){
@@ -260,7 +262,7 @@ if (stdout=="[]"){
 
     !// Start und Enddatum holen.
     iPos = termin.Find("\"startDate\":\"");
-    strTemp = termin.Substr(iPos+13,termin.Length()-iPos-13);
+    strTemp = termin.Substr(iPos+13);
     startDatum=strTemp.Substr(0,19).Replace("T"," ");
     if (DEBUG){
       WriteLine(startDatum);

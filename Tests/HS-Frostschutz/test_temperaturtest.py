@@ -11,6 +11,11 @@ SOURCE = Path("Tools/Debug+Test/Test-HK4-Frostschutzbedarf.hsc").read_text()
 TARGET = "HKG-Raum-UG-Raum-1"
 
 
+class Channel(base.hsc.mock.Channel):
+    def IsTypeOf(self, type_id):
+        return type_id == "CHANNEL"
+
+
 def run(temps, old=""):
     writes, output, objects = [], [], {}
     for room, temp in temps.items():
@@ -20,7 +25,7 @@ def run(temps, old=""):
         if temp is not None:
             points = {} if temp == "missing_dp" else {
                 "ACTUAL_TEMPERATURE": base.Point(writes, sensor, temp)}
-            objects[sensor] = base.hsc.mock.Channel(points)
+            objects[sensor] = Channel(points)
     for name, value in (("HK4-Frostschutz", base.Text(old)),
                         ("HK2-HKG-Liste", base.Text(";".join(temps))),
                         ("HK4-Log", base.Text("")), ("HK4-Logging", True)):
@@ -30,16 +35,21 @@ def run(temps, old=""):
     dom = base.Dom(objects)
     dom.RTUpdate = lambda value: None
     env = dict(dom=dom, system=base.System(), Text=base.Text, Time=base.hsc.Time,
-               ivtString=3, ivtBinary=1, istAlarm=2, WriteLine=output.append)
+               ivtString=3, ivtBinary=1, istAlarm=2, OT_CHANNEL="CHANNEL",
+               WriteLine=output.append)
     exec(base.hsc.compile_hsc(SOURCE), env)
-    if any(not name.startswith("HK4-") for name, value in writes):
-        raise AssertionError("Schreibzugriff außerhalb HK4: " + repr(writes))
+    if any(name not in ("HK4-Frostschutz", "HK4-Log", "HK4-Alarm-Frostschutz")
+           for name, value in writes):
+        raise AssertionError("Schreibzugriff außerhalb der Skript-4-Ausgaben: " + repr(writes))
     return env, writes, output, alarm, objects
 
 
 class TemperaturtestTests(unittest.TestCase):
     def test_full_logic_matches_productive_source_except_test_override(self):
         productive = Path("Skripte/HK-Skript 4_Frostschutz.hsc").read_text()
+        # Die manuelle Testkopie behält ihre eigene feste 5-Grad-Schwelle.
+        productive = productive.replace("Ab fsGrenze entfällt", "Ab 5 Grad entfällt")
+        productive = productive.replace("(fsIst<fsGrenze)", "(fsIst<5.0)")
         start = "!// Eingänge und Ausgaben:"
         override_start = SOURCE.index("      if (fsRaum==testRaum)")
         override_end = SOURCE.index("      !// 0 gilt", override_start)

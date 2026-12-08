@@ -21,6 +21,9 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Geändert
 
+- Skript 3: HK4-Frostschutz auf die aktuelle Standardsteuerung aufgesetzt. HS-Räume können auch im Frostschutz gemischte Schaltaktoren und Systemvariablen verwenden; Kalenderbedarf und Frostbedarf bleiben gemeinsam wirksam.
+- Skript 4: Temperaturquellen vor der Datenpunktabfrage als Gerätekanäle prüfen. Die konfigurierbare Frostschutzschwelle von 7 °C bleibt erhalten.
+- Addon-Version 0.14.0 beibehalten. Aktuelle Standardalarmnamen und WatchDog-Anzeige mit den vorhandenen HK4-Anzeigen und Dokumentationslinks zusammengeführt.
 - Skript 4 (örtliche Fassung `ccu/egn`): Frostschutzschwelle auf Empfehlung der Energieberatung von 5 auf 7 °C erhöht und über die Skriptvariable `fsGrenze` im Kopf einstellbar gemacht. Bei Nicht-0-Messwerten unter der eingestellten Grenze wird Bedarf angefordert, ab dieser Grenze entfernt. Grenzwerttests und Dokumentation angepasst; die historische separate Testkopie bleibt bei 5 °C.
 - Skript 4: Bewusst leere Temperaturquellen ohne wiederkehrenden Logeintrag überspringen. Diagnosen für eingetragene, aber fehlende Sensoren oder Temperaturdatenpunkte und für 0-Grad-Messwerte sowie die Protokollierung entfallener Anforderungen bleiben erhalten.
 - Skript 3 berücksichtigt Kalenderbedarf oder gültige HK4-Frostschutzanforderungen und bleibt alleiniger Schreiber von Aktoren und Raumstatus. Normales Ausschalten, Nachtschaltung und Auffangprüfung berücksichtigen diesen Bedarf; die vorbereitete Raum-Aktoren-Liste bleibt erhalten. Skript 2 berechnet wieder ausschließlich Kalender-Heizphasen. Eine zusätzliche raumübergreifende Bedarfsprüfung gemeinsam verwendeter Kanäle ist nicht enthalten.
@@ -36,7 +39,58 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Addon-Alarmanzeige: Deutsche Umlaute und ß in externen Namen und Meldungstexten als HTML-Entities ausgeben, ohne gespeicherte Alarmtexte oder die übrige Zeichenkodierung zu verändern.
 - Lokale Prüfung der Wetter-Abrufzeitzeile an die bereits vorhandene HTML-Struktur der gemeinsamen Hinweisblöcke angepasst. Die Erwartungen an Zeitwerte, Warnungen und fehlende Werte bleiben unverändert.
 
+## [2026-12-08]
+
+### Hinzugefügt
+
+- Tools: `Tool-Init-Variablen.hsc` legt die optionalen Zeichenketten `Tool-Reboot`, `Tool-Nach-dem-Reboot` und `Tool-Heizgruppen-Modus-Zurücksetzen` mit dem Standard-Init-Code an. Vorhandene Werte bleiben erhalten.
+
+### Geändert
+
+- CloudMatic-Diagramsicherung: Shell-Aufrufe an die Systemprotokollsicherung angeglichen. Die Sicherung schreibt synchron mit `printf`, protokolliert Schreibfehler und prüft das Zielverzeichnis auch bei USB-Symlinks.
+- Reboot-Tools: Bei leerer Programmliste wird die jeweilige optionale Systemvariable gelesen. Die bisherigen Programmlisten sind als vollständige, auskommentierte Deklarationen verfügbar.
+
+### Behoben
+
+- Protokollsicherung: Fehlende Datenpunkte können beim Formatieren archivierter Werte keinen ungeschützten ID-Aufruf mehr auslösen.
+
+## [2026-12-07]
+
+### Geändert
+
+- Skripte: Vergleiche und Negationen für die CCU-Auswertung explizit geklammert, Reststrings mit Substr ohne Längenargument gelesen und Sensorobjekte vor der Typprüfung abgesichert.
+- Addon: Version 0.13.4
+- HeizkalenderInstallation: Version 5.4.0
+- Skript 3 schaltet CCU-Systemvariablen in H und S sowie nach der Temperaturquelle in HS. Modus V entfällt.
+- HeikalenderInstallation: Der Installer bietet boolesche Systemvariablen in S an und übernimmt vorhandene V-Räume beim Einlesen als S.
+- Addon: Der Add-on-Vorlaufrechner bietet nur H- und HS-Räume an und fragt nur für diese Räume die Temperaturquelle ab.
+
+## [2026-12-06]
+
+### Geändert
+
+- Addon: Version 0.13.3
+- HeizkalenderInstallation: Version 5.3.2
+- HeizkalenderInstallation: Anlegen von Alarm Variablen etwas korrigiert. Internal(false) gesetzt und Wertezuweisung erst am Ende, des Anlegens.
+
+### Hinzugefügt
+
+- Skript 2: HK-Alarm-Temperaturabfrage eingeführt.
+- HeizkalenderInstallation: HK-Alarm-Temperaturabfrage hinzugefügt
+- Addon: HK-Alarm-Temperaturabfrage und alle OpenCCU watchdog Alarme hinzugefügt
+
+## [2026-12-05]
+
+### Geändert
+
+- Alarmvariable von `HK1-Alarm-Termineinlesen` umbenannt nach `HK1-Alarm-Termineinlesen`
+- HeizkalenderInstallation: Umbennenung der Alarmvariablen
+- HeizkalenderInstallation: Version 5.3.1
+- Addon: Version 0.13.2
+
 ## [2026-12-04]
+
+### Geändert
 
 - Skript 1: Google, ChurchDesk, iCal-Variante Aktivierung von Alarmvariablen ergänzt
 - HeizkalenderInstallation: Version 5.3.0
@@ -45,6 +99,8 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Skript 3: Optimierung der Nutzung der Aktorenliste. Zentrale Verwaltung Doppelten Code entfernt.
 
 ## [2026-12-02]
+
+### Geändert
 
 - HeizkalenderInstallation: Version 5.2.2
 - HeizkalenderInstallation: Export Funktion für alle Skripte eingebaut. (Option -export)

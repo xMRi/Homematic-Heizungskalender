@@ -1,8 +1,9 @@
 !// MANUELLER TEMPERATURTEST: separate Testkopie von HK-Skript 4_Frostschutz.hsc
-!// Stand:    05.12.2026
+!// Stand:    08.12.2026
 !// Copyright (C) 2026 by Team Heizkalender
 !// GNU General Public License Version 3 (GPLv3) oder neuer.
 !// Keine Garantie oder Haftung. Nutzung auf eigene Verantwortung.
+!// TT:  2026-12-08 Gerätekanalprüfung der produktiven Quelle nachführen.
 !// TT:  2026-12-05 Vollständige Skript-4-Logik testen, nur für UG-Raum 1 intern 2,4 Grad simulieren.
 !// Voraussetzungen: HK4-Init ausgeführt, Programm 4 deaktiviert, Skript 3 aktiv.
 !// Zielraum normal Aus, ohne Kalender-Heizphase; für Neualarm noch nicht in HK4-Frostschutz.
@@ -64,6 +65,8 @@ foreach(fsRaum,fsRaeume.Split(";")) {
   fsSensor=dom.GetObject(fsKanal);
   if (!fsSensor) {
     fsDiagnose="Temperaturquelle fehlt";
+  } elseif (!fsSensor.IsTypeOf(OT_CHANNEL)) {
+    fsDiagnose="Temperaturquelle ist kein Gerätekanal";
   } else {
     !// Je nach Gerät heißt der Isttemperatur-Datenpunkt unterschiedlich.
     fsDP=fsSensor.DPByHssDP("ACTUAL_TEMPERATURE");

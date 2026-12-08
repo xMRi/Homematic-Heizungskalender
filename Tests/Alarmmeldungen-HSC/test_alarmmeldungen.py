@@ -216,8 +216,8 @@ class System:
         return Text("0" if pattern else "2026-12-02 00:00:00")
 
 
-NAMES = ("HK-Alarm-Protokollsicherung", "HK-Alarm-Aussentemperatur", "HK1-Alarm-Termineinlesen")
-INIT_NAMES = NAMES
+NAMES = ("HK-Alarm-Protokollsicherung", "HK-Alarm-Aussentemperatur", "HK-Alarm-Termineinlesen")
+INIT_NAMES = (NAMES[0], NAMES[1], "HK-Alarm-Temperaturabfrage", NAMES[2])
 
 
 def environment(name, prefix="", present=True, value_type=1, subtype=2, active=False, text=""):
@@ -346,7 +346,7 @@ class AlarmTests(unittest.TestCase):
         self.assertEqual(CT.count('stdout.StartsWith("{\\"data\\":[")'), 1)
         log_pos = CT.index('logObj.State("Fehler beim Lesen der Event-Daten von ChurchTools!")')
         debug_pos = CT.index('WriteLine("Fehler beim Lesen der Event-Daten von ChurchTools!")')
-        alarm_pos = CT.index('object objAlarm=dom.GetObject(vrp # "HK1-Alarm-Termineinlesen")')
+        alarm_pos = CT.index('object objAlarm=dom.GetObject(vrp # "HK-Alarm-Termineinlesen")')
         quit_pos = CT.index("quit;", alarm_pos)
         self.assertTrue(log_pos < debug_pos < alarm_pos < quit_pos)
         env, alarm = environment(NAMES[2])
@@ -471,11 +471,12 @@ class AlarmTests(unittest.TestCase):
         self.assertEqual(env["be"].split(";"), [
             "Letzter gemeldeter Fehler der Protokollsicherung. Quittierung über die CCU-WebUI.",
             "Letzter endgültiger Open-Meteo-Abruffehler. Quittierung über die CCU-WebUI.",
+            "Letzter gemeldeter Temperaturabfragefehler. Quittierung über die CCU-WebUI.",
             "Letzte fehlende oder nicht verarbeitbare ChurchTools-Kalenderantwort. Quittierung über die CCU-WebUI.",
         ])
         self.assertIn("!// Stand:    05.12.2026", INIT)
-        self.assertEqual(len(env["dom"].creations), 3)
-        self.assertEqual(env["dom"].creations, [env["OT_ALARMDP"]]*3)
+        self.assertEqual(len(env["dom"].creations), len(INIT_NAMES))
+        self.assertEqual(env["dom"].creations, [env["OT_ALARMDP"]]*len(INIT_NAMES))
         ids = []
         for name in INIT_NAMES:
             obj = env["dom"].objects[env["vrp"]+name]
@@ -495,7 +496,7 @@ class AlarmTests(unittest.TestCase):
                 ("AlArm", obj.ID(), True),
             ])
             obj.active, obj.text = True, Text("manuell erhaltener Text")
-        self.assertEqual(len(set(ids)), 3)
+        self.assertEqual(len(set(ids)), len(INIT_NAMES))
         self.assertEqual(env["dom"].container.ids, ids)
         self.assertFalse(any(field == "State" and value is True for _, field, value in env["dom"].writes))
         self.assertNotIn("DeleteObject", INIT)
@@ -509,13 +510,14 @@ class AlarmTests(unittest.TestCase):
         self.assertEqual(env["dom"].updates, [])
         self.assertEqual(env["dom"].native_calls, [])
         self.assertTrue(all(env["dom"].objects[env["vrp"]+name].active for name in INIT_NAMES))
-        self.assertEqual(len(env["dom"].creations), 3)
+        self.assertEqual(len(env["dom"].creations), len(INIT_NAMES))
         self.assertEqual(env["dom"].objects[env["vrp"]+NAMES[0]].value_type, 3)
 
     def test_original_program_text_unchanged_outside_marked_alarm_additions(self):
-        expected = ((PROTOCOL, "Protokoll", "dd2b4aef496310432fb07e81ef54e97a672a3e2019b7dd372ad4124f2a3b14be"),
-                    (WEATHER, "Wetter", "8499eb51cf7e630a1fae66c05622d02944039f86653e3273584598d976cbb798"),
-                    (CT, "ChurchTools", "3c4a7d7a3f49e8ebeb1a62631e18994a10693859dc0f033634da2cca724a9bba"))
+        # Referenz: main 37df361, ohne die separat geprüften Alarmblöcke.
+        expected = ((PROTOCOL, "Protokoll", "e3d25a07d69a6bc81175546a79ac143429ff711576bab4ee3a10987dd7d1f0c8"),
+                    (WEATHER, "Wetter", "28dccad685310906bcbc86eef7dc743998145969f49400edaf2542ec23eabeb9"),
+                    (CT, "ChurchTools", "93291f522f6821c6313f6039c6af01a949509fcc7e59f7b909b161874b94a086"))
         for source, area, digest in expected:
             blocks = marked(source, area)
             self.assertTrue(blocks, area)

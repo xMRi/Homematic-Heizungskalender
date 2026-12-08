@@ -121,6 +121,39 @@ Hinzu kommt das SVG-(i)-Symbol. Schlägt die technische Alarmabfrage fehl, ersch
 Hinweis statt einer vermeintlich leeren Alarmliste. Die Fehlerdetails werden
 nicht als Rohdaten ausgegeben.
 
+Für Einträge in `HK4-Frostschutz` zeigt die Raumübersicht ein Warnsymbol vor
+dem Kalendertermin. Symbol und Termintext erscheinen dunkel-orange wie die
+Alarmwarnung; die zusätzliche Textzeile entfällt. Ohne Kalendertermin bleibt
+das Warnsymbol sichtbar. Die Anforderung besitzt keine feste Endzeit und ist kein Nachweis
+eines bereits eingeschalteten Aktors. Raumstatus und tatsächliche
+Aktorausführung bleiben davon zu unterscheiden.
+
+![Raumübersicht beim HK4-Test vom 05.12.2026: UG-Raum 1 mit Warnsymbol vor dem Termin und korrekt dargestelltem Frostschutzalarm](images/raumuebersicht-frostschutz.png)
+
+Die Aufnahme vom 05.12.2026 zeigt einen kontrollierten Test mit intern
+simulierten 2,4 °C für UG-Raum 1. Die Isttemperatur von 16,5 °C ist der echte
+Sensorwert, die 2,4 °C im Alarm sind keine echte Frostmessung. Das Warnsymbol
+kennzeichnet die Anforderung; Status Ein allein bestätigt keine Wärmeversorgung.
+
+Der native Alarm `HK-Alarm-Frostschutz` erscheint in der bestehenden
+Alarmanzeige als **Alarm Frostschutz**. In der Systemvariablenansicht sind
+alle vier Variablen für Skript 4 mit eigenen Info-Links enthalten:
+[HK4-Frostschutz](../heizkalender/entwickler.md#hk4-frostschutz),
+[HK-Alarm-Frostschutz](../heizkalender/entwickler.md#hk-alarm-frostschutz),
+[HK4-Log](../heizkalender/entwickler.md#hk4-log) und
+[HK4-Logging](../heizkalender/entwickler.md#hk4-logging).
+Sie werden durch das eigene Skript-4-Init manuell angelegt.
+Die älteren Bildschirmfotos zeigen noch den bisherigen Alarmnamen
+`HK4-Alarm-Frostschutz`. Bei der Umstellung auf den aktuellen Stand den
+vorhandenen Alarm nach der [Umstellungsanleitung](../heizkalender/entwickler.md#umstellung-von-den-bisherigen-schutzstunden)
+umbenennen, nicht löschen.
+
+Die Anzeige ist lesend: Sie aktiviert kein Programm, schaltet keine Heizung
+und quittiert keinen Alarm. Eine leere Anforderungsliste bedeutet nicht
+zwingend, dass das CCU-Programm deaktiviert ist. Das Abschaltverfahren ist
+unter [HK4-Frostschutz](../heizkalender/entwickler.md#aktivieren-und-beenden)
+beschrieben. Im HK-Log kann die Quelle **Skript 4** separat gefiltert werden.
+
 ### Manuelle Anzeigeprüfung
 
 Voraussetzung ist die gemeinsam übernommene Addon-Version 0.13.0 einschließlich

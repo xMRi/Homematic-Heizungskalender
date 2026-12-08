@@ -1,6 +1,6 @@
 !// Skript 3 für das Schalten der Heizgruppen
 !//================================================================================================
-!// Stand:    07.12.2026
+!// Stand:    08.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -14,8 +14,10 @@
 !//
 !// Skript sollte alle 5min laufen
 !//
+!// TT:  2026-12-08 HS-Frostbedarf direkt mit vorhandenen Raumvariablen prüfen, gemischte Schaltvariablen und Kalenderbedarf erhalten; Dauer-AUS bei Frostbedarf ohne AUS/EIN-Zyklus behandeln.
 !// MRi: 2026-12-07 Vergleich für die Logging-Einstellung explizit klammern.
 !// MRi: 2026-12-07 H, HS und S erkennen Systemvariablen in gemischten Aktorenlisten. Modus V entfällt.
+!// TT:  2026-12-05 Eigenständige HK4-Frostanforderungen mit normalem Kalenderbedarf kombinieren, nur konfigurierte HS-Räume schalten.
 !// MRi: 2026-12-04 Aktorenlisten einmal je Raum aufbauen und für alle drei Schaltpfade verwenden.
 !// TT:  2026-11-23 Zusätzliche Normal-EIN-Vorprüfung zurückgenommen; Einzelaktor-Ansteuerung und bisheriges Statusverhalten wiederhergestellt.
 !// TT:  2026-11-22 Upstream-Stand und lokale Normal-EIN-Prüfung zusammengeführt.
@@ -88,6 +90,9 @@ boolean Flag_Hand_Temp=dom.GetObject(vrp # "HK2-Hand-Temp").State();
 boolean Flag_Hand_Grundtemp=dom.GetObject(vrp # "HK2-Hand-Grundtemp").State();
 real GTStandard=dom.GetObject(vrp # "HK2-Grundtemperatur").State().ToFloat();
 real GT=GTStandard;
+object objFrostschutz=dom.GetObject(vrp # "HK4-Frostschutz");
+string FrostschutzListe="";
+if (objFrostschutz) { FrostschutzListe=objFrostschutz.State(); }
 string AktAktor;
 string AktorenListe;
 object objAktor;
@@ -315,6 +320,14 @@ foreach(SLEintrag,SListe.Split("#")){
      ((SDFlag==-2) && (aktuellerSchaltZustand!=3)) ||
      ((SDFlag==-3) && (aktuellerSchaltZustand!=1))){
     if (((EIN-160)<NOW) && ((EIN+160)>NOW)){
+      !// Frostbedarf hat Vorrang vor Dauer-AUS, ohne kurzzeitig auszuschalten.
+      if ((SDFlag==-1) && (HSFlag=="HS") && ((";" # FrostschutzListe # ";").Contains(";" # RVN # ";"))) {
+        !// Dauer-EIN wird wie bisher aufgehoben; einen ausgeschalteten Raum schaltet der Frostloop ein.
+        if (aktuellerSchaltZustand!=0) {
+          objRVN.State("1;" # RVI.Substr(2,RVI.Length()-2));
+        }
+        continue;
+      }
       foreach(AktAktor,AktorenListe.Split(";")){
         objAktor = dom.GetObject(AktAktor);
         if (AktAktor && objAktor){
@@ -390,7 +403,7 @@ foreach(SLEintrag,SListe.Split("#")){
         !// Prüfe ob eine andere aktive EIN-Phase für diesen Raum besteht (SDFlag>=0).
         !// Wenn ja, wird nicht ausgeschaltet — der älteste Schaltbefehl gilt weiter
         !// für die gesamte überlappende Zeit. Das vermeidet unnötige AUS/EIN-Zyklen.
-        boolean hatAktivePhase = false;
+        boolean hatAktivePhase = (HSFlag=="HS") && ((";" # FrostschutzListe # ";").Contains(";" # RVN # ";"));
         string grdSL = "#" # SListe;
         integer grdPos = grdSL.Find("#" # RVN # ";");
         while (grdPos >= 0) {
@@ -411,8 +424,8 @@ foreach(SLEintrag,SListe.Split("#")){
           grdPos = grdSL.Find("#" # RVN # ";");
         }
         if (hatAktivePhase) {
-          if(log) {logObj.State(RaumLogName # " AUS unterdrückt - überlappender Termin aktiv");}
-          if(DEBUG) {WriteLine(RaumLogName # " AUS unterdrückt - überlappender Termin aktiv");}
+          if(log) {logObj.State(RaumLogName # " AUS unterdrückt: Kalender- oder Frostbedarf aktiv");}
+          if(DEBUG) {WriteLine(RaumLogName # " AUS unterdrückt: Kalender- oder Frostbedarf aktiv");}
         } else {
         foreach(AktAktor,AktorenListe.Split(";")){
           objAktor = dom.GetObject(AktAktor);
@@ -473,7 +486,7 @@ foreach(SLEintrag,SListe.Split("#")){
     !// Und wir schalten nur ein wenn die Einschaltzeit mehr als 5min beträgt
     if(((EIN+300)<AUS) && (EIN<=NOW) && (AUS>NOW)){
       !// Da wir die Heizung einschalten, setzen wir den Raum in die Heizliste
-      if (RVNListeAn.Find(RVN # ";")<0){
+      if (!(";" # RVNListeAn).Contains(";" # RVN # ";")){
         RVNListeAn=RVNListeAn # RVN # ";";
       }
       !// Wir schalten aber nur, wenn er noch nicht geschaltet ist
@@ -531,6 +544,51 @@ foreach(SLEintrag,SListe.Split("#")){
   }
 }
 !// Ende äußere Schleife---------------------------------------------
+
+!// HK4-Frostbedarf schalten------------------------------------------
+!// Eigener Raumdurchlauf ohne künstliche Termine, Zeiten oder Kalenderänderung.
+!// Die vorbereitete Aktorenliste überspringt bereits die HS-Temperaturquelle.
+foreach(RVN,FrostschutzListe.Split(";")) {
+  if (RVN=="") { continue; }
+  RaumSchluessel="\t" # RVN # "#";
+  iPos=RaumAktorenListe.Find(RaumSchluessel);
+  if (iPos<0) { continue; }
+  objRVN=dom.GetObject(RVN);
+  if (!objRVN) { continue; }
+  RVI=objRVN.State();
+  if (RVI.StrValueByIndex(";",1)!="HS") { continue; }
+  aktuellerSchaltZustand=RVI.StrValueByIndex(";",0).ToInteger();
+  if (!(";" # RVNListeAn).Contains(";" # RVN # ";")) {
+    RVNListeAn=RVNListeAn # RVN # ";";
+  }
+  if ((aktuellerSchaltZustand==0) || (aktuellerSchaltZustand==2)) {
+    iPos=iPos+RaumSchluessel.Length();
+    AktorenListe=RaumAktorenListe.Substr(iPos).StrValueByIndex("\t",0);
+    foreach(AktAktor,AktorenListe.Split(";")) {
+      objAktor=dom.GetObject(AktAktor);
+      if (AktAktor && objAktor) {
+        if ((objAktor.IsTypeOf(OT_VARDP)) || (objAktor.IsTypeOf(OT_ALARMDP))) {
+          objDP=objAktor;
+        } else {
+          objDP=objAktor.DPByHssDP("STATE");
+        }
+        if (objDP) {
+          objDP.State(1);
+          if(log) { logObj.State(RVN # ": " # AktAktor # " Frostbedarf einschalten."); }
+          if(DEBUG) { WriteLine(RVN # ": " # AktAktor # " Frostbedarf einschalten."); }
+        } else {
+          if(log) { logObj.State(RVN # ": Datenpunkt STATE nicht vorhanden!"); }
+          if(DEBUG) { WriteLine(RVN # ": Datenpunkt STATE nicht vorhanden!"); }
+        }
+      } else {
+        if(log) { logObj.State(RVN # ": " # AktAktor # " Objekt existiert nicht!"); }
+        if(DEBUG) { WriteLine(RVN # ": " # AktAktor # " Objekt existiert nicht!"); }
+      }
+    }
+    objRVN.State("1;" # RVI.Substr(2,RVI.Length()-2));
+  }
+}
+!// Ende HK4-Frostbedarf schalten-------------------------------------
 
 !// Nachtschaltung---------------------------------------------------
 
@@ -717,7 +775,7 @@ foreach(RaumEintrag,RaumAktorenListe){
   !// befindet und nicht in der Liste der beheizten/geschalteten Räume enthalten ist. Evtl. wurde
   !// ein Ausschaltpunkt versäumt oder der Termin wurde entfernt.
   aktuellerSchaltZustand = RVI.StrValueByIndex(";",0).ToInteger();
-  if((RVNListeAn.Find(RVN # ";")<0) && (aktuellerSchaltZustand==1)){
+  if((!(";" # RVNListeAn).Contains(";" # RVN # ";")) && (aktuellerSchaltZustand==1)){
     !// Reset der Heizvariablen von 1 auf 0. Da die Heizliste leer ist, sollte der Eintrag
     !// in der Raumliste auch auf 0 stehen.
     dom.GetObject(RVN).State("0;" # RVI.Substr(2,RVI.Length()-2));

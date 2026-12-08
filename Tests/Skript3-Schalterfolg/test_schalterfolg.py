@@ -15,6 +15,15 @@ BLOCK = SOURCE.split("  !//Einschalten (Status ==> 1)", 1)[1].split(
 
 
 class Text(str):
+    def __add__(self, value):
+        return Text(str(self) + str(value))
+
+    def __radd__(self, value):
+        return Text(str(value) + str(self))
+
+    def Contains(self, value):
+        return value in self
+
     def Split(self, sep):
         return [Text(x) for x in self.split(sep)]
 
@@ -63,7 +72,7 @@ def compile_block(block):
             continue
         token = re.sub(r"\b(true|false)\b", lambda m: m[0].title(), token)
         token = token.replace("&&", " and ").replace("||", " or ")
-        token = re.sub(r"!(?!=)(?=\w)", "not ", token)
+        token = re.sub(r"!(?!=)(?=[\w(])", "not ", token)
         # '#' kommt in diesem Block nur als Verkettungsoperator vor.
         token = re.sub(r"\s*#\s*", " + ", token)
         token = re.sub(r"(\w+)\.ToString\(1\)", r'format(\1, ".1f")', token)
@@ -79,6 +88,7 @@ def compile_block(block):
             token = "else:"
         elif token == "continue":
             token = "raise SkipEntry()"
+        token = re.sub(r'"(?:\\.|[^"\\])*"', lambda m: "Text(" + m[0] + ")", token)
         lines.append("    " * indent + token)
     return compile("\n".join(lines), "<Normal-EIN HSC-Mock>", "exec")
 
@@ -141,13 +151,13 @@ def run(mode, actors, missing=(), missing_dp=(), manual=False, value=12,
             else:
                 objects[name] = Channel({} if name in missing_dp else {parameter: dp})
     dom = Dom(objects)
-    env = dict(SDFlag=0, EIN=0, AUS=1200, NOW=600, RVNListeAn=Text(""),
+    env = dict(istFrostschutz=False, SDFlag=0, EIN=0, AUS=1200, NOW=600, RVNListeAn=Text(""),
                RVN=room, aktuellerSchaltZustand=status, HSFlag=mode,
                AktorenListe=actor_list, Param=parameter, dom=dom, RVI=rvi,
                OT_VARDP="VARDP", OT_ALARMDP="ALARMDP",
                GT=12, RTemp=20, Flag_Hand_Temp=manual, log=logging, DEBUG=logging,
                logObj=DP([], "Log"), WriteLine=lambda message: None,
-               RaumLogName=Text("Test"), SkipEntry=SkipEntry)
+                RaumLogName=Text("Test"), SkipEntry=SkipEntry, Text=Text)
     try:
         exec(CODE, env)
     except SkipEntry:

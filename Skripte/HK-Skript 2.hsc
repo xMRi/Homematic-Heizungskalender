@@ -508,7 +508,7 @@ foreach(TLEintrag,TerminListe){
             continue;
           }
 
-          !// Nur einmal je Skriptlauf die Kernel Laufzeit lesen. Bei einem Fehler keine Neuberechnung in diesem 
+          !// Nur einmal je Skriptlauf die Kernel Laufzeit lesen. Bei einem Fehler keine Neuberechnung in diesem
           !// Durchlauf. Ansonsten nach 1h Notberechnung zulassen.
           if (!kernelLaufzeitGelesen){
             kernelLaufzeitGelesen = true;
@@ -620,10 +620,10 @@ foreach(TLEintrag,TerminListe){
           mindestHinweis = " [Mindest]";
           offsetTempAn = (gesamtOffsetKorr-gesamtOffset)+offsetTempAn;
         }
-        
+
         !// Merke Dir die länsgte Vorlaufzeit-Anzeige (Wert ist negativ in Sekunden)
         maxVorlauf = maxVorlauf.Max(0-((offsetRaumAn + offsetTempAn)/60)).ToInteger();
-        
+
         string logText = RaumLogName # " - Heizen - AT " # AT.ToString(1) # "°C / GT " # GT.ToString(1) # "°C / IST " # ISTTemperatur.ToString(1) # "°C / ZIEL " # RTemp.ToString(1) # "°C" # HUMText # " - " # EIN.ToTime().Format("%X").Substr(0,5) # " ";
         if (offsetRaumAn>0){ logText=logText#"+"; }elseif(offsetRaumAn==0){ logText=logText#"-"; }
         logText = logText # (offsetRaumAn/60).ToInteger() #"min ";
@@ -643,9 +643,9 @@ foreach(TLEintrag,TerminListe){
         !// SCHALTEN / VARIABLE: feste Raumversätze, keine Heizkurve oder globalen Heiz-Offsets.
         string strTemp = " - Schalten - ";
 
-        !// Merke Dir die länsgte Vorlaufzeit-Anzeige 
+        !// Merke Dir die länsgte Vorlaufzeit-Anzeige
         maxVorlauf = maxVorlauf.Max(0-(offsetRaumAn/60)).ToInteger();
-        
+
         !// Reale Schaltzeiten berechnen
         string logText = RaumLogName # strTemp #EIN.ToTime().Format("%X").Substr(0,5) # " ";
         if (offsetRaumAn>0){ logText=logText#"+"; }elseif(offsetRaumAn==0){ logText=logText#"-"; }
@@ -724,13 +724,13 @@ if(objVLZ) {
 
 !// -----------------------------------------------------------------
 
-!// Kontrolle der HK1-Vorlaufzeit, ob diese im Rahmen der maxVorlauf Werte liegen, die wir errechnet haben und damit 
+!// Kontrolle der HK1-Vorlaufzeit, ob diese im Rahmen der maxVorlauf Werte liegen, die wir errechnet haben und damit
 !// benötigen. Wenn nicht wird HK1-Vorlaufzeit auf den errechneten höheren Wert gesetzt.
 
 object objVorlaufzeit = dom.GetObject(vrp#"HK1-Vorlaufzeit");
 if(objVorlaufzeit) {
   !// Maximalen Vorlauf auf 30min aufrunden
-  maxVorlauf = (((maxVorlauf.ToInteger()+29)/30)*30).ToInteger();  
+  maxVorlauf = (((maxVorlauf.ToInteger()+29)/30)*30).ToInteger();
   !// Prüfe aktuellen Vorlauf der für das einlesen der Termine benötigt wird
   integer zeitVorlauf = objVorlaufzeit.State().ToInteger();
   if (zeitVorlauf<maxVorlauf){

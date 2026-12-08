@@ -6,15 +6,15 @@
 /HeizkalenderInstallation/x64
 /HeizkalenderInstallation/Bin
 /HeizkalenderInstallation/enc_temp_folder
-Handbücher/
 .DS_Store
 .vscode/
 logs/
 build/
 Addon/build/
 site/
-docs-egn/
+egn/
 /plans/
+.opencode/
 AGENTS.md
 __pycache__/
 *.pyc

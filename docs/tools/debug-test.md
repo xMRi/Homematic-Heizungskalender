@@ -36,6 +36,37 @@ Skripte zum Sichern, Dumpen und Wiederherstellen der CloudMatic-Diagrammdaten:
 
 ## Sonstige Hilfsmittel
 
+### Kontrollierter HK4-Frostschutztest
+
+`Test-HK4-Frostschutzbedarf.hsc` ist eine separate Testkopie von Skript 4.
+Für `HKG-Raum-UG-Raum-1` ersetzt sie einen vorhandenen Temperaturmesswert
+ausschließlich intern durch 2,4 °C. Der echte Sensorwert bleibt unverändert;
+die anderen Räume werden mit ihren echten Messwerten geprüft. Bei fehlendem
+Sensor oder Temperaturdatenpunkt wird kein Testmesswert verwendet.
+
+Die Testkopie behält den Stand vom 05.12.2026 mit einer Schwelle von 5 °C.
+Das produktive Skript 4 im Branch `ccu/egn` verwendet seit der lokalen
+Anpassung vom 07.12.2026 dagegen 7 °C. Die Testkopie prüft diese neue Schwelle nicht.
+
+Vor dem Test Programm 4 deaktivieren, Skript 3 aktiv lassen und sicherstellen,
+dass UG-Raum 1 Aus ist und keine aktive Kalenderphase hat. Die vier HK4-Variablen
+müssen eingerichtet sein. Für einen neuen Alarm darf der Zielraum noch nicht in
+`HK4-Frostschutz` enthalten sein.
+
+Das Testskript über „Skript testen“ ausführen. Es schreibt echte HK4-Anforderungen,
+Protokolle und gegebenenfalls einen nativen Alarm. Der nächste Skript-3-Lauf kann
+dadurch echte Aktoren einschalten. Aktorzustand und Wärmeversorgung kontrollieren.
+Den produktiven Programmcode von Skript 4 nicht durch die Testkopie ersetzen.
+
+Zum Beenden das unveränderte produktive Skript 4 einmal manuell ausführen.
+Bei einem echten Messwert ab 7 °C (örtliche Fassung `ccu/egn`) entfällt der Testbedarf; Skript 3 beendet ihn,
+sofern kein Kalenderbedarf oder Dauer-Ein besteht. Andere Anforderungen erhalten,
+die Liste nicht pauschal leeren. Den Alarm separat in der CCU-WebUI quittieren
+und Programm 4 danach wieder aktivieren. Bei weiterhin kaltem Raum bleibt
+echter Frostschutzbedarf bestehen.
+
+### Weitere Skripte
+
 `Sammlung-Hilfs-Skripte` enthält einige hilfreiche Skript Snippets.
 
 Weitere Werkzeuge für seltene oder umgebungsspezifische Aufgaben sowie eine Sammlung von

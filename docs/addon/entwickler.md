@@ -59,8 +59,8 @@ Ab 0.13.0 binden alle sieben HTML-CGIs `hkalerts.tcl` relativ zum eigenen
 Skriptpfad ein und geben `hk_alerts_render` unmittelbar nach der Navigation aus.
 Download- und Versionsabruf-Endpunkte erhalten keinen HTML-Warnblock.
 
-`hkalerts-data.tcl` liefert über `hk_alerts_read` die Namen und Beschreibungen gesetzter Alarmvariablen. Die ReGa-Abfrage liest den eingestellten `HK-Addon-Prefix` selbst aus und berücksichtigt die dazu passenden binären Alarmvariablen mit den Namenspräfixen `HK-`, `HK1-`, `HK2-` und `HK3-`.  
-Unabhängig vom eingestellten `HK-Addon-Prefix` enthält die Liste auch alle ausgelösten Systemalarme, deren Name mit `WatchDog:` beginnt. Normale Logikvariablen und Geräte-Servicemeldungen bleiben unberücksichtigt.  
+`hkalerts-data.tcl` liefert über `hk_alerts_read` die Namen und Beschreibungen gesetzter Alarmvariablen. Die ReGa-Abfrage liest den eingestellten `HK-Addon-Prefix` selbst aus und berücksichtigt die dazu passenden binären Alarmvariablen mit den Namenspräfixen `HK-`, `HK1-`, `HK2-` und `HK3-`.
+Unabhängig vom eingestellten `HK-Addon-Prefix` enthält die Liste auch alle ausgelösten Systemalarme, deren Name mit `WatchDog:` beginnt. Normale Logikvariablen und Geräte-Servicemeldungen bleiben unberücksichtigt.
 
 **Bekannte WatchDog-Alarme (OpenCCU) **
 
@@ -113,7 +113,10 @@ Native ReGa-Ausgaben auf der CCU verwenden CRLF-Zeilenenden. Der Reader
 normalisiert diese Protokoll-Zeilenenden vor der Markerprüfung. Kodierte
 Zeilenumbrüche in Meldungstexten bleiben davon unberührt.
 
-`hk_alerts_html` maskiert Namen und Meldungen vor der HTML-Ausgabe. Jede gesetzte
+`hk_alerts_html` maskiert Namen und Meldungen vor der HTML-Ausgabe. Deutsche
+Umlaute und ß werden dabei als ASCII-HTML-Entities ausgegeben; gespeicherte
+Alarmtexte bleiben unverändert. Rohe Entity-Texte werden weiterhin maskiert,
+bereits erzeugte Entities nicht erneut. Jede gesetzte
 Variable erhält eine eigene kompakte Warnbox mit 4-Pixel-Rundungen. Eine feste Zuordnung
 liefert die Titel der drei bekannten Alarmbereiche; unbekannte Namen werden
 weiterhin maskiert ausgegeben. Bei leerer Liste entfallen alle Boxen.
@@ -127,6 +130,26 @@ vorgesehen. Externe Werte müssen dort vorher maskiert sein; bereits formatierte
 HTML-Ausgaben dürfen nicht nochmals als Rohtext escaped werden. Die bisherigen
 Seitenhinweise behalten ihre alte Farbgebung und linke Markierung ohne
 vollständige Umrandung; SVG-(i) und kleine Rundungen kommen hinzu.
+
+`index.cgi` liest die optionale Anforderungsliste `HK4-Frostschutz` derselben
+Installation und zeigt bei exakt passenden Raumvariablennamen
+das bestehende Warnsymbol vor dem Termin an. Symbol und Termintext erhalten
+die dunkel-orange Warnfarbe, ohne zusätzliche sichtbare Textzeile. Die Bedeutung
+„Frostschutz angefordert“ bleibt über die zugängliche Beschriftung erhalten;
+ohne Kalendertermin erscheint nur das Warnsymbol. Kalendertermine, Sortierung und Ableitung der
+normalen Heizzeiten bleiben erhalten. Anforderungen sind keine Kalenderbuchungen,
+haben keine festen Endzeiten und belegen keine Aktorausführung. Die bisherige
+Darstellung interner `-4`-Schutzphasen entfällt.
+
+Alarm- und Systemvariablenabfragen berücksichtigen zusätzlich den Namensbereich
+`HK4-*`, weiterhin mit dem gewählten Installationspräfix. `sysvars.cgi`
+verlinkt `HK4-Frostschutz`, `HK-Alarm-Frostschutz`, `HK4-Log` und `HK4-Logging`
+auf jeweils eigene Dokumentationsanker und zeigt ihre Werte HTML-sicher an.
+Der Alarmtitel „Alarm Frostschutz“ verwendet die bestehende Alarmanzeige.
+Die HK-Logseite bietet einen eigenen Quellenfilter für Skript 4; HK4-Namen
+werden in der Syslog-Ansicht als Heizkalender-Einträge kenntlich gemacht.
+Lokale CGI-/Daten-Mocktests stehen unter `Tests/Addon-Frostschutz/` und
+`Tests/Addon-Alarmmeldungen/`.
 
 Beide Tcl-Dateien, alle sieben CGIs und das Stylesheet gehören zu demselben
 Addon-Stand und müssen gemeinsam übertragen werden. Der Paketbau und die

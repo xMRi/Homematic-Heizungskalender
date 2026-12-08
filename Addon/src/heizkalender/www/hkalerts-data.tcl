@@ -64,7 +64,7 @@ proc hk_alerts_read {} {
                     if (alertVar.Value()) {
                         alertName = alertVar.Name();
                         boolean isWatchDogAlarm = alertName.StartsWith("WatchDog:");
-                        if (isWatchDogAlarm || (((alertName.StartsWith(addonPrefix # "HK-")) || (alertName.StartsWith(addonPrefix # "HK1-"))) || ((alertName.StartsWith(addonPrefix # "HK2-")) || (alertName.StartsWith(addonPrefix # "HK3-"))))) {
+                        if ((isWatchDogAlarm) || (((alertName.StartsWith(addonPrefix # "HK-")) || (alertName.StartsWith(addonPrefix # "HK1-"))) || ((alertName.StartsWith(addonPrefix # "HK2-")) || ((alertName.StartsWith(addonPrefix # "HK3-")) || (alertName.StartsWith(addonPrefix # "HK4-")))))) {
                             if (!isWatchDogAlarm) {
                                 alertName = alertName.Substr(addonPrefix.Length());
                             }
@@ -94,7 +94,7 @@ proc hk_alerts_read {} {
         set fields [split $row "\t"]
         if {[llength $fields] != 3 || ![string equal [lindex $fields 1] "1"]} { error "Ungueltiger Alarmeintrag" }
         set name [hk_alerts_decode [lindex $fields 0]]
-        if {![regexp {^(HK([123])?-|WatchDog:)} $name]} {
+        if {![regexp {^(HK([1234])?-|WatchDog:)} $name]} {
             error "Ungueltiger Alarmname"
         }
         lappend entries [list $name [hk_alerts_decode [lindex $fields 2]]]

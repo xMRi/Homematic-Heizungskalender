@@ -21,6 +21,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Geändert
 
+- Skript 3: HK4-Anforderungen direkt bei der Verarbeitung prüfen statt eine zweite Frostschutzliste vorzubereiten; vorhandene Raumvariablen und den Treffer in der Raum-Aktoren-Liste wiederverwenden.
 - Frostschutzalarm von `HK4-Alarm-Frostschutz` in `HK-Alarm-Frostschutz` umbenannt. Zuständigkeit und separate Initialisierung durch Skript 4 bleiben erhalten. Skript, Addon, Tests und Dokumentationsanker angepasst; vorhandene CCU-Alarme vor der Übernahme manuell umbenennen, das Init übernimmt keine Umbenennung.
 - Skript 3: HK4-Frostschutz auf die aktuelle Standardsteuerung aufgesetzt. HS-Räume können auch im Frostschutz gemischte Schaltaktoren und Systemvariablen verwenden; Kalenderbedarf und Frostbedarf bleiben gemeinsam wirksam.
 - Skript 4: Temperaturquellen vor der Datenpunktabfrage als Gerätekanäle prüfen. Die konfigurierbare Frostschutzschwelle von 7 °C bleibt erhalten.
@@ -33,10 +34,12 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Entfernt
 
+- Skript 3: Gesonderte Behandlung alter `-4`-Einträge entfernt. Vor der Umstellung muss Skript 2 die Schaltliste ohne solche Einträge neu aufgebaut haben.
 - Feste einstündige `-4`-Frostschutzphasen, die Unterstützung für `HK2-Frostschutz-Aktiv` und `HK2-Alarm-Frostschutz` sowie das bisherige Aktivierungstool. Bereits angelegte CCU-Variablen werden nicht automatisch gelöscht oder umbenannt. Zum Beenden des neuen Frostschutzes das Skript-4-Programm deaktivieren und die Anforderungsliste leeren.
 
 ### Behoben
 
+- Skript 3: Bei einem neuen Dauer-Aus-Sonderbefehl und gültigem HS-Frostbedarf das unnötige AUS mit anschließendem EIN vermeiden. Frostbedarf behält Vorrang, der Raumstatus wird Ein und Dauer-Aus wird nicht wiederhergestellt.
 - Alarm-Init: Beschreibung des gemeinsamen Kalenderabrufalarms unabhängig von ChurchTools formuliert; Kommentar an die vier Standardalarme angepasst.
 - Addon-Alarmanzeige: Deutsche Umlaute und ß in externen Namen und Meldungstexten als HTML-Entities ausgeben, ohne gespeicherte Alarmtexte oder die übrige Zeichenkodierung zu verändern.
 - Lokale Prüfung der Wetter-Abrufzeitzeile an die bereits vorhandene HTML-Struktur der gemeinsamen Hinweisblöcke angepasst. Die Erwartungen an Zeitwerte, Warnungen und fehlende Werte bleiben unverändert.

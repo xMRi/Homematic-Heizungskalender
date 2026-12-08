@@ -579,8 +579,11 @@ erhalten. Der Entfall einer bisherigen Anforderung wird weiterhin protokolliert.
 Eine Anforderung bleibt während einer regulären Kalenderphase bestehen,
 solange der Raum kalt ist. Skript 3 berücksichtigt normalen Kalenderbedarf
 oder gültigen Frostschutzbedarf und bleibt alleiniger Schreiber von Aktoren
-und Raumstatus. Es validiert die Liste erneut gegen die konfigurierten HS-Räume,
-verwendet die vorbereitete `RaumAktorenListe` und überspringt die Temperaturquelle.
+und Raumstatus. Es prüft die Anforderungen direkt bei der Verarbeitung gegen
+die konfigurierten, vorhandenen HS-Räume, verwendet die vorbereitete
+`RaumAktorenListe` und überspringt die Temperaturquelle. Beim Kalender-AUS
+wird der aktuelle HS-Modus zusammen mit dem exakten Raumnamen in der
+Anforderungsliste geprüft.
 Die folgenden Schaltziele können Gerätekanäle und boolesche Systemvariablen
 in derselben Liste sein. Bei Frostbeginn setzt Skript 3 Kanal-`STATE` auf `1`
 und Variablen direkt auf `true`. Beim Ende des gesamten Bedarfs setzt die
@@ -591,13 +594,16 @@ noch aktiver Kalenderbedarf erhalten; andernfalls greift die Auffangprüfung.
 
 Frostschutz setzt den Raumstatus auf Ein. Dauer-Aus wird bei Schutzbeginn wie
 bisher dauerhaft aufgehoben, nicht gespeichert oder wiederhergestellt.
-Dauer-Ein bleibt erhalten. Der Raumstatus ist kein Nachweis der Aktorausführung.
+Auch ein neu eintreffendes `#AUS#` hat bei gültigem Frostbedarf keinen Vorrang:
+Skript 3 unterdrückt den Ausschaltbefehl und setzt den Raumstatus auf Ein,
+ohne die Aktoren erst aus- und wieder einzuschalten. Ohne diesen Sonderbefehl
+bleibt Dauer-Ein erhalten. Der Raumstatus ist kein Nachweis der Aktorausführung.
 Es gibt keine zusätzliche raumübergreifende Bedarfsprüfung gemeinsam verwendeter
 Schaltkanäle.
 
 Die Anforderungen besitzen weder Beginn-/Endzeit noch automatische Gültigkeitsdauer.
-Die alte `-4`-Planung in Skript 2 entfällt; Skript 3 führt verbleibende alte
-`-4`-Einträge nicht mehr aus. Das Format der normalen `HK2-Schaltliste` bleibt
+Die alte `-4`-Planung in Skript 2 entfällt; Skript 3 enthält keine gesonderte
+Behandlung alter `-4`-Einträge mehr. Das Format der normalen `HK2-Schaltliste` bleibt
 unverändert. Frostschutz beeinflusst weder Kalender-Vorlaufzeit noch
 `HK2-Schaltzeiten`.
 
@@ -634,7 +640,9 @@ automatisch um. Es legt die vier Variablen für Skript 4 nur an, wenn sie fehlen
 Der Alarm bleibt im separaten Init 4, nicht im gemeinsamen Alarm-Init oder
 in den Installer-Metaskripten. Die alte Logikvariable
 `HK2-Frostschutz-Aktiv` wird nicht mehr ausgewertet und nicht automatisch
-gelöscht. Verbleibende alte `-4`-Einträge werden von Skript 3 nicht ausgeführt.
+gelöscht. Vor dem Start von Skript 3 muss Skript 2 die `HK2-Schaltliste`
+ohne alte `-4`-Einträge neu aufgebaut haben; diese werden nicht mehr gesondert
+abgefangen.
 
 Erst nach Einrichtung der neuen Variablen Skript 2 und 3 wieder regelmäßig
 laufen lassen und das Skript-4-Programm bewusst aktivieren. Eine solche

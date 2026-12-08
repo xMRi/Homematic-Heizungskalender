@@ -11,7 +11,7 @@ Der begrenzte Quellblock-Mock führt die echte Skript-4-Quelle sowie den
 optionalen HK4-Leseblock von Skript 3 und dessen Kern ab dem vorgelagerten
 Raum-Aktoren-Aufbau aus. Der vollständige Skript-3-Kopf ist nicht abgedeckt,
 dies ist kein Ende-zu-Ende-Test. Kalenderloop, Lookup,
-HK4-Validierung, Frostloop, Nachtschaltung und Auffanglogik bleiben produktiver
+direkte HK4-Bedarfsprüfung, Frostloop, Nachtschaltung und Auffanglogik bleiben produktiver
 Quellcode. Die Aktorenliste wird nicht in Python rekonstruiert.
 
 Die Schwellenprüfungen beziehen sich auf den aktuellen Kopfwert von Skript 4
@@ -31,8 +31,17 @@ leere Sensoren, HS-Modus, Statusunabhängigkeit, exakte Namen, Gruppen und
 Deduplikation, Präfixmetazeichen ohne Listentrenner, Entfernung alter Anforderungen,
 neue Alarmstarts und unabhängiges Logging. Skript 4 darf ausschließlich HK4-Objekte
 beschreiben. Skript 3 prüft Kalender-ODER-Frostbedarf, Status 0/1/2/3,
-HS-Sensorausschluss, ungültige Anforderungen, Nachtschaltung, Auffanglogik und
-den Ausschluss alter Steuerwerte `-4`.
+HS-Sensorausschluss, ungültige Anforderungen, Nachtschaltung und Auffanglogik.
+Die frühere Sonderbehandlung alter Steuerwerte `-4` ist entfernt und wird nicht
+als Kompatibilitätsverhalten geprüft.
+
+Neue Dauer-AUS-Befehle bei gültigem HS-Frostbedarf erzeugen aus Status 0/1/3
+keine AUS-Steuerung und enden in Status 1. Ein vorheriges Dauer-EIN wird dabei
+aufgehoben. Nach Entfall des Frostbedarfs wird normal ausgeschaltet, ohne
+Dauer-AUS wiederherzustellen. Ohne Frostbedarf bleibt der Sonderbefehl unverändert.
+Wiederholte Frostlisteneinträge erzeugen keine zusätzlichen Steuerbefehle;
+leere, nicht konfigurierte und nicht exakt passende Namen sowie andere Modi
+begründen keinen Frostbedarf und unterdrücken kein Kalender-AUS.
 
 Gemischte HS-Ziele aus Relais, logischer Systemvariable und Alarmvariable werden
 einzeln geschaltet, die Temperaturquelle bleibt unberührt. Fehlende Ziele oder

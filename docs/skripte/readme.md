@@ -327,6 +327,9 @@ der einzige Schreiber von Aktoren und Raumstatus.
 Nach der HS-Temperaturquelle sind auch im Frostschutz gemischte Schaltaktoren
 und boolesche Systemvariablen möglich. Kalenderbedarf und Frostbedarf werden
 mit ODER berücksichtigt; erst ohne beide Bedarfsarten wird ausgeschaltet.
+Ein neu eintreffendes `#AUS#` wird bei gültigem HS-Frostbedarf ohne kurzzeitiges
+Ausschalten übersteuert. Der Raumstatus bleibt beziehungsweise wird Ein (`1`);
+Dauer-Aus wird nach dem Frostende nicht wiederhergestellt.
 
 Außentemperatur und Außentemperaturgrenze werden von Skript 2 bei der Berechnung berücksichtigt. Skript 3 liest die daraus entstandene Schaltliste. Die optionale Anzeigevariable `HK2-Schaltzeiten` wird von Skript 2 geschrieben, nicht von Skript 3.
 

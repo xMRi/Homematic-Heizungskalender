@@ -347,27 +347,71 @@ class Skript3Tests(unittest.TestCase):
 
     def test_invalid_non_hs_missing_empty_and_prefix_requests(self):
         for mode in ("H", "S"):
-            _, _, env = switch3(mode=mode)
-            self.assertEqual(env["FrostschutzGueltig"], ";")
+            writes, _, env = switch3(mode=mode)
+            self.assertEqual(writes, [])
+            self.assertEqual(env["RVNListeAn"], "")
         for requests in (None, "", "HKG-Raum-AA", "Ghost"):
             writes, _, env = switch3(requests=requests)
             self.assertNotIn(("Aktor", 1), writes)
-            self.assertEqual(env["FrostschutzGueltig"], ";")
+            self.assertEqual(env["RVNListeAn"], "")
+
+    def test_invalid_requests_do_not_suppress_calendar_off(self):
+        expired = hsc.entry("HKG-Raum-A", start=0, end=1200)
+        for mode, requests in (("HS", "Ghost;HKG-Raum-AA"),
+                               ("H", "HKG-Raum-A"), ("S", "HKG-Raum-A")):
+            with self.subTest(mode=mode, requests=requests):
+                writes, objects, _ = switch3(status=1, mode=mode,
+                                             requests=requests, entries=expired)
+                self.assertIn(("Aktor", 12 if mode == "H" else 0), writes)
+                self.assertTrue(objects["HKG-Raum-A"].State().startswith("0;"))
+
+    def test_unconfigured_request_does_not_switch(self):
+        writes, objects, env = switch3(listing="Ghost", status=1)
+        self.assertEqual(writes, [])
+        self.assertEqual(env["RVNListeAn"], "")
+        self.assertTrue(objects["HKG-Raum-A"].State().startswith("1;"))
+
+    def test_duplicate_frost_requests_do_not_repeat_control_writes(self):
+        for status in (0, 1, 2, 3):
+            with self.subTest(status=status):
+                writes, _, env = switch3(status=status, mixed=True,
+                    requests=";HKG-Raum-A;;Ghost;HKG-Raum-A;HKG-Raum-AA;")
+                for target in ("Aktor", "Variable", "Alarmziel"):
+                    self.assertEqual(writes.count((target, 1)), int(status in (0, 2)))
+                self.assertEqual(env["RVNListeAn"], "HKG-Raum-A;")
+
+    def test_new_permanent_off_during_frost_avoids_off_on_cycle(self):
+        command = hsc.entry("HKG-Raum-A", start=1200, end=2400, sd=-1)
+        for status in (0, 1, 3):
+            with self.subTest(status=status):
+                writes, objects, _ = switch3(status=status, mixed=True, entries=command)
+                for target in ("Aktor", "Variable", "Alarmziel"):
+                    self.assertNotIn((target, 0), writes)
+                    self.assertEqual(writes.count((target, 1)), int(status == 0))
+                self.assertTrue(objects["HKG-Raum-A"].State().startswith("1;"))
+                writes, objects, _ = switch3(status=1, mixed=True, requests="")
+                for target in ("Aktor", "Variable", "Alarmziel"):
+                    self.assertIn((target, 0), writes)
+                self.assertTrue(objects["HKG-Raum-A"].State().startswith("0;"))
+
+    def test_new_permanent_off_without_frost_is_unchanged(self):
+        command = hsc.entry("HKG-Raum-A", start=1200, end=2400, sd=-1)
+        for status in (0, 1, 3):
+            writes, objects, _ = switch3(status=status, requests="", entries=command)
+            self.assertIn(("Aktor", 0), writes)
+            self.assertTrue(objects["HKG-Raum-A"].State().startswith("2;"))
 
     def test_removed_frost_with_empty_calendar_switches_off(self):
         writes, objects, _ = switch3(status=1, requests="")
         self.assertIn(("Aktor", 0), writes)
         self.assertTrue(objects["HKG-Raum-A"].State().startswith("0;"))
 
-    def test_calendar_or_frost_and_old_minus_four(self):
+    def test_calendar_or_frost(self):
         active = hsc.entry("HKG-Raum-A", start=0, end=2400)
         expired = hsc.entry("HKG-Raum-A", start=0, end=1200)
         for requests, entries in (("", active), ("HKG-Raum-A", expired)):
             writes, objects, _ = switch3(status=1, requests=requests, entries=entries)
             self.assertNotIn(("Aktor", 0), writes)
-        old = hsc.entry("HKG-Raum-A", start=0, end=2400, sd=-4)
-        writes, _, _ = switch3(status=0, requests="", entries=old)
-        self.assertNotIn(("Aktor", 1), writes)
 
 
 if __name__ == "__main__":

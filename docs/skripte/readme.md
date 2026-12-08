@@ -199,6 +199,13 @@ beschrieben. Der aktuelle Windows-Installer richtet die vier Standardalarmvariab
 ein. Der zusätzliche Frostschutzalarm `HK4-Alarm-Frostschutz` gehört zur
 eigenen Skript-4-Initialisierung, nicht zu dieser gemeinsamen Initialisierung.
 
+Die Beschreibung von `HK-Alarm-Termineinlesen` ist unabhängig von der
+Kalenderquelle formuliert. Das Init setzt sie nur bei einer Neuanlage;
+vorhandene Beschreibungen bleiben unverändert und können in der WebUI
+manuell angepasst werden. Die entsprechende Beschreibung im separat
+gepflegten Installer ist mit der Installerpflege per E-Mail oder Signal
+abzustimmen; diese Änderung passt keine Installer-Dateien an.
+
 ## Skripte zum Einlesen der Termindaten aus diversen Quellen
 
 > [!WARNING]

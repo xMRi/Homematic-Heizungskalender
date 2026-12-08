@@ -472,9 +472,9 @@ class AlarmTests(unittest.TestCase):
             "Letzter gemeldeter Fehler der Protokollsicherung. Quittierung über die CCU-WebUI.",
             "Letzter endgültiger Open-Meteo-Abruffehler. Quittierung über die CCU-WebUI.",
             "Letzter gemeldeter Temperaturabfragefehler. Quittierung über die CCU-WebUI.",
-            "Letzte fehlende oder nicht verarbeitbare ChurchTools-Kalenderantwort. Quittierung über die CCU-WebUI.",
+            "Letzte fehlende oder nicht verarbeitbare Kalenderantwort. Quittierung über die CCU-WebUI.",
         ])
-        self.assertIn("!// Stand:    05.12.2026", INIT)
+        self.assertIn("!// Stand:    08.12.2026", INIT)
         self.assertEqual(len(env["dom"].creations), len(INIT_NAMES))
         self.assertEqual(env["dom"].creations, [env["OT_ALARMDP"]]*len(INIT_NAMES))
         ids = []

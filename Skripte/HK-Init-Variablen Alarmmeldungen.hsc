@@ -1,6 +1,6 @@
 !// Manuelle Einrichtung optionaler Alarmvariablen des Heizkalenders
 !//================================================================================================
-!// Stand:    05.12.2026
+!// Stand:    08.12.2026
 !//------------------------------------------------------------------------------------------------
 !// Copyright (C) 2026 by Team Heizkalender
 !// Dieser Teil des Heizkalenders ist freie Software und wird unter der GNU General Public License
@@ -8,6 +8,7 @@
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
 !//
+!// TT:  2026-12-08 Beschreibung des Kalenderalarms unabhängig von der Kalenderquelle formulieren und Kommentar an vier Alarme anpassen.
 !// MRi: 2026-12-05 Alarmvariable in HK-Alarm-Termineinlesen umbenennen
 !// TT:  2026-12-04 Alarmvariable in HK1-Alarm-Termineinlesen umbenennen und Kommentar zur Alarmkonfiguration präzisieren.
 !// TT:  2026-12-03 Drei native Systemalarme mit binärer Bedingung inaktiv anlegen, vorhandene Objekte unverändert erhalten.
@@ -32,10 +33,10 @@ string nm=  "HK-Alarm-Protokollsicherung;" #
 string be=  "Letzter gemeldeter Fehler der Protokollsicherung. Quittierung über die CCU-WebUI.;" #
             "Letzter endgültiger Open-Meteo-Abruffehler. Quittierung über die CCU-WebUI.;" #
             "Letzter gemeldeter Temperaturabfragefehler. Quittierung über die CCU-WebUI.;" #
-            "Letzte fehlende oder nicht verarbeitbare ChurchTools-Kalenderantwort. Quittierung über die CCU-WebUI.";
+            "Letzte fehlende oder nicht verarbeitbare Kalenderantwort. Quittierung über die CCU-WebUI.";
 
 !//------------------------------------------------------------------------------------------------
-!// Ab hier Anlage der optionalen Alarmvariablen, alle drei mit demselben Alarmtyp.
+!// Ab hier Anlage der optionalen Alarmvariablen, alle vier mit demselben Alarmtyp.
 
 integer i=0;
 string name;

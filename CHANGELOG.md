@@ -36,6 +36,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Behoben
 
+- Alarm-Init: Beschreibung des gemeinsamen Kalenderabrufalarms unabhängig von ChurchTools formuliert; Kommentar an die vier Standardalarme angepasst.
 - Addon-Alarmanzeige: Deutsche Umlaute und ß in externen Namen und Meldungstexten als HTML-Entities ausgeben, ohne gespeicherte Alarmtexte oder die übrige Zeichenkodierung zu verändern.
 - Lokale Prüfung der Wetter-Abrufzeitzeile an die bereits vorhandene HTML-Struktur der gemeinsamen Hinweisblöcke angepasst. Die Erwartungen an Zeitwerte, Warnungen und fehlende Werte bleiben unverändert.
 

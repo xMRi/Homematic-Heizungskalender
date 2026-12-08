@@ -11,6 +11,7 @@
 !//================================================================================================
 !//
 
+!// MRi: 2026-12-08 Shell-Aufrufe an die Systemprotokollsicherung angepasst. Synchrones Schreiben mit printf, Fehlerprotokollierung über stderr und Verzeichnisprüfung für USB-Symlinks.
 !// Der Pfad sollte keine Leerzeichen enthalten
 string pfad = "/media/usb1/";
 !// Prefix für den Namen, er wird dann mit dem Datum und der Extension .LOG erweitert.

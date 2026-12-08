@@ -13,6 +13,21 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-08]
+
+### Hinzugefügt
+
+- Tools: `Tool-Init-Variablen.hsc` legt die optionalen Zeichenketten `Tool-Reboot`, `Tool-Nach-dem-Reboot` und `Tool-Heizgruppen-Modus-Zurücksetzen` mit dem Standard-Init-Code an. Vorhandene Werte bleiben erhalten.
+
+### Geändert
+
+- CloudMatic-Diagramsicherung: Shell-Aufrufe an die Systemprotokollsicherung angeglichen. Die Sicherung schreibt synchron mit `printf`, protokolliert Schreibfehler und prüft das Zielverzeichnis auch bei USB-Symlinks.
+- Reboot-Tools: Bei leerer Programmliste wird die jeweilige optionale Systemvariable gelesen. Die bisherigen Programmlisten sind als vollständige, auskommentierte Deklarationen verfügbar.
+
+### Behoben
+
+- Protokollsicherung: Fehlende Datenpunkte können beim Formatieren archivierter Werte keinen ungeschützten ID-Aufruf mehr auslösen.
+
 ## [2026-12-07]
 
 ### Geändert

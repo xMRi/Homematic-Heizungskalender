@@ -6,6 +6,10 @@ Skripte mit dem Namenskürzel _Skript 1_ beschreiben die verschiedenen Methoden 
 Das _Skript 2_ ist das Hauptskript zum Berechnen der Schaltzeiten.
 Das _Skript 3_ ist das Hauptskript zum Schalten der Heizung.
 
+Die optionalen Systemvariablen `Tool-Reboot`, `Tool-Nach-dem-Reboot` und
+`Tool-Heizgruppen-Modus-Zurücksetzen` sind in der
+[Tools-Dokumentation](../tools/readme.md#optionale-systemvariablen-anlegen) beschrieben.
+
 ## HeizkalenderInstallation.exe
 
 Die HeizkalenderInstallation.exe dient zur Installation und Einrichtung der verschiedenen Skriptvarianten. Dieses Programm kann bestehende Installationen aktualisieren oder kann einfach neue Installationen erzeugen.

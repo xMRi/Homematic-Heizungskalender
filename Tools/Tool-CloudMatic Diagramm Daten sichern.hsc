@@ -1,6 +1,6 @@
 !// Sichern der Cloudmatic Diagramm Daten
 !//================================================================================================
-!// Stand:    07.12.2026
+!// Stand:    08.12.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -11,6 +11,7 @@
 !//================================================================================================
 !//
 
+!// MRi: 2026-12-08 Shell-Aufrufe an die Systemprotokollsicherung angepasst. Synchrones Schreiben mit printf, Fehlerprotokollierung über stderr und Verzeichnisprüfung für USB-Symlinks.
 !// Der Pfad sollte keine Leerzeichen enthalten
 string pfad = "/media/usb1/";
 !// Prefix für den Namen, er wird dann mit dem Datum und der Extension .LOG erweitert.
@@ -31,14 +32,10 @@ string stdout;
 string stderr;
 string dateiname;
 
-!// Prüfen ob USB1 überhaupt verfügbar ist
-dateiname = pfad;
-if (dateiname.EndsWith("/")) {
-  !// Ausgabe in mount hat kein endenden Slash
-  dateiname = dateiname.Substr(0,dateiname.Length()-1);
-}
-system.Exec("mount | grep " # dateiname, &stdout, &stderr);
-if (!stdout) {
+!// Prüfen, ob das Sicherungsverzeichnis verfügbar ist
+string pfadShell = pfad.Replace("'", "'\\''");
+system.Exec("test -d '" # pfadShell # "' && ls '" # pfadShell # "' > /dev/null 2>&1 && printf '%s' OK", &stdout, &stderr);
+if (stdout.Trim() != "OK") {
     WriteLine(pfad # " is NOT available.");
     quit;
 }
@@ -51,18 +48,6 @@ if (!logVar){
 }
 string logValues = logVar.Value();
 if(DEBUG){WriteLine("_CM_diagrams_" # logValues);}
-
-!// Prüfen ob USB1 überhaupt verfügbar ist
-dateiname = pfad;
-if (dateiname.EndsWith("/")) {
-  !// Ausgabe in mount hat kein endenden Slash
-  dateiname = dateiname.Substr(0,dateiname.Length()-1);
-}
-system.Exec("mount | grep " # dateiname, &stdout, &stderr);
-if (!stdout) {
-    WriteLine(pfad # " is NOT available.");
-    quit;
-}
 
 !// Über alle Diagramme laufen
 string logVal;
@@ -91,7 +76,7 @@ foreach(logVal, logValues.Split(";")){
     !if(DEBUG){WriteLine("valueString=" # valueString);}
 
     !// Cleanup. Lösche so viele Dateien, biss nur noch die entsprechende Anzahl übrig sind.
-    cmd = "ls -w 1 -r \"" # pfad # prefix #"\"*\"_" # diagrammName # ".log\"";
+    cmd = "ls -w 1 -r '" # pfad.Replace("'", "'\\''") # prefix.Replace("'", "'\\''") # "'*'_" # diagrammName.Replace("'", "'\\''") # ".log'";
     !if(DEBUG){WriteLine("cmd="#cmd);}
     system.Exec(cmd,&stdout,&stderr);
     !if(DEBUG){WriteLine(stdout);}
@@ -102,7 +87,7 @@ foreach(logVal, logValues.Split(";")){
       !if(DEBUG){WriteLine("Zu löschen="  # datei);}
       if (cnt>=AnzahlDateien){
         if(DEBUG){WriteLine("Löschen=" # datei);}
-        cmd = "rm \"" # datei #"\" &";
+        cmd = "rm '" # datei.Replace("'", "'\\''") # "' &";
         !if(DEBUG){WriteLine(cmd);}
         system.Exec(cmd);
       }
@@ -182,8 +167,18 @@ foreach(logVal, logValues.Split(";")){
               !// Zeilenschaltung am Ende entfernen, denn den haben wir schon
               if(DEBUG){WriteLine("Dateiname="#dateiname);}
               if(DEBUG){WriteLine("Daten schreiben 1: " # dateiname # " Bytes: " # zuSchreiben.Length());}
-              cmd = "echo -n \"" # zuSchreiben # "\" >> '" # dateiname # "' &";
-              system.Exec(cmd);
+              string logTextShell = zuSchreiben.Replace("'", "'\\''");
+              string dateinameShell = dateiname.Replace("'", "'\\''");
+              cmd = "printf '%s' '" # logTextShell # "' >> '" # dateinameShell # "'";
+              stdout = "";
+              stderr = "";
+              system.Exec(cmd, &stdout, &stderr);
+              if (stderr.Trim() != "") {
+                string logFehler = "FEHLER CloudMatic-Diagramsicherung 1: Datei=" # dateiname # " Fehler=" # stderr;
+                WriteLine(logFehler);
+                system.Exec("logger -p user.err '" # logFehler.Replace("'", "'\\''") # "'");
+                quit;
+              }
               zuSchreiben = "";
             }else{
               !// Sollten wir gerade in den Schreibmodus gegangen sein, aber nun einen Dateiwechsel
@@ -199,7 +194,7 @@ foreach(logVal, logValues.Split(";")){
           if(DEBUG){WriteLine("Dateiname="#dateiname);}
           if(modusSuchen){
             !// Wir laden den zuletzt gelesenen Datensatz
-            cmd = "tail -n 1 '" # dateiname # "'";
+            cmd = "tail -n 1 '" # dateiname.Replace("'", "'\\''") # "'";
             !if(DEBUG){WriteLine("cmd="#cmd);}
             stdout="";
             system.Exec(cmd,&stdout,&stderr);
@@ -250,9 +245,18 @@ foreach(logVal, logValues.Split(";")){
     if (zuSchreiben.Length()>0){
       !// Zeilenschaltung entfernen, denn den haben wir schon
       if(DEBUG){WriteLine("Daten schreiben 2: " # dateiname # " Bytes: " # zuSchreiben.Length());}
-      string cmd = "echo -n \"" # zuSchreiben # "\" >> '" # dateiname # "' &";
-      !if(DEBUG){WriteLine("cmd=" # cmd);}
-      system.Exec(cmd);
+      string logTextShell = zuSchreiben.Replace("'", "'\\''");
+      string dateinameShell = dateiname.Replace("'", "'\\''");
+      cmd = "printf '%s' '" # logTextShell # "' >> '" # dateinameShell # "'";
+      stdout = "";
+      stderr = "";
+      system.Exec(cmd, &stdout, &stderr);
+      if (stderr.Trim() != "") {
+        string logFehler = "FEHLER CloudMatic-Diagramsicherung 2: Datei=" # dateiname # " Fehler=" # stderr;
+        WriteLine(logFehler);
+        system.Exec("logger -p user.err '" # logFehler.Replace("'", "'\\''") # "'");
+        quit;
+      }
       zuSchreiben = "";
     }else{
       if(DEBUG){WriteLine("Daten schreiben 2: Keine Daten zu schreiben " # dateiname);}

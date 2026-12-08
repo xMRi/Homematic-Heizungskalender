@@ -4,7 +4,7 @@ Dieser Ordner enthält optionale Zusatz-Skripte rund um den Heizkalender. Sie si
 für den Betrieb nicht zwingend nötig, erleichtern aber Diagnose, Wartung und
 Auswertung.
 
-Diese Skripte können als eigenes Programm in der CCU installiert werden.
+Die Wartungs- und Betriebsskripte können als eigene Programme in der CCU installiert werden.
 
 ## Wartung und Betrieb
 
@@ -12,16 +12,54 @@ Diese Skripte können als eigenes Programm in der CCU installiert werden.
 | :--- | :--- |
 | `Tool-CloudMatic Diagramm Daten sichern` | Mit diesem Skript lassen sich aufgezeichnete CloudMatic Daten in entsprechenden Textdateien für eine spätere Auswertung archivieren.<br>Nutzung macht nur Sinn, wenn CloudMatic Diagramm Daten über einen längeren Zeitpunkt ausgewertet werden sollen. |
 | `Tool-Heizgruppen Modus zurücksetzen` | Setzt ausgewählte `HmIP-HEATING`-Heizgruppen auf den konfigurierten Modus Manuell (`CONTROL_MODE=1`) oder Auto (`CONTROL_MODE=0`). Auch der Urlaubsmodus wird auf den gewünschten Zielmodus zurückgesetzt. Ist der Zielmodus bereits aktiv, wird kein erneuter Modusbefehl gesendet. Die Heizgruppe überträgt den Modus auf die zugehörigen Thermostate.<br>Das Programm sollte nachts einmal laufen. |
-| `Tool-Nach dem Reboot` | Schreibt nach dem CCU-Neustart bei aktiviertem Logging die Markierung „Reboot“ in vorhandene HK-, HK1-, HK2- und HK3-Logvariablen. Führt anschließend die aktiven Programme aus `listeProgramme` aus, standardmäßig `Tool-Heizgruppen Modus zurücksetzen`.<br>Für die Ausführung beim Neustart als aktives CCU-Programm ohne Startbedingung installieren. |
+| `Tool-Reboot` | Führt konfigurierte aktive Programme vor dem verzögerten CCU-Neustart aus. |
+| `Tool-Nach dem Reboot` | Schreibt nach dem CCU-Neustart bei aktiviertem Logging die Markierung „Reboot“ in vorhandene HK-, HK1-, HK2- und HK3-Logvariablen. Führt anschließend die konfigurierten aktiven Programme aus.<br>Für die Ausführung beim Neustart als aktives CCU-Programm ohne Startbedingung installieren. |
 | `Tool-Gestörte Kommunikation beheben` | Versucht, Geräte mit UNREACH oder CONFIG_PENDING durch erneute Statusabrufe anzusprechen. Eine erfolgreiche Kommunikation oder Konfigurationsübertragung wird dabei nicht bestätigt.<br>Das Programm sollte stündlich einmal laufen. |
 | `Tool-Servicemeldungen automatisch bestätigen` | Bestätigt Servicemeldungen der CCU automatisch. Eignet sich als automatisches Wartungsprogramm.<br>Für die Installation des Programmes sollte folgender Trigger verwendet werden:<br>Wenn "Systemzustand" "Servicemeldungen" im Wertebereich "größer als" 0 bei Aktualisierung auslösen |
 | `Tool-Uptime loggen` | Protokolliert die Laufzeit der CCU.<br>Das Programm sollte alle 3h einmal laufen. |
+
+### Optionale Systemvariablen anlegen
+
+Führe `Tools/Tool-Init-Variablen.hsc` einmal in der CCU-WebUI unter
+**Skript testen** aus. Das Skript legt diese Zeichenketten an:
+
+| Systemvariable | Startwert |
+| :--- | :--- |
+| `Tool-Reboot` | `HK-Systemprotokoll sichern;Tool-CloudMatic Diagramm Daten sichern` |
+| `Tool-Nach-dem-Reboot` | `Tool-Heizgruppen Modus zurücksetzen` |
+| `Tool-Heizgruppen-Modus-Zurücksetzen` | Leer. Das Heizgruppen-Tool verwendet dann `automode`. |
+
+Die Startwerte kannst du vor dem ersten Lauf unter `vl` ändern. Semikolons
+trennen dort die drei Startwerte. Kommas innerhalb eines Startwerts werden
+beim Anlegen zu Semikolons. Lass `vrp` für die festen Namen der
+Reboot-Variablen leer. Falls das Heizgruppen-Tool einen Präfix verwendet,
+ergänze diesen direkt am dritten Namen unter `nm`.
+
+Vorhandene Werte bleiben erhalten und können in der WebUI bearbeitet werden.
+Trenne dort die Einträge durch Semikolons. Programmnamen müssen einschließlich
+der Leerzeichen mit den Namen in der WebUI übereinstimmen. Verwende bei einer
+Installation mit Namenspräfix auch in der Programmliste den vollständigen
+Namen von `HK-Systemprotokoll sichern`.
+
+### Programme vor und nach dem Neustart
+
+`Tool-Reboot` führt seine Zusatzprogramme vor dem Neustart aus,
+`Tool-Nach dem Reboot` danach. Eine feste `listeProgramme` im Skript hat
+Vorrang. Ist sie leer, liest das Tool die entsprechende Systemvariable.
+Ohne befüllte Liste werden keine Zusatzprogramme ausgeführt. Dazu zählt
+auch die Protokollsicherung vor dem Neustart.
+
+Für die alte feste Vorgabe entferne das führende `!` an der kommentierten
+Beispieldeklaration und kommentiere die leere Deklaration aus. Die Tools
+führen nur vorhandene, aktive CCU-Programme aus.
+
+### Heizgruppen konfigurieren
 
 Beim Tool `Tool-Heizgruppen Modus zurücksetzen` legt `RaumListe` die
 Gruppenauswahl und den gewünschten Modus je Gruppe fest. Ist die feste Vorgabe
 im Skript leer, wird die optionale Zeichenketten-Systemvariable
 `Tool-Heizgruppen-Modus-Zurücksetzen` mit dem konfigurierten Namenspräfix gelesen.
-Sie kann bei Bedarf manuell angelegt werden; die Init-Skripte legen sie nicht an.
+Die Variable kann mit dem oben beschriebenen Init-Skript angelegt werden.
 Das Format lautet beispielsweise `Heizgruppe-Saal=0;Heizgruppe-Büro=1;*=0`.
 
 Die Werte der Liste sind boolesche Vorgaben, keine direkten Gerätemoduswerte:

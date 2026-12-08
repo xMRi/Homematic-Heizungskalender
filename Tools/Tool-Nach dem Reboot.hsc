@@ -1,6 +1,6 @@
 !// Programme nach dem Neustart der HomeMatic CCU3 ausführen
 !//================================================================================================
-!// Stand:    29.11.2026
+!// Stand:    08.12.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -10,6 +10,7 @@
 !// Es besteht keinerlei Garantie oder Haftung. Nutzung auf eigene Verantwortung.
 !//================================================================================================
 !//
+!// MRi: 2026-12-08 Optionale Systemvariable Tool-Nach-dem-Reboot für Programme nach dem Neustart ergänzt. Die bisherige Liste bleibt als Beispiel verfügbar.
 !// TT:  2026-11-29 Ungenutzte Logging-Vorgabe und übernommene Kommentare
 !//                 zur Sicherung vor dem Neustart entfernt; Titel berichtigt.
 !//
@@ -21,10 +22,23 @@ string vrps=" ";
 
 !// Wird das Heizgruppen Tool ausgeführt, werden alle Geräte extern angesprochen und damit auch die
 !// Temperatur ermittelt.
-string listeProgramme = "Tool-Heizgruppen Modus zurücksetzen";
+!// Bei leerer Liste wird die optionale Systemvariable Tool-Nach-dem-Reboot (Zeichenkette) gelesen.
+!// Mehrere Programmnamen mit Semikolon trennen.
+!// Für die feste Vorgabe die Beispielzeile aktivieren und die leere Deklaration auskommentieren.
+!//     string listeProgramme = "Tool-Heizgruppen Modus zurücksetzen";
+string listeProgramme = "";
 
 !//#######---Ende Variabler Bereich---#############################################################
 !//Im Folgenden Hier keine Veränderungen vornehmen!
+
+if (listeProgramme == ""){
+  object programmListe = dom.GetObject(ID_SYSTEM_VARIABLES).Get("Tool-Nach-dem-Reboot");
+  if (programmListe){
+    if (programmListe.ValueType() == ivtString){
+      listeProgramme = programmListe.State();
+    }
+  }
+}
 
 
 !// Einträge in die Logs zuerst schreiben. Ist sinnlos, wenn das System Protokoll
@@ -49,7 +63,7 @@ foreach(vrp,vrps.Split(";")){
 !// Nach dem Reboot führen wir ein paar Skripte dirket aus
 string programm;
 foreach(programm,listeProgramme.Split(";")){
-  var objpr = dom.GetObject(programm);
+  var objpr = dom.GetObject(ID_PROGRAMS).Get(programm);
   if (objpr && objpr.Active()){
     objpr.ProgramExecute();
   }

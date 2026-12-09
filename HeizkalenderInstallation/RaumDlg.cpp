@@ -1,14 +1,14 @@
 // Heizkalender-Installer
 // Copyright (C) 2026 Martin Richter (xMRi-Software) - heizkalender@m-ri.de
 //
-// Dieses Programm ist freie Software: Sie können es unter den Bedingungen
+// Dieses Programm ist freie Software: Sie kÃ¶nnen es unter den Bedingungen
 // der GNU General Public License, wie von der Free Software Foundation
-// veröffentlicht, weitergeben und/oder modifizieren, entweder gemäß
-// Version 3 der Lizenz oder (nach Ihrer Wahl) jeder späteren Version.
+// verÃ¶ffentlicht, weitergeben und/oder modifizieren, entweder gemÃ¤ÃŸ
+// Version 3 der Lizenz oder (nach Ihrer Wahl) jeder spÃ¤teren Version.
 //
-// Dieses Programm wird in der Hoffnung verteilt, dass es nützlich ist,
-// jedoch OHNE JEDE GEWÄHRLEISTUNG; sogar ohne die implizite Gewährleistung
-// der MARKTFÄHIGKEIT oder EIGNUNG FÜR EINEN BESTIMMTEN ZWECK.
+// Dieses Programm wird in der Hoffnung verteilt, dass es nÃ¼tzlich ist,
+// jedoch OHNE JEDE GEWÃ„HRLEISTUNG; sogar ohne die implizite GewÃ¤hrleistung
+// der MARKTFÃ„HIGKEIT oder EIGNUNG FÃœR EINEN BESTIMMTEN ZWECK.
 // Weitere Details finden Sie in der GNU General Public License.
 //
 // Sie sollten eine Kopie der GNU General Public License zusammen mit
@@ -109,7 +109,7 @@ void CRaumDlg::DoDataExchange(CDataExchange* pDX)
 		if (m_cbChannel2.IsWindowEnabled())
 			DDX_Text(pDX,IDC_CB_AKTOR2,strAktor2);
 
-		//// Im Modus Schalten und Heizen müssen beide Werte angegeben werden
+		//// Im Modus Schalten und Heizen mÃ¼ssen beide Werte angegeben werden
 		//if (m_raum.m_strMode==_T("HS") && (strAktor1.IsEmpty() || strAktor2.IsEmpty())) 
 		//{
 		//	AfxMessageBox(IDP_AKTOREN_FUER_HEIZENSCHALTEN_LEER);
@@ -125,7 +125,7 @@ void CRaumDlg::DoDataExchange(CDataExchange* pDX)
 	}
 	else if (m_cbMode.GetSafeHwnd())
 	{
-		// Raum Modus übersetzten
+		// Raum Modus Ã¼bersetzten
 		int n = -1;
 		for (auto const& e: m_mapRaumModus)
 		{
@@ -204,13 +204,13 @@ BOOL CRaumDlg::OnInitDialog()
 		m_mapRaumModus[n] = StrValueByIndex(str, 1, _T(';'));
 	}
 
-	// IP- Thermostate-Aktoren-Gerätetyp (Kanal 1)
-	// RT- Kennung Kanal Klassik-Thermostate-Aktoren-Gerätetyp (Kanal 4)
-	// TC- Kennung Kanal Klassik-Thermostate-Aktoren-Gerätetyp (Kanal 4)
-	// IT- Kennung Kanal Klassik-Thermostate-Aktoren-Gerätetyp (Kanal 4)
-	// SW- Kennung Kanal Klassik-Schalter-Aktoren-Gerätetyp (Kanal 1 bzw. 2)
+	// IP- Thermostate-Aktoren-GerÃ¤tetyp (Kanal 1)
+	// RT- Kennung Kanal Klassik-Thermostate-Aktoren-GerÃ¤tetyp (Kanal 4)
+	// TC- Kennung Kanal Klassik-Thermostate-Aktoren-GerÃ¤tetyp (Kanal 4)
+	// IT- Kennung Kanal Klassik-Thermostate-Aktoren-GerÃ¤tetyp (Kanal 4)
+	// SW- Kennung Kanal Klassik-Schalter-Aktoren-GerÃ¤tetyp (Kanal 1 bzw. 2)
 	//		HM-LC-Sw1-FM HM-LC-Sw1PBU-FM, HM-LC-Sw2-FM, HM-ES-PMSw1-DR HM-LC-Sw1-PCB
-	//		Kennung Kanal IP-Schalter-Aktoren-Gerätetyp (Kanal 1)
+	//		Kennung Kanal IP-Schalter-Aktoren-GerÃ¤tetyp (Kanal 1)
 	//		SW  Noch unerprobt
 	CString strDevTyp{ CStringRes(IDS_RAUM_DEVTYP) };
 	for (auto str : SplitString(strDevTyp,_T(';')))
@@ -245,7 +245,7 @@ BOOL CRaumDlg::OnInitDialog()
 	m_edFaktor.CreateSpinBtnCtrl();
 	m_edFaktor.SetStepValue(0.1);
 
-	// Endgültige Daten laden
+	// EndgÃ¼ltige Daten laden
 	UpdateData(FALSE);
 	return TRUE;  
 }
@@ -264,7 +264,7 @@ static const aGeraeteTypen[] = {
 
 void CRaumDlg::OnBnClickedBtTest()
 {
-	// Schalten Testen können wir noch nicht
+	// Schalten Testen kÃ¶nnen wir noch nicht
 	int nSel = m_cbMode.GetCurSel();
 	if (nSel==-1)
 		return;
@@ -275,7 +275,7 @@ void CRaumDlg::OnBnClickedBtTest()
 	CString strChannel;
 	CString strParam;
 
-	// Bestimme den gewählten Aktor
+	// Bestimme den gewÃ¤hlten Aktor
 	CString strAktor1, strAktor2;
 	auto GetData = [](CComboBox& cb, CString& strAktor)
 		{
@@ -298,7 +298,7 @@ void CRaumDlg::OnBnClickedBtTest()
 			if (strMode!=_T("H") && strMode!=_T("HS"))
 				return;
 
-			// Wähle den Gerätetyp
+			// WÃ¤hle den GerÃ¤tetyp
 			CString strDevTyp = _T("IP");
 			if (strMode==_T("H"))
 			{
@@ -323,7 +323,7 @@ void CRaumDlg::OnBnClickedBtTest()
 				// Im Heizen/Schalten Modus haben wir keine Zieltemperatur
 				strParam.Empty();
 
-			// Es können mehrere Aktoren durch Semikolon getrennt werden
+			// Es kÃ¶nnen mehrere Aktoren durch Semikolon getrennt werden
 			for (auto strCh : SplitString(strChannel, _T(';')))
 			{
 				// Das nachfolgende Skript gibt als Ergebnis 2 Zeilen aus.
@@ -422,7 +422,7 @@ if (!ch){
 			if (strMode!=_T("HS") && strMode!=_T("S"))
 				return;
 
-			// Es können mehrere Aktoren durch Semikolon getrennt werden
+			// Es kÃ¶nnen mehrere Aktoren durch Semikolon getrennt werden
 			for (auto strCh : SplitString(strChannel, _T(';')))
 			{
 				// Das nachfolgende Skript gibt als Ergebnis 1 Zeile aus.
@@ -518,7 +518,7 @@ void CRaumDlg::OnCbnSelchangeCbMode()
 		SetDevType(_T("SW"));
 	m_cbDevTyp.EnableWindow(bModusHeizen);
 
-	// Devices laden listen Löschen und alte Werte erhalten
+	// Devices laden listen LÃ¶schen und alte Werte erhalten
 	CString strAktor1, strAktor2;
 	m_cbChannel1.GetWindowText(strAktor1);
 	m_cbChannel1.ResetContent();
@@ -528,10 +528,10 @@ void CRaumDlg::OnCbnSelchangeCbMode()
 	auto const &lst = theApp.m_lstDevices;
 	for (auto const& e : lst)
 	{
-		// Wir müssen auf doppelte Namen achten.
+		// Wir mÃ¼ssen auf doppelte Namen achten.
 		if (e.ChannelTypeHeizung())
 		{
-			// Entweder benötigen wir die Soll-Temperatur für den Modus Heizen oder die Ist-Temperatur für den Modus Heizen+Schalten. 
+			// Entweder benÃ¶tigen wir die Soll-Temperatur fÃ¼r den Modus Heizen oder die Ist-Temperatur fÃ¼r den Modus Heizen+Schalten. 
 			if ((strModus==_T("H") && e.IsSetPointTemperature()) ||
 				(strModus==_T("HS") && e.IsActualTemperature()))
 			{
@@ -560,7 +560,7 @@ void CRaumDlg::OnCbnSelchangeCbMode()
 	}
 	SelectCBEntry(m_cbChannel1, strAktor1);
 	OnCbnSelchangeCbChannel1();
-	if (bModusSchalten)
+	if (bModusSchalten || bModusHeizenSchalten)
 	{
 		for (auto const& e : theApp.m_lstSysVars)
 		{
@@ -586,10 +586,10 @@ void CRaumDlg::OnOK()
 		return;
 	}
 
-	// Prüfen ob der Name geändert wurde und ob wir ein Duplikat haben
+	// PrÃ¼fen ob der Name geÃ¤ndert wurde und ob wir ein Duplikat haben
 	if (!m_bModify || (m_bModify && m_strNameAlt!=m_raum.m_strName))
 	{
-		// Prüfe ob der Name exisitert 
+		// PrÃ¼fe ob der Name exisitert 
 		if (theApp.m_lstSysVars.Find(theApp.AddRoomPrefix(m_raum.m_strName)))
 		{
 			CString strMsg;
@@ -605,7 +605,7 @@ void CRaumDlg::OnOK()
 void CRaumDlg::OnCbnSelchangeCbChannel1()
 {
 	// Wenn wir den Channel 1 benutzen, dann ist das entweder ein Temperatursensor, oder ein Aktor,
-	// der über  SetPointTemperature verfügt.
+	// der Ã¼ber  SetPointTemperature verfÃ¼gt.
 	int nSel = m_cbChannel1.GetCurSel();
 	if (nSel<0)
 		return;
@@ -638,14 +638,14 @@ void CRaumDlg::OnCbnSelchangeCbChannel1()
 	CString strDataPoint{ pDev->m_strDataPoint };
 	CString strParam{ StrValueByIndex(strDataPoint,2,_T('.')) };
 
-	// IP- Thermostate-Aktoren-Gerätetyp (Kanal 1)
+	// IP- Thermostate-Aktoren-GerÃ¤tetyp (Kanal 1)
 	//	SET_POINT_TEMPERATURE, SETPOINT
-	// RT- Kennung Kanal Klassik-Thermostate-Aktoren-Gerätetyp (Kanal 4)
+	// RT- Kennung Kanal Klassik-Thermostate-Aktoren-GerÃ¤tetyp (Kanal 4)
 	//	SET_TEMPERATURE, 
-	// TC- Kennung Kanal Klassik-Thermostate-Aktoren-Gerätetyp (Kanal 4)
+	// TC- Kennung Kanal Klassik-Thermostate-Aktoren-GerÃ¤tetyp (Kanal 4)
 	//  SET_POINT
-	// IT- Kennung Kanal Klassik-Thermostate-Aktoren-Gerätetyp (Kanal 4)
-	// SW- Kennung Kanal Schalter-Aktoren-Gerätetyp (IP+Klassik Kanal 1, 2 oder 3)
+	// IT- Kennung Kanal Klassik-Thermostate-Aktoren-GerÃ¤tetyp (Kanal 4)
+	// SW- Kennung Kanal Schalter-Aktoren-GerÃ¤tetyp (IP+Klassik Kanal 1, 2 oder 3)
 	CString strType{ _T("SW") };
 	for (auto const& e : aGeraeteTypen)
 	{

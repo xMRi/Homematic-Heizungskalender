@@ -42,7 +42,7 @@ flowchart TD
 
     Schaltliste --> Skript2["HK-Skript 2<br/>(alle 5 Minuten)"]
     ATVar --> Skript2
-    Raumtemp["Raumtemperatur<br/>(Thermostat-Sensor)"] --> Skript2
+    Raumtemp["Aktuelle Raumtemperatur<br/>Vom Sensor oder im Modus HS aus einer Systemvariable"] --> Skript2
     SysVar --> Skript2
     Skript2 -->|"schreibt berechnete Schaltzeiten"| Schaltliste2[("HK2-Schaltliste")]
     Schaltliste2 --> Skript3["HK-Skript 3<br/>(alle 5 Minuten)"]

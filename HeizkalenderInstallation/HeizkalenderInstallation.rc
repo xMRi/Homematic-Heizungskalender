@@ -725,7 +725,7 @@ BEGIN
     IDP_QUERY_ALLE_RESSOURCEN_LESEN 
                             "Sollen alle Ressourcen eingelesen werden?\nJa = Alle Ressourcen werden ungefiltert gelesen\nNein = Nur Ressourcen mit ""Raum"" im Typ-Namen einlesen\nAbbruch = Einlesen abbrechen"
     IDP_TEST_AKTOR_HEIZENSCHALTEN 
-                            "Test für Kanal ""%1""\nAktuelle Raumtemperatur:\t%2%3"
+                            "Test der Temperaturquelle ""%1""\nAktuelle Raumtemperatur:\t%2%3"
 END
 
 STRINGTABLE
@@ -733,6 +733,8 @@ BEGIN
     IDP_AKTOREN_FUER_HEIZENSCHALTEN_LEER 
                             "Im Modus Heizen+Schalten, muss als erster Kanal ein Temperatursensor angegeben werden und als zweiter bzw. weitere Kanal ein Schaltaktor!"
     IDP_PROGRAMME_NICHT_AKTUALISIERT "Programme werden nicht aktualisiert!"
+    IDP_HS_TEMPERATURQUELLE_DOPPELT 
+                            "Die HS-Temperaturquelle ""%1"" ist auch als Schaltobjekt eingetragen. Entfernen Sie sie aus dem Feld Schaltobjekte."
 END
 
 #endif    // German (Germany) resources

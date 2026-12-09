@@ -85,6 +85,28 @@ static void SelectCBEntry(CComboBox& cb, CString const& strAktor)
 		cb.SetCurSel(nSel);
 }
 
+static bool HatDoppelteTemperaturquelle(const CString& modus, CString& quelle, const CString& schaltobjekte)
+{
+	if (modus != _T("HS"))
+		return false;
+
+	quelle.Trim();
+	if (quelle.IsEmpty())
+		return false;
+
+	for (auto objekt : SplitString(schaltobjekte, _T(';')))
+	{
+		if (objekt.Trim() == quelle)
+		{
+			CString strMsg;
+			strMsg.FormatMessage(IDP_HS_TEMPERATURQUELLE_DOPPELT, quelle.GetString());
+			AfxMessageBox(strMsg);
+			return true;
+		}
+	}
+	return false;
+}
+
 void CRaumDlg::DoDataExchange(CDataExchange* pDX)
 {
 	CDialogEx::DoDataExchange(pDX);
@@ -108,6 +130,9 @@ void CRaumDlg::DoDataExchange(CDataExchange* pDX)
 			DDX_Text(pDX,IDC_CB_AKTOR1,strAktor1);
 		if (m_cbChannel2.IsWindowEnabled())
 			DDX_Text(pDX,IDC_CB_AKTOR2,strAktor2);
+
+		if (HatDoppelteTemperaturquelle(m_raum.m_strMode, strAktor1, strAktor2))
+			pDX->Fail();
 
 		//// Im Modus Schalten und Heizen müssen beide Werte angegeben werden
 		//if (m_raum.m_strMode==_T("HS") && (strAktor1.IsEmpty() || strAktor2.IsEmpty())) 
@@ -155,7 +180,7 @@ void CRaumDlg::DoDataExchange(CDataExchange* pDX)
 		{
 			strAktor2 = m_raum.m_strAktor;
 		}
-		
+
 		SelectCBEntry(m_cbChannel1, strAktor1);
 		OnCbnSelchangeCbChannel1();
 		SelectCBEntry(m_cbChannel2, strAktor2);
@@ -245,7 +270,7 @@ BOOL CRaumDlg::OnInitDialog()
 	m_edFaktor.CreateSpinBtnCtrl();
 	m_edFaktor.SetStepValue(0.1);
 
-	// Endgültige Daten laden
+	// Endgütige Daten laden
 	UpdateData(FALSE);
 	return TRUE;  
 }
@@ -290,6 +315,8 @@ void CRaumDlg::OnBnClickedBtTest()
 		};
 	GetData(m_cbChannel1, strAktor1);
 	GetData(m_cbChannel2, strAktor2);
+	if (HatDoppelteTemperaturquelle(strModus, strAktor1, strAktor2))
+		return;
 
 	// Get Schalten oder Heizen
 	bool bError = false;
@@ -312,7 +339,7 @@ void CRaumDlg::OnBnClickedBtTest()
 
 				for (auto const& e : aGeraeteTypen)
 				{
-					if (e.pszMode==strDevTyp)
+					if (e.pszMode==strDevTyp && strDevTyp!=_T("SW"))
 					{
 						strParam = e.pszParam;
 						break;
@@ -334,11 +361,20 @@ void CRaumDlg::OnBnClickedBtTest()
 					R"x(
 var ch = dom.GetObject("%1%");
 if (!ch){
-  WriteLine("Kanal wurde nicht gefunden");
+  WriteLine("Kanal oder Systemvariable wurde nicht gefunden");
   WriteLine("");
 } elseif (ch.IsTypeOf(OT_VARDP) || ch.IsTypeOf(OT_ALARMDP)){
-  WriteLine("SYSTEMVARIABLE");
-  WriteLine(ch.State());
+  if ("%4%"=="HS"){
+    WriteLine("");
+    if (ch.IsTypeOf(OT_VARDP) && (ch.ValueType()==ivtFloat) && (ch.ValueSubType()==istGeneric)){
+      WriteLine(ch.State());
+    } else {
+      WriteLine("Fehler# - Als Temperaturquelle ist eine Systemvariable vom Typ Zahl erforderlich");
+    }
+  } else {
+    WriteLine("Fehler# - Zum Heizen ist ein Kanal mit Ziel- und Isttemperatur erforderlich");
+    WriteLine("");
+  }
 } else {
   !// Aktueller Wert der Einstellung, wenn vorhanden
   if ("%2%"!=""){
@@ -346,9 +382,15 @@ if (!ch){
     if (!dp) {
       WriteLine("Fehler# - Datenpunkt/Parameter \"%2%\" wurde nicht gefunden");
     } else {
-	  WriteLine(dp.State());
+      if (dp.ValueType()!=ivtFloat) {
+        WriteLine("Fehler# - Der Zieltemperatur-Datenpunkt liefert keine Temperatur");
+      } else {
+        WriteLine(dp.State());
+      }
     }
-  }else{
+  } elseif ("%4%"=="H") {
+    WriteLine("Fehler# - Der gewaehlte Geraetetyp hat keinen Zieltemperatur-Datenpunkt");
+  } else {
     WriteLine("");
   }
 
@@ -362,8 +404,12 @@ if (!ch){
 	  if (!dp) {
 	    strResult = "Fehler#  - Datenpunkt/Parameter \"" # dpName # "\" wurde nicht gefunden";
 	  } else {
-	    strResult = dp.State();
-        break;
+    if (("%4%"=="H") && (dp.ValueType()!=ivtFloat)) {
+      strResult = "Fehler# - Der Isttemperatur-Datenpunkt liefert keine Temperatur";
+    } else {
+      strResult = dp.State();
+      break;
+    }
 	  }
     }
     WriteLine(strResult);
@@ -373,6 +419,7 @@ if (!ch){
 				strTestSkript.Replace("%1%", CStringA{ strCh });
 				strTestSkript.Replace("%2%", CStringA{ strParam });
 				strTestSkript.Replace("%3%", strMode.Find(_T("H"))>=0 ? "ACTUAL_TEMPERATURE\tTEMPERATURE" : "");
+				strTestSkript.Replace("%4%", CStringA{ strMode });
 
 				CStringA strOut;
 				CScriptEngine engine;
@@ -381,13 +428,7 @@ if (!ch){
 					CString strMsg;
 					CString strOutW{ strOut };
 					CString strResult1{ StrValueByIndex(strOutW,0,_T('\n')) },
-							strResult2{ StrValueByIndex(strOutW,1,_T('\n')) };
-					if (strResult1==_T("SYSTEMVARIABLE"))
-					{
-						strMsg.FormatMessage(IDP_TEST_AKTOR_SCHALTEN, strCh.GetString(), strResult2.GetString());
-						AppendTextWithDelimiter(strAllMessages, strMsg, _T("\n\n"));
-						continue;
-					}
+						strResult2{ StrValueByIndex(strOutW,1,_T('\n')) };
 					strResult1.Replace(_T("#"), _T("\r\n"));
 					strResult2.Replace(_T("#"), _T("\r\n"));
 					strMsg.FormatMessage(
@@ -537,9 +578,18 @@ void CRaumDlg::OnCbnSelchangeCbMode()
 			}
 		}
 	}
+	if (bModusHeizenSchalten)
+	{
+		for (auto const& e : theApp.m_lstSysVars)
+		{
+			if (!e.m_bDeleted && e.m_dataType==DataType::ivtFloat && e.m_dataSubType==DataSubType::istGeneric &&
+				m_cbChannel1.FindStringExact(-1, e.m_strName)==-1)
+				m_cbChannel1.AddString(e.m_strName);
+		}
+	}
 	SelectCBEntry(m_cbChannel1, strAktor1);
 	OnCbnSelchangeCbChannel1();
-	if (bModusSchalten)
+	if (bModusSchalten || bModusHeizenSchalten)
 	{
 		for (auto const& e : theApp.m_lstSysVars)
 		{
@@ -604,7 +654,7 @@ void CRaumDlg::OnCbnSelchangeCbChannel1()
 	{
 		if (!e.m_bDeleted && e.m_strName==strChannel && 
 			((strModus==_T("H") && e.IsSetPointTemperature()) || 
-			 (strModus==_T("HS") && e.IsActualTemperature())))
+				(strModus==_T("HS") && e.IsActualTemperature())))
 		{
 			pDev = &e;
 			break;

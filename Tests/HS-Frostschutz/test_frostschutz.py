@@ -121,12 +121,47 @@ class FrostschutzTests(unittest.TestCase):
         self.assertEqual(env["fsNeu"], "HKG-Raum-A")
         self.assertFalse(any(name.startswith("Sensor-") for name, value in writes))
 
-    def test_empty_sensor_without_request_is_silent_and_never_looked_up(self):
+    def test_empty_sensor_without_request_has_completion_without_sensor_diagnostic(self):
         env, writes, alarm = plan(dict(A=3), empty=("A",))
         self.assertEqual(env["fsNeu"], "")
         self.assertFalse(alarm.value)
-        self.assertFalse(any(name == "HK4-Log" for name, value in writes))
-        self.assertTrue(all(name == "HK4-Frostschutz" for name, value in writes))
+        self.assertEqual([value for name, value in writes if name == "HK4-Log"],
+                         ["Frostschutzprüfung abgeschlossen: kein Frostbedarf. Zeitpunkt " + System().Date()])
+        self.assertTrue(all(name in ("HK4-Frostschutz", "HK4-Log") for name, value in writes))
+
+    def test_quiet_warm_and_unchanged_cold_runs_each_write_dated_completion(self):
+        for temp, old, message in (
+                (8, "", "Frostschutzprüfung abgeschlossen: kein Frostbedarf. Zeitpunkt "),
+                (3, "HKG-Raum-A", "Frostschutzprüfung abgeschlossen: Frostbedarf unverändert: HKG-Raum-A. Zeitpunkt ")):
+            env, writes, alarm = plan(dict(A=temp), old=old)
+            for repeat in range(2):
+                with self.subTest(temp=temp, repeat=repeat):
+                    if repeat:
+                        source = Path("Skripte/HK-Skript 4_Frostschutz.hsc").read_text()
+                        exec(hsc.compile_hsc(source), env)
+                    self.assertEqual([value for name, value in writes if name == "HK4-Log"],
+                                     [message + System().Date()] * (repeat + 1))
+                    self.assertFalse(alarm.value)
+                    self.assertEqual(env["fsNeu"], old)
+
+    def test_quiet_runs_without_logging_or_log_objects_remain_silent(self):
+        for temp, old in ((8, ""), (3, "HKG-Raum-A")):
+            for logging, missing in ((False, ()), (True, ("HK4-Log",)),
+                                     (True, ("HK4-Logging",))):
+                with self.subTest(temp=temp, logging=logging, missing=missing):
+                    _, writes, _ = plan(dict(A=temp), old=old, logging=logging, missing=missing)
+                    self.assertFalse(any(name == "HK4-Log" for name, value in writes))
+
+    def test_new_start_and_alarm_error_logs_are_not_overwritten(self):
+        start = ("Neue Frostschutzanforderung: HKG-Raum-A (3.0 Grad). Beginn "
+                 + System().Date() + ", bis zur nächsten Prüfung ohne Frostbedarf.")
+        for alarm, expected in ((True, [start]),
+                                (False, [start, "HK-Alarm-Frostschutz fehlt oder ist kein Alarmtyp"]),
+                                ("wrong_type", [start, "HK-Alarm-Frostschutz fehlt oder ist kein Alarmtyp"]),
+                                ("wrong_subtype", [start, "HK-Alarm-Frostschutz fehlt oder ist kein Alarmtyp"])):
+            with self.subTest(alarm=alarm):
+                _, writes, _ = plan(dict(A=3), alarm=alarm)
+                self.assertEqual([value for name, value in writes if name == "HK4-Log"], expected)
 
     def test_empty_sensor_removes_old_request_with_one_removal_log(self):
         env, writes, alarm = plan(dict(A=3), empty=("A",), old="HKG-Raum-A")

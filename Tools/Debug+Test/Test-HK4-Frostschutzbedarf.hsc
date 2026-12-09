@@ -29,6 +29,7 @@ object fsLog=dom.GetObject(vrp # "HK4-Log");
 object fsLogging=dom.GetObject(vrp # "HK4-Logging");
 object fsAlarm=dom.GetObject(vrp # "HK-Alarm-Frostschutz");
 boolean fsLogAn=false;
+boolean fsLogGeschrieben=false;
 if (fsLog && fsLogging) {
   fsLogAn=((fsLog.ValueType()==ivtString) && (fsLogging.State()!=0));
 }
@@ -97,7 +98,7 @@ foreach(fsRaum,fsRaeume.Split(";")) {
     }
   }
   if (fsDiagnose!="") {
-    if (fsLogAn) { fsLog.State(fsRaum # ": " # fsDiagnose); }
+    if (fsLogAn) { fsLog.State(fsRaum # ": " # fsDiagnose); fsLogGeschrieben=true; }
     if (DEBUG) { WriteLine(fsRaum # ": " # fsDiagnose); }
   }
 }
@@ -110,7 +111,7 @@ foreach(fsRaum,fsAlt.Split(";")) {
   if ((fsRaum=="") || fsGeprueft.Contains(";" # fsRaum # ";")) { continue; }
   fsGeprueft=fsGeprueft # fsRaum # ";";
   if (!(";" # fsNeu # ";").Contains(";" # fsRaum # ";")) {
-    if (fsLogAn) { fsLog.State("Frostschutzanforderung entfallen: " # fsRaum); }
+    if (fsLogAn) { fsLog.State("Frostschutzanforderung entfallen: " # fsRaum); fsLogGeschrieben=true; }
     if (DEBUG) { WriteLine("Frostschutzanforderung entfallen: " # fsRaum); }
   }
 }
@@ -119,7 +120,7 @@ string fsMeldung;
 !// Entfallener Bedarf quittiert einen bereits gesetzten Alarm nicht automatisch.
 if (fsStarts!="") {
   fsMeldung="Neue Frostschutzanforderung: " # fsStarts # ". Beginn " # system.Date() # ", bis zur nächsten Prüfung ohne Frostbedarf.";
-  if (fsLogAn) { fsLog.State(fsMeldung); }
+  if (fsLogAn) { fsLog.State(fsMeldung); fsLogGeschrieben=true; }
   if (DEBUG) { WriteLine(fsMeldung); }
   boolean fsAlarmGueltig=false;
   !// Die optionale Alarmvariable muss den nativen Alarmtyp besitzen.
@@ -132,7 +133,19 @@ if (fsStarts!="") {
     fsAlarm.State(true);
     dom.RTUpdate(1);
   } else {
-    if (fsLogAn) { fsLog.State("HK-Alarm-Frostschutz fehlt oder ist kein Alarmtyp"); }
+    if (fsLogAn) { fsLog.State("HK-Alarm-Frostschutz fehlt oder ist kein Alarmtyp"); fsLogGeschrieben=true; }
     if (DEBUG) { WriteLine("HK-Alarm-Frostschutz fehlt oder ist kein Alarmtyp"); }
   }
+}
+!// Nur bislang stille Läufe melden, keine Ereignisse oder Diagnosen überschreiben.
+!// Kein Frostbedarf ist keine Aussage über Sensorvollständigkeit oder Heizungszustand.
+if (fsLogAn && (!fsLogGeschrieben)) {
+  if (fsNeu=="") {
+    fsMeldung="Frostschutzprüfung abgeschlossen: kein Frostbedarf. Zeitpunkt " # system.Date();
+  } else {
+    fsMeldung="Frostschutzprüfung abgeschlossen: Frostbedarf unverändert: " # fsNeu # ". Zeitpunkt " # system.Date();
+  }
+  fsLog.State(fsMeldung);
+  fsLogGeschrieben=true;
+  if (DEBUG) { WriteLine(fsMeldung); }
 }

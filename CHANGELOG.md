@@ -39,6 +39,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Behoben
 
+- Skript 4: Bei aktivem Logging auch Läufe ohne Ereignis oder Diagnose mit einer datierten Abschlussmeldung protokollieren. Bestehende Meldungen bleiben erhalten; Frostbedarf, Alarmierung und Steuerlogik ändern sich nicht.
 - Skript 3: Bei einem neuen Dauer-Aus-Sonderbefehl und gültigem HS-Frostbedarf das unnötige AUS mit anschließendem EIN vermeiden. Frostbedarf behält Vorrang, der Raumstatus wird Ein und Dauer-Aus wird nicht wiederhergestellt.
 - Alarm-Init: Beschreibung des gemeinsamen Kalenderabrufalarms unabhängig von ChurchTools formuliert; Kommentar an die vier Standardalarme angepasst.
 - Addon-Alarmanzeige: Deutsche Umlaute und ß in externen Namen und Meldungstexten als HTML-Entities ausgeben, ohne gespeicherte Alarmtexte oder die übrige Zeichenkodierung zu verändern.

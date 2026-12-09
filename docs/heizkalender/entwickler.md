@@ -684,6 +684,15 @@ Addon-Logseiten bleiben die Auswertungswege. Im HK-Log steht ein eigener
 Filter für Skript 4 zur Verfügung. Die Variable selbst enthält nur den
 zuletzt geschriebenen Text, keine vollständige Historie.
 
+Bei aktivem Logging schreibt jeder abgeschlossene Skript-4-Lauf mindestens
+einen Eintrag. Wenn keine Ereignis- oder Diagnosemeldung geschrieben wurde,
+folgt eine Abschlussmeldung mit `system.Date()`: „kein Frostbedarf“ bei leerer
+Liste oder „Frostbedarf unverändert“ mit den bestehenden Anforderungen.
+Vorhandene Start-, Entfall- und Diagnosemeldungen werden dadurch nicht
+überschrieben. „Kein Frostbedarf“ bestätigt weder vollständige Sensoren noch
+einen Heizungszustand. Ohne Logobjekt oder freigegebenes Logging entfällt
+diese Laufmeldung.
+
 ### HK4-Logging
 
 Optionale Logikvariable zur Freigabe des Skript-4-Loggings, bei manueller

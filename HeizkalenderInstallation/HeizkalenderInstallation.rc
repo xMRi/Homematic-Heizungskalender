@@ -725,7 +725,7 @@ BEGIN
     IDP_QUERY_ALLE_RESSOURCEN_LESEN 
                             "Sollen alle Ressourcen eingelesen werden?\nJa = Alle Ressourcen werden ungefiltert gelesen\nNein = Nur Ressourcen mit ""Raum"" im Typ-Namen einlesen\nAbbruch = Einlesen abbrechen"
     IDP_TEST_AKTOR_HEIZENSCHALTEN 
-                            "Test für Kanal ""%1""\nAktuelle Raumtemperatur:\t%2%3"
+                            "Test der Temperaturquelle ""%1""\nAktuelle Raumtemperatur:\t%2%3"
 END
 
 STRINGTABLE

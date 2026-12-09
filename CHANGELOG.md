@@ -13,6 +13,12 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-09]
+
+### Hinzugefügt
+
+- Im Modus HS kann eine extern aktualisierte CCU-Systemvariable vom Typ Zahl die Raumtemperatur für Vorheizzeit, Heizkurvenkontrolle und Frostschutz liefern. Der Installer unterstützt Auswahl und Test der Quelle. Raumübersicht und Vorheizrechner im Add-on zeigen ihren Wert an. Skript 2 protokolliert bei aktiviertem Logging den gelesenen Variablenwert und die Behandlung fehlender oder ungültiger Messwerte.
+
 ## [2026-12-08]
 
 ### Hinzugefügt

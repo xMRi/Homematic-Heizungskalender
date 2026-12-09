@@ -24,6 +24,17 @@ class Number(float):
         return float(self)
 
 
+class TemperatureVariable(Point):
+    def IsTypeOf(self, type_id):
+        return type_id == "VARDP"
+
+    def ValueType(self):
+        return 4
+
+    def ValueSubType(self):
+        return 0
+
+
 class Alarm(Point):
     def ValueType(self):
         return 1
@@ -48,7 +59,7 @@ class System:
 
 
 def plan(temps, old="", statuses=None, modes=None, listing=None, prefix="", logging=True,
-         alarm=True, missing=(), empty=(), threshold=None, nonchannel=()):
+         alarm=True, missing=(), empty=(), threshold=None, nonchannel=(), numeric=()):
     writes = []
     objects = {}
     statuses, modes = statuses or {}, modes or {}
@@ -59,9 +70,13 @@ def plan(temps, old="", statuses=None, modes=None, listing=None, prefix="", logg
             f"{statuses.get(name, 0)};{modes.get(name, 'HS')};SW;20/12;60;0;{sensor};Aktor"))
         if temp is not None and sensor:
             param, value = temp if isinstance(temp, tuple) else ("ACTUAL_TEMPERATURE", temp)
-            objects[sensor] = (hsc.Variable(writes, sensor, value) if name in nonchannel
-                               else hsc.Channel(sensor, Point(writes, sensor, value)))
-            if name not in nonchannel:
+            if name in numeric:
+                objects[sensor] = TemperatureVariable(writes, sensor, value)
+            elif name in nonchannel:
+                objects[sensor] = hsc.Variable(writes, sensor, Text(value))
+                objects[sensor].ValueType = lambda: 3
+            else:
+                objects[sensor] = hsc.Channel(sensor, Point(writes, sensor, value))
                 objects[sensor].points = {param: Point(writes, sensor, value)}
     for name, value in (("HK4-Frostschutz", Text(old)), ("HK4-Log", Text("")),
                         ("HK4-Logging", logging), ("HK2-HKG-Liste", Text(listing if listing is not None
@@ -85,6 +100,7 @@ def plan(temps, old="", statuses=None, modes=None, listing=None, prefix="", logg
     source = source.replace('string vrp="";', 'string vrp=testPrefix;')
     env = dict(dom=dom, system=System(), Text=Text, Time=hsc.Time,
                ivtString=3, ivtBinary=1, istAlarm=2, OT_CHANNEL="CHANNEL",
+               OT_VARDP="VARDP", ivtFloat=4, istGeneric=0,
                testPrefix=Text(prefix), WriteLine=lambda value: None)
     exec(hsc.compile_hsc(source), env)
     return env, writes, alarm_obj
@@ -95,10 +111,15 @@ class FrostschutzTests(unittest.TestCase):
         env, writes, alarm = plan(dict(A=3), nonchannel=("A",), old="HKG-Raum-A")
         self.assertEqual(env["fsNeu"], "")
         logs = [value for name, value in writes if name == "HK4-Log"]
-        self.assertEqual(logs, ["HKG-Raum-A: Temperaturquelle ist kein Gerätekanal",
+        self.assertEqual(logs, ["HKG-Raum-A: Temperaturquelle ist weder Gerätekanal noch Systemvariable vom Typ Zahl",
                                 "Frostschutzanforderung entfallen: HKG-Raum-A"])
         self.assertFalse(alarm.value)
         self.assertFalse(any(name == "Sensor-A" for name, value in writes))
+
+    def test_numeric_system_variable_is_read_only_and_uses_same_threshold(self):
+        env, writes, _ = plan(dict(A=6.9, B=7, C=0), numeric=("A", "B", "C"))
+        self.assertEqual(env["fsNeu"], "HKG-Raum-A")
+        self.assertFalse(any(name.startswith("Sensor-") for name, value in writes))
 
     def test_empty_sensor_without_request_is_silent_and_never_looked_up(self):
         env, writes, alarm = plan(dict(A=3), empty=("A",))

@@ -436,8 +436,8 @@ Es stehen die folgenden Modis zur Verfügung:
     Dies ist der Standardmodus für den Heizkalender. Dieser wird benutzt um Thermostate oder Heizgruppen anzusteuern. In diesem Modus werden auch Vorheizzeiten berücksichtigt, die Anhand der Außentemperatur, der aktuellen Raumtemperatur und der Zieltemperatur berechnet werden.
     Für die Temperatursteuerung werden Thermostate oder Heizgruppen zugeordnet. In derselben Aktorenliste können auch boolesche CCU-Systemvariablen stehen.
 - HS = Heizen+Schalten
-    Dieser Modus ist ein spezieller Modus, der über den ersten Aktor/Temperatursensor eine Temperaturermittlung ausführen kann. Die nachfolgenden Einträge sind die Schaltobjekte. In diesem Modus werden auch Vorheizzeiten berücksichtigt, die Anhand der Außentemperatur, der aktuellen Raumtemperatur und der Zieltemperatur berechnet werden.
-    Dieser Modus kann dazu verwendet werden, eine Heizung anzuschalten, deren Steuerung über ein eigenes Thermostat erfolgt. Dies kann eine z.B. Luftheizung sein. Der erste Aktor kann, aber muss nicht definiert sein. Ist er nicht definiert wird entweder die Außentemperatur oder die Grundtemperatur verwendet.
+    Dieser Modus ist ein spezieller Modus, der die Raumtemperatur aus einem Homematic-Sensorkanal oder einer CCU-Systemvariable vom Typ **Zahl** liest. Die nachfolgenden Einträge sind die Schaltobjekte. In diesem Modus werden auch Vorheizzeiten berücksichtigt, die Anhand der Außentemperatur, der aktuellen Raumtemperatur und der Zieltemperatur berechnet werden.
+    Dieser Modus kann dazu verwendet werden, eine Heizung anzuschalten, deren Steuerung über ein eigenes Thermostat erfolgt. Dies kann eine z.B. Luftheizung sein. Ohne konfigurierte Temperaturquelle wird der höhere Wert aus Außen- und Grundtemperatur verwendet.
 - S = Schalten
     In diesem Modus können Schaltaktoren und boolesche CCU-Systemvariablen gesteuert werden. Es gelten die festen Vor- und Nachlaufzeiten des Raums.
     Damit lässt sich zum Beispiel eine Außenbeleuchtung steuern oder ein CCU-Programm über eine Systemvariable auslösen.
@@ -464,7 +464,7 @@ Der Gerätetyp steht in diesem Fall immer auf *SW = Sonstiges*.
 
 ###### Modus Heizen+Schalten
 
-Im Modus **Heizen+Schalten** steht im ersten Feld **Thermostat-Aktor/Kanal** die Temperaturquelle. Das zweite Feld **Schaltobjekte** bietet Schaltaktoren mit einem Ein/Aus-Datenpunkt an. Namen von Systemvariablen können dort manuell eingegeben oder direkt in der Raumvariable ab Feld 7 eingetragen werden. Mehrere Schaltobjekte werden durch Semikolon getrennt.
+Im Modus **Heizen+Schalten** steht im ersten Feld **Thermostat-Aktor/Kanal** die Temperaturquelle. Wähle einen Homematic-Sensorkanal oder eine vorhandene CCU-Systemvariable vom Typ **Zahl** aus. Ein externes Skript aktualisiert die Variable regelmäßig mit der gemessenen Raumtemperatur in °C. Bei direkter Konfiguration in der Raumvariable steht der Name in Feld 6. Über **Test...** lässt sich der gelesene Wert prüfen. Das zweite Feld **Schaltobjekte** bietet Schaltaktoren mit einem Ein/Aus-Datenpunkt an. Namen von Systemvariablen können dort manuell eingegeben oder direkt in der Raumvariable ab Feld 7 eingetragen werden. Mehrere Schaltobjekte werden durch Semikolon getrennt.
 
 ![Zuordnung im Modus Heizen+Schalten](bilder/HKI-HeizenSchaltenAktoren.png)
 

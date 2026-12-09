@@ -1,13 +1,14 @@
 !// MANUELLER TEMPERATURTEST: separate Testkopie von HK-Skript 4_Frostschutz.hsc
-!// Stand:    08.12.2026
+!// Stand:    09.12.2026
 !// Copyright (C) 2026 by Team Heizkalender
 !// GNU General Public License Version 3 (GPLv3) oder neuer.
 !// Keine Garantie oder Haftung. Nutzung auf eigene Verantwortung.
+!// MRi: 2026-12-09 Im manuellen Frostschutztest eine CCU-Zahlvariable als HS-Temperaturquelle unterstützen.
 !// TT:  2026-12-08 Nativen Frostalarm einheitlich als HK-Alarm-Frostschutz ansprechen; Gerätekanalprüfung der produktiven Quelle nachführen.
 !// TT:  2026-12-05 Vollständige Skript-4-Logik testen, nur für UG-Raum 1 intern 2,4 Grad simulieren.
 !// Voraussetzungen: HK4-Init ausgeführt, Programm 4 deaktiviert, Skript 3 aktiv.
 !// Zielraum normal Aus, ohne Kalender-Heizphase; für Neualarm noch nicht in HK4-Frostschutz.
-!// Nur mit gültig konfiguriertem Sensor und Temperaturdatenpunkt wird intern simuliert.
+!// Die Simulation setzt eine lesbare Temperaturquelle voraus (Sensorkanal oder CCU-Zahlvariable).
 !// Keine Sensor- oder Raumstatus-Schreibzugriffe. HK4-Anforderung, Log und Alarm sind echt.
 !// Der nächste reguläre Skript-3-Lauf kann echte Aktoren und die Heizung einschalten.
 !// Andere HS-Räume werden mit ihren echten Messwerten vollständig weiter geprüft.
@@ -65,15 +66,18 @@ foreach(fsRaum,fsRaeume.Split(";")) {
   fsSensor=dom.GetObject(fsKanal);
   if (!fsSensor) {
     fsDiagnose="Temperaturquelle fehlt";
-  } elseif (!fsSensor.IsTypeOf(OT_CHANNEL)) {
-    fsDiagnose="Temperaturquelle ist kein Gerätekanal";
   } else {
-    !// Je nach Gerät heißt der Isttemperatur-Datenpunkt unterschiedlich.
-    fsDP=fsSensor.DPByHssDP("ACTUAL_TEMPERATURE");
-    if (!fsDP) { fsDP=fsSensor.DPByHssDP("TEMPERATURE"); }
-    if (!fsDP) {
-      fsDiagnose="Temperaturdatenpunkt fehlt";
+    if (fsSensor.IsTypeOf(OT_CHANNEL)) {
+      !// Je nach Gerät heißt der Isttemperatur-Datenpunkt unterschiedlich.
+      fsDP=fsSensor.DPByHssDP("ACTUAL_TEMPERATURE");
+      if (!fsDP) { fsDP=fsSensor.DPByHssDP("TEMPERATURE"); }
+      if (!fsDP) { fsDiagnose="Temperaturdatenpunkt fehlt"; }
+    } elseif (fsSensor.IsTypeOf(OT_VARDP) && (fsSensor.ValueType()==ivtFloat) && (fsSensor.ValueSubType()==istGeneric)) {
+      fsDP=fsSensor;
     } else {
+      fsDiagnose="Temperaturquelle ist weder Gerätekanal noch Systemvariable vom Typ Zahl";
+    }
+    if (fsDiagnose=="") {
       fsIst=fsDP.State().ToFloat();
       if (fsRaum==testRaum) {
         WriteLine("TEMPERATURTEST " # fsRaum # ": echte Sensortemperatur " # fsIst.ToString(1) # " Grad, intern simuliert " # testTemperatur.ToString(1) # " Grad");

@@ -86,13 +86,13 @@ Dafür stehen drei Betriebsmodi zur Verfügung:
 - **Heizen und Schalten**
   Dieser Modus dient ebenfalls der zeitgesteuerten Beheizung von Räumen. Wie im Modus *Heizen* berücksichtigt der Heizkalender die Außentemperatur, die aktuelle Raumtemperatur, die individuellen Vorheizzeiten und die eingestellte Heizkurve, um die gewünschte Wohlfühltemperatur zu den Nutzungszeiten zu erreichen.
 
-    Der Unterschied zum Modus *Heizen* liegt in der Art der Heizungssteuerung: Ein Thermostat dient ausschließlich zur Erfassung der aktuellen Raumtemperatur. Das Ein- und Ausschalten der Heizung erfolgt über separate Schaltaktoren.
+    Der Unterschied zum Modus *Heizen* liegt in der Art der Heizungssteuerung: Die aktuelle Raumtemperatur kommt von einem Homematic-Sensorkanal oder aus einer CCU-Systemvariable vom Typ **Zahl**. Ein externes Skript aktualisiert die Variable regelmäßig mit der gemessenen Raumtemperatur in °C. Separate Schaltobjekte schalten die Heizung ein und aus.
 
     Voraussetzung ist, dass die Heizung selbst über eine eigene Temperaturregelung verfügt. Dieser Modus eignet sich beispielsweise für Lüftungsheizungen.
 
     Typische Komponenten sind Thermostate zur Temperaturmessung und Schaltaktoren zur Steuerung der Heizung.
 
-    Der erste Eintrag ist die Temperaturquelle. Danach können Schaltaktoren und boolesche CCU-Systemvariablen in derselben Liste stehen. Beim Einschalten setzt der Heizkalender die Variablen auf `true`, beim Ausschalten auf `false`. Im Installer kannst du die Variablennamen für HS im Feld **Schaltobjekte** manuell eingeben oder direkt in der Raumvariable ab Feld 7 eintragen.
+    Der erste Eintrag ist die Temperaturquelle. Danach können Schaltaktoren und boolesche CCU-Systemvariablen in derselben Liste stehen. Beim Einschalten setzt der Heizkalender die Variablen auf `true`, beim Ausschalten auf `false`. Im Installer kannst du die Variablennamen für HS im Feld **Schaltobjekte** manuell eingeben oder direkt in der Raumvariable ab Feld 7 eintragen. Ein vollständiges Beispiel findest du unter [Anbindung fremder Systeme](#anbindung-fremder-systeme).
 
     !!! warning "HS: keine automatische Grundtemperaturhaltung"
 
@@ -125,6 +125,22 @@ Dafür stehen drei Betriebsmodi zur Verfügung:
 
     In der Aktorenliste können Schaltaktoren und CCU-Systemvariablen gemischt werden. Beim Einschalten wird eine boolesche Systemvariable auf `true` gesetzt und beim Ausschalten auf `false`. CCU-Programme können auf diese Zustandsänderung reagieren.
 
+## Anbindung fremder Systeme
+
+Im Modus **Heizen und Schalten (HS)** kannst du eine externe Heizungssteuerung über zwei CCU-Systemvariablen anbinden. Über die erste erhält der Heizkalender die gemessene Raumtemperatur. Über die zweite gibt er die Heizanforderung an die Anlage weiter. Das lässt sich beispielsweise für eine Weishaupt-Anlage verwenden.
+
+Lege für den Raum zwei Systemvariablen auf der CCU an und ordne sie im Raumdialog des Installers zu. Die Namen in der Tabelle sind Beispiele.
+
+| Systemvariable | Typ in der CCU | Zuordnung im HS-Raum |
+| --- | --- | --- |
+| `Saal_Raumtemperatur` | Zahl, Einheit °C | Im ersten Feld **Thermostat-Aktor/Kanal** als Temperaturquelle auswählen (Feld 6 der Raumvariable). |
+| `Saal_Heizanforderung` | Logikwert | Im Feld **Schaltobjekte** eintragen (ab Feld 7 der Raumvariable). |
+
+1. **Raumtemperatur übertragen.** Ein externes Skript liest regelmäßig die gemessene Raumtemperatur aus der Anlage und schreibt sie in `Saal_Raumtemperatur`, beispielsweise 18,5 °C.
+2. **Schaltzeiten berechnen.** Skript 2 liest die Temperatur aus dieser Variable. Aus dem Kalendertermin, der Zieltemperatur, der Außentemperatur und der Heizkurve berechnet es unter Berücksichtigung der Raumeinstellungen den nötigen Vorlauf und trägt die Ein- und Ausschaltzeiten in die Schaltliste ein.
+3. **Heizanforderung setzen.** Zum berechneten Heizbeginn setzt Skript 3 die Variable `Saal_Heizanforderung` auf `true` (Ein). Zum berechneten Heizende setzt es sie auf `false` (Aus).
+4. **Anlage ansteuern.** Ein CCU-Programm kann bei einer Änderung von `Saal_Heizanforderung` beispielsweise ein Tcl-Skript aufrufen. Dieses übermittelt über die Schnittstelle der Anlage bei `true` die Heizanforderung und nimmt sie bei `false` zurück. Die konkrete Ansteuerung richtet sich nach der Anlage.
+
 ## Wie der Heizkalender funktioniert
 
 Im Modus *Heizen* setzt der Heizkalender außerhalb der Nutzungszeiten die
@@ -154,7 +170,7 @@ flowchart TD
 
     Schaltliste --> Skript2["HK-Skript 2<br/>(alle 5 Minuten)"]
     ATVar --> Skript2
-    Raumtemp["Raumtemperatur<br/>(Thermostat-Sensor)"] --> Skript2
+    Raumtemp["Aktuelle Raumtemperatur<br/>Vom Sensor oder im Modus HS aus einer Systemvariable"] --> Skript2
     SysVar --> Skript2
     Skript2 -->|"schreibt berechnete Schaltzeiten"| Schaltliste2[("HK2-Schaltliste")]
     Schaltliste2 --> Skript3["HK-Skript 3<br/>(alle 5 Minuten)"]

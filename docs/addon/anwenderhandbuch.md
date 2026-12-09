@@ -64,7 +64,7 @@ Die Raumübersicht zeigt für jeden konfigurierten Raum den aktuellen Heizstatus
 | Status | `Ein`, `Aus`, `Dauer-Ein` oder `Dauer-Aus` entsprechend dem Schaltzustand |
 | Raum | Name des Raums (aus der Raum-Systemvariablen `HKG-Raum-*`) |
 | Modus | Heizmodus: Heizen, Schalten oder Heizen+Schalten |
-| Ist-Temp. | Aktuelle Raumtemperatur (wenn ein Sensor zugeordnet ist) |
+| Ist-Temp. | Aktuelle Raumtemperatur (wenn eine Temperaturquelle zugeordnet ist) |
 | Luftfeuchte | Aktuelle Luftfeuchtigkeit (wenn der Sensor diesen Wert liefert) |
 | Vorlauf | Zeit zwischen berechnetem Heiz-/Schaltbeginn und ursprünglichem Terminbeginn in Minuten |
 | Heizen ab | Berechneter Heiz-/Schaltbeginn aus `HK2-Schaltliste` |
@@ -255,7 +255,7 @@ Die Vorbelegung der Felder stammt direkt aus den Systemvariablen der CCU (`HK2-K
 | Außentemp.-Grenze | Außentemperatur-Grenze aus `HK2-A.Temp.Grenze`; ab diesem Wert heizt das Skript nicht; wird im Heizkurven-Verlauf als rote gestrichelte Linie angezeigt | -40 bis 40 °C |
 | Vorzeitiger Heizbeginn (Global) | Wert aus `HK2-Kurvenversatz`; wird zur raumspezifischen Vorheizzeit *addiert* (nicht überschrieben) | 0 bis 960 min |
 | Individuelle Eigenschaften des Raumes laden | Dropdown zum Übernehmen der Werte aus einer Raumvariable der CCU. Es erscheinen nur Räume mit Modus H oder HS. | |
-| Ist-Temperatur | Aktuelle Raumtemperatur; wird beim Raumwechsel automatisch aus dem Thermostat-Sensor des gewählten Raums übernommen (Fallback: 18 °C) | -40 bis 40 °C |
+| Ist-Temperatur | Aktuelle Raumtemperatur; wird beim Raumwechsel automatisch aus der Temperaturquelle des gewählten Raums übernommen (bei HS auch aus einer CCU-Systemvariable vom Typ Zahl) (Fallback: 18 °C) | -40 bis 40 °C |
 | Wohlfühltemperatur | Gewünschte Raumtemperatur zum Terminbeginn | 5 bis 40 °C |
 | Abw. Grundtemperatur | Raumindividuelle Grundtemperatur; wird mit der globalen Grundtemperatur aus `HK2-Grundtemperatur` vorbelegt, sofern keine raumindividuelle Abweichung definiert ist | 5 bis 30 °C |
 | Vorzeitiger Heizbeginn (Raum) | Fixer raumspezifischer Offset; entspricht Feld 4 der Raumvariable | 0 bis 960 min |

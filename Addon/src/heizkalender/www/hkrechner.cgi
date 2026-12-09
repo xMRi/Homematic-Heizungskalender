@@ -153,6 +153,8 @@ catch {
                         var dpTemp = ch.DPByHssDP("ACTUAL_TEMPERATURE");
                         if (!dpTemp) { dpTemp = ch.DPByHssDP("TEMPERATURE"); }
                         if (dpTemp) { result = result # name # "\t" # dpTemp.State() # "\n"; }
+                    } elseif ((modus == "HS") && ch && (ch.IsTypeOf(OT_VARDP) && (ch.ValueType()==ivtFloat) && (ch.ValueSubType()==istGeneric))) {
+                        result = result # name # "\t" # ch.State() # "\n";
                     }
                 }
             }

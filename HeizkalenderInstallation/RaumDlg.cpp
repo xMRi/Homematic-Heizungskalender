@@ -337,8 +337,17 @@ if (!ch){
   WriteLine("Kanal wurde nicht gefunden");
   WriteLine("");
 } elseif (ch.IsTypeOf(OT_VARDP) || ch.IsTypeOf(OT_ALARMDP)){
-  WriteLine("SYSTEMVARIABLE");
-  WriteLine(ch.State());
+  if ("%4%"=="HS"){
+    WriteLine("");
+    if (ch.IsTypeOf(OT_VARDP) && (ch.ValueType()==ivtFloat) && (ch.ValueSubType()==istGeneric)){
+      WriteLine(ch.State());
+    } else {
+      WriteLine("Fehler# - Als Temperaturquelle ist eine Systemvariable vom Typ Zahl erforderlich");
+    }
+  } else {
+    WriteLine("SYSTEMVARIABLE");
+    WriteLine(ch.State());
+  }
 } else {
   !// Aktueller Wert der Einstellung, wenn vorhanden
   if ("%2%"!=""){
@@ -373,6 +382,8 @@ if (!ch){
 				strTestSkript.Replace("%1%", CStringA{ strCh });
 				strTestSkript.Replace("%2%", CStringA{ strParam });
 				strTestSkript.Replace("%3%", strMode.Find(_T("H"))>=0 ? "ACTUAL_TEMPERATURE\tTEMPERATURE" : "");
+
+				strTestSkript.Replace("%4%", CStringA{ strMode });
 
 				CStringA strOut;
 				CScriptEngine engine;
@@ -535,6 +546,16 @@ void CRaumDlg::OnCbnSelchangeCbMode()
 				if (m_cbChannel2.FindStringExact(-1, e.m_strName)==-1)
 					m_cbChannel2.AddString(e.m_strName);
 			}
+		}
+	}
+	if (bModusHeizenSchalten)
+	{
+		for (auto const& e : theApp.m_lstSysVars)
+		{
+			if (!e.m_bDeleted && e.m_dataType==DataType::ivtFloat && e.m_dataSubType==DataSubType::istGeneric &&
+				theApp.m_lstSysVarsDefault.Find(theApp.RemovePrefix(e.m_strName))==nullptr &&
+				m_cbChannel1.FindStringExact(-1, e.m_strName)==-1)
+				m_cbChannel1.AddString(e.m_strName);
 		}
 	}
 	SelectCBEntry(m_cbChannel1, strAktor1);

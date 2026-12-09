@@ -127,7 +127,20 @@ Dafür stehen drei Betriebsmodi zur Verfügung:
 
 ## Anbindung fremder Systeme
 
-Im Modus **Heizen und Schalten (HS)** kannst du eine externe Heizungssteuerung über zwei CCU-Systemvariablen anbinden. Über die erste erhält der Heizkalender die gemessene Raumtemperatur. Über die zweite gibt er die Heizanforderung an die Anlage weiter. Das lässt sich beispielsweise für eine Weishaupt-Anlage verwenden.
+Im Modus **Heizen und Schalten (HS)** wählst du die Quelle für die gemessene Raumtemperatur und die Schaltobjekte für die Heizanforderung unabhängig voneinander.
+
+| Temperaturquelle | Schaltobjekt | So funktioniert die Anbindung |
+| --- | --- | --- |
+| Homematic-Sensorkanal | Homematic-Schaltaktor | Der Sensor misst die Raumtemperatur. Der Heizkalender schaltet den Aktor direkt ein und aus. |
+| Systemvariable (Zahl) | Homematic-Schaltaktor | Ein externes Skript schreibt die gemessene Raumtemperatur in die Variable. Der Heizkalender schaltet den Aktor direkt ein und aus. |
+| Homematic-Sensorkanal | Systemvariable (Logikwert) | Der Sensor misst die Raumtemperatur. Der Heizkalender setzt die Heizanforderung auf `true` oder `false`. Ein CCU-Skript kann den Wert auslesen und die Anlage entsprechend ansteuern. |
+| Systemvariable (Zahl) | Systemvariable (Logikwert) | Ein externes Skript schreibt die Raumtemperatur in die erste Variable. Der Heizkalender setzt die Heizanforderung in der zweiten Variable. Ein CCU-Skript kann den Wert auslesen und die Anlage entsprechend ansteuern. |
+
+Im Raumdialog des Installers gibst du die Temperaturquelle im ersten Feld **Thermostat-Aktor/Kanal** an (Feld 6 der Raumvariable). Eine Systemvariable muss die gemessene Raumtemperatur in °C enthalten. Im Feld **Schaltobjekte** kannst du Schaltaktoren und boolesche Systemvariablen gemeinsam eintragen (ab Feld 7 der Raumvariable). Verwende für die Temperaturquelle und die Schaltobjekte unterschiedliche Einträge.
+
+### Beispiel mit zwei Systemvariablen
+
+Diese Kombination eignet sich beispielsweise für eine Weishaupt-Anlage.
 
 Lege für den Raum zwei Systemvariablen auf der CCU an und ordne sie im Raumdialog des Installers zu. Die Namen in der Tabelle sind Beispiele.
 
@@ -139,7 +152,7 @@ Lege für den Raum zwei Systemvariablen auf der CCU an und ordne sie im Raumdial
 1. **Raumtemperatur übertragen.** Ein externes Skript liest regelmäßig die gemessene Raumtemperatur aus der Anlage und schreibt sie in `Saal_Raumtemperatur`, beispielsweise 18,5 °C.
 2. **Schaltzeiten berechnen.** Skript 2 liest die Temperatur aus dieser Variable. Aus dem Kalendertermin, der Zieltemperatur, der Außentemperatur und der Heizkurve berechnet es unter Berücksichtigung der Raumeinstellungen den nötigen Vorlauf und trägt die Ein- und Ausschaltzeiten in die Schaltliste ein.
 3. **Heizanforderung setzen.** Zum berechneten Heizbeginn setzt Skript 3 die Variable `Saal_Heizanforderung` auf `true` (Ein). Zum berechneten Heizende setzt es sie auf `false` (Aus).
-4. **Anlage ansteuern.** Ein CCU-Programm kann bei einer Änderung von `Saal_Heizanforderung` beispielsweise ein Tcl-Skript aufrufen. Dieses übermittelt über die Schnittstelle der Anlage bei `true` die Heizanforderung und nimmt sie bei `false` zurück. Beim Start des externen Skripts und nach jeder Verbindungsunterbrechung liest es die aktuelle Heizanforderung erneut und gleicht die Anlage damit ab. So wird auch ein während der Unterbrechung verpasster Ein- oder Ausschaltbefehl nachgeholt. Liefert die Anlage eine Rückmeldung, kann das Skript die Ausführung prüfen.
+4. **Anlage ansteuern.** Ein Skript auf der CCU, beispielsweise ein Tcl-Skript, kann die Anlage ansteuern. Ein CCU-Programm kann das Skript bei einer Änderung von `Saal_Heizanforderung` aufrufen. Das Skript übermittelt über die Schnittstelle der Anlage bei `true` die Heizanforderung und nimmt sie bei `false` zurück. Beim Start des Skripts und nach jeder Verbindungsunterbrechung liest es die aktuelle Heizanforderung erneut und gleicht die Anlage damit ab. So wird auch ein während der Unterbrechung verpasster Ein- oder Ausschaltbefehl nachgeholt. Liefert die Anlage eine Rückmeldung, kann das Skript die Ausführung prüfen.
 
 ## Wie der Heizkalender funktioniert
 

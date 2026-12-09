@@ -139,7 +139,7 @@ Lege für den Raum zwei Systemvariablen auf der CCU an und ordne sie im Raumdial
 1. **Raumtemperatur übertragen.** Ein externes Skript liest regelmäßig die gemessene Raumtemperatur aus der Anlage und schreibt sie in `Saal_Raumtemperatur`, beispielsweise 18,5 °C.
 2. **Schaltzeiten berechnen.** Skript 2 liest die Temperatur aus dieser Variable. Aus dem Kalendertermin, der Zieltemperatur, der Außentemperatur und der Heizkurve berechnet es unter Berücksichtigung der Raumeinstellungen den nötigen Vorlauf und trägt die Ein- und Ausschaltzeiten in die Schaltliste ein.
 3. **Heizanforderung setzen.** Zum berechneten Heizbeginn setzt Skript 3 die Variable `Saal_Heizanforderung` auf `true` (Ein). Zum berechneten Heizende setzt es sie auf `false` (Aus).
-4. **Anlage ansteuern.** Ein CCU-Programm kann bei einer Änderung von `Saal_Heizanforderung` beispielsweise ein Tcl-Skript aufrufen. Dieses übermittelt über die Schnittstelle der Anlage bei `true` die Heizanforderung und nimmt sie bei `false` zurück. Die konkrete Ansteuerung richtet sich nach der Anlage.
+4. **Anlage ansteuern.** Ein CCU-Programm kann bei einer Änderung von `Saal_Heizanforderung` beispielsweise ein Tcl-Skript aufrufen. Dieses übermittelt über die Schnittstelle der Anlage bei `true` die Heizanforderung und nimmt sie bei `false` zurück. Beim Start des externen Skripts und nach jeder Verbindungsunterbrechung liest es die aktuelle Heizanforderung erneut und gleicht die Anlage damit ab. So wird auch ein während der Unterbrechung verpasster Ein- oder Ausschaltbefehl nachgeholt. Liefert die Anlage eine Rückmeldung, kann das Skript die Ausführung prüfen.
 
 ## Wie der Heizkalender funktioniert
 

@@ -103,6 +103,7 @@
 #define IDP_AKTOREN_FUER_HEIZENSCHALTEN_LEER 176
 #define IDP_PROGRAMME_NICHT_AKTUALISIERT 177
 #define IDP_TEST_AKTOR_SCHALTEN2        178
+#define IDP_HS_TEMPERATURQUELLE_DOPPELT     179
 #define IDC_TEST                        1000
 #define IDC_BT_CONNECT                  1000
 #define IDC_ED_USERNAME                 1002

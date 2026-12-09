@@ -646,6 +646,10 @@ if (typeof hkrRaumHatEigeneGT === "undefined") { var hkrRaumHatEigeneGT = false;
     }
 
     // Grundtemperatur-Feld: hkr-gt nachfuehren, wenn kein raumindividueller Wert
+    document.getElementById("hkr-ist").addEventListener("input", function() {
+        document.getElementById("hkr-ist-hinweis").hidden = true;
+    });
+
     var grundtempEl = document.getElementById("hkr-grundtemp");
     if (grundtempEl) {
         grundtempEl.addEventListener("input", function() {
@@ -684,6 +688,7 @@ function raumWerteBefuellen(name) {
             setFeld("hkr-ziel",    r.ziel);
             setFeld("hkr-gt",      hkrRaumHatEigeneGT ? r.gt : (typeof HKR_GT_GLOBAL !== "undefined" ? HKR_GT_GLOBAL : "10"));
             setFeld("hkr-ist",     r.ist !== "" ? r.ist : "18");
+            document.getElementById("hkr-ist-hinweis").hidden = r.ist !== "";
             setFeld("hkr-vhz",     r.vhz);
             setFeld("hkr-faktor1", r.f1);
             setFeld("hkr-mindest", r.mindest);

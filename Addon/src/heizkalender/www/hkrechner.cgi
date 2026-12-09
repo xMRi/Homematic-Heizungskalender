@@ -222,6 +222,7 @@ set erster_raum_vhz   "0"
 set erster_raum_f1    "1.0"
 set erster_raum_mindest "15"
 set erster_raum_ist   "18"
+set ist_hinweis_attribut ""
 
 if {[llength $raeume_namen] > 0} {
     set rname [lindex $raeume_namen 0]
@@ -249,6 +250,7 @@ if {[llength $raeume_namen] > 0} {
     }
     if {[info exists raeume_ist($rname)]} {
         set erster_raum_ist $raeume_ist($rname)
+        set ist_hinweis_attribut "hidden"
     }
 }
 
@@ -416,6 +418,7 @@ puts {              </select>
               <label for="hkr-ist">Ist-Temperatur (&deg;C)</label>}
 puts "              <input type=\"number\" id=\"hkr-ist\" step=\"0.1\" maxlength=\"5\""
 puts "                     value=\"[htmlquote $erster_raum_ist]\" placeholder=\"z.B. 18\">"
+puts "              <small id=\"hkr-ist-hinweis\" $ist_hinweis_attribut>Kein Messwert &ndash; Rechenvorgabe 18 &deg;C</small>"
 puts {
               <span class="hkr-err" id="hkr-ist-err"></span>
             </div>

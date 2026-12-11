@@ -15,6 +15,10 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [2026-12-11] 
 
+### Behoben
+
+- HeizkalenderInstallation: Beim Speichern einer Raumkonfiguration erhält der Installer den aktuellen Schaltzustand der Raumvariablen. Dadurch bleiben auch Dauerbefehle erhalten, die nach dem Einlesen der Raumdaten gesetzt wurden.
+
 ### Hinzugefügt
 
 - Die [Schnellstart-Anleitung](docs/heizkalender/schnellstart.md) zeigt am Beispiel eines Gemeindesaals die Zuordnung von ChurchTools-Ressource, Heizkalender-Raum und Heizgruppe. Ein Testtermin führt durch die Kontrolle von Heizbeginn und Absenkung.

@@ -6,7 +6,7 @@
 
 # Homematic-Heizungskalender / Heizkalender
 
-Der HomeMatic-Heizungskalender / [Heizkalender](https://heizkalender.de/) dient zur Steuerung der HomeMatic über ChurchTool, ChurchDesk, iCal oder Google. Er steuert die Thermostate passend zur Raumnutzung.
+Der HomeMatic-Heizungskalender / [Heizkalender](https://heizkalender.de/) dient zur Steuerung der HomeMatic über ChurchTools, ChurchDesk, iCal oder Google. Er steuert die Thermostate passend zur Raumnutzung.
 Er bietet raumbezogene Vorheizzeiten, einen Windows-Installer, ein CCU-Add-on sowie eine Dokumentation und Werkzeuge. Er ist ideal für unregelmäßig genutzte Räume.
 
 ## Allgemeines
@@ -34,6 +34,7 @@ Auch als responsive Website mit Suchfunktion: [https://xmri.github.io/Homematic-
 
 ### Für Anwender
 
+- [Schnellstart – den ersten Raum einrichten und testen](/docs/heizkalender/schnellstart.md)
 - [Anwenderhandbuch](/docs/heizkalender/anwenderhandbuch.md): Sonderbefehle, Raumvariablen, Vorheizzeit im laufenden Betrieb.
 - [Planung](/docs/heizkalender/planung.md): Struktur planen, Nomenklatur für Aktoren- und Heizgruppen (vor der Installation).
 - [Kalender-Zugangsdaten ermitteln](/docs/heizkalender/kalender-einrichten.md): Token/IDs für ChurchTools, ChurchDesk usw. beschaffen.
@@ -65,7 +66,7 @@ Auch als responsive Website mit Suchfunktion: [https://xmri.github.io/Homematic-
 | Ordner | Inhalt |
 | :--- | :--- |
 | [`docs/`](/docs) | Zentrale Dokumentation (MkDocs). Alle Handbücher, Skript-Referenz, Addon-Doku, Archiv. |
-| [`Skripte/`](/Skripte) | Release-Ordner: die `.hsc`-Kern-Skripte (Skript-1-Varianten, Skript 2, Init-Skripte, HK-Test-Skript, Heizkurvenkontrolle, Außentemperatur, Protokoll-Sicherung), eine lauffähige Kopie der `HeizkalenderInstallation.exe` sowie die mitgelieferte Skript-Referenz. So ist ein GitHub-Release direkt nutzbar. |
+| [`Skripte/`](/Skripte) | Release-Ordner: die `.hsc`-Kern-Skripte (Skript-1-Varianten, Skript 2 und 3, Init-Skripte, HK-Test-Skript, Heizkurvenkontrolle, Außentemperatur, Protokoll-Sicherung), eine lauffähige Kopie der `HeizkalenderInstallation.exe` sowie die mitgelieferte Skript-Referenz. So ist ein GitHub-Release direkt nutzbar. |
 | [`Tools/`](/Tools) | Optionale Zusatzwerkzeuge (Diagnose, Logging, Wartung). |
 | [`Tests/`](/Tests) | Entwickler-Testfälle, nicht für den Produktivbetrieb. |
 | [`HeizkalenderInstallation/`](/HeizkalenderInstallation) | Windows-Installationsprogramm-Quellcode (C++/MFC) und dessen Doku. Die gebaute `.exe` liegt als Kopie in `Skripte/`. Doku: [Heizkalender-Installation](/docs/heizkalender-installation/readme.md) |
@@ -86,7 +87,7 @@ Die Skripte sind das Kernstück des Heizkalenders. Sie umfassen 3 Gruppen.
 3. **Skript 3:** Schalten der Thermostate (`HK-Skript 3`). Es liest `HK2-Schaltliste` und schaltet die Heizung entsprechend.
 4. Diverse andere optionale Hilfsmittel.
 
-Die Systemvariablen folgen diesem Namensschema: `HK1-` für Skript 1 (Termineinlesen), `HK2-` für Skript 2 (Berechnen),`HK3- für Skript 3 (Schalten)` und `HKG-Raum-*` für die einzelnen Räume.
+Die Systemvariablen folgen diesem Namensschema: `HK1-` für Skript 1 (Termineinlesen), `HK2-` für Skript 2 (Berechnen), `HK3-` für Skript 3 (Schalten) und `HKG-Raum-*` für die einzelnen Räume.
 
 Intern gesteuert werden die Skripte durch Systemvariablen, die das Verhalten der Skripte kontrollieren. Die Skripte selbst sind auf allen Installationen austauschbar.
 

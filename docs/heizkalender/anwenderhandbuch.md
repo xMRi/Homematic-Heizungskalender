@@ -845,8 +845,7 @@ Das abschließende Semikolon nach dem Modus gehört zu jedem Eintrag und trennt 
 
 ## Sonderbefehle in Terminen
 
-Um eine größere Flexibilität bei der Planung und Nutzung von Heizung/Schaltung zu ermöglichen können
-über Sonderbefehle im Termintext spezielle Vorgaben gemacht werden.
+Mit Sonderbefehlen lassen sich Heizung und Schaltung für einzelne Termine beeinflussen. In welches Feld Du den Befehl einträgst, hängt vom Kalender und der verwendeten Variante von Skript 1 ab.
 
 So lässt sich das Heizverhalten eines einzelnen Termins individuell steuern. Die entsprechenden Befehle werden in `#...#` eingeschlossen. Groß- und Kleinschreibung spielt keine Rolle.
 
@@ -890,9 +889,7 @@ entscheidet `HK-Skript 1`, dass dieser Termin nicht in die Schaltliste kommt.
 
 - **ChurchDesk:** in den „Internen Notizen" des Termins (nicht in der öffentlichen
   Beschreibung, sonst wären sie für alle sichtbar).
-- **ChurchTools-API:** Titel, Untertitel und Beschreibung des Termins; die
-  optionale Sperrvariable muss fehlen oder Falsch sein, damit die Auswertung
-  erfolgt.
+- **ChurchTools-API:** Der Sonderbefehl kann wahlweise in den Titel, den Untertitel oder die Beschreibung des Termins eingetragen werden. Pro Termin kann nur einen Sonderbefehl benutzt werden. Die Auswertung erfolgt, wenn die optionale Sperrvariable fehlt oder auf „Falsch“ steht.
 - **iCal, Google:** Hier werden Sonderbefehle in der
   Terminbeschreibung bzw. im Titel ausgewertet, abhängig von der jeweiligen
   Skript-1-Variante.

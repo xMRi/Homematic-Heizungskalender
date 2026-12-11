@@ -13,6 +13,12 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-11] 
+
+### Hinzugefügt
+
+- Die [Schnellstart-Anleitung](docs/heizkalender/schnellstart.md) zeigt am Beispiel eines Gemeindesaals die Zuordnung von ChurchTools-Ressource, Heizkalender-Raum und Heizgruppe. Ein Testtermin führt durch die Kontrolle von Heizbeginn und Absenkung.
+
 ## [Veröffentlicht]
 
 ## [2026-12-09] Release

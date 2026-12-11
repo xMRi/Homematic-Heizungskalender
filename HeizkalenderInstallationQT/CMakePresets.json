@@ -1,0 +1,30 @@
+{
+  "version": 5,
+  "configurePresets": [
+    {
+      "name": "windows-static",
+      "displayName": "Windows x64 (Qt statisch)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/windows-static",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "architecture": { "value": "x64", "strategy": "external" },
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded",
+        "VCPKG_TARGET_TRIPLET": "x64-windows-static"
+      }
+    },
+    {
+      "name": "desktop",
+      "displayName": "Desktop mit installiertem Qt 6",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/desktop",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "windows-static", "configurePreset": "windows-static" },
+    { "name": "desktop", "configurePreset": "desktop" }
+  ]
+}

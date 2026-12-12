@@ -54,6 +54,9 @@ void CSysVarDlg::DoDataExchange(CDataExchange* pDX)
 	CString strText = m_pSysVar->m_strName;
 	DDX_Text(pDX, IDC_ED_NAME, strText);
 
+	strText = m_pSysVar->m_strDescription;
+	DDX_Text(pDX, IDC_ED_DESCRIPTION, strText);
+
 	strText = IntToString(m_pSysVar->m_id);
 	DDX_Text(pDX, IDC_ED_ID, strText);
 

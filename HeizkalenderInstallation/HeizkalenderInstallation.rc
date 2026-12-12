@@ -83,13 +83,13 @@ IDR_MAINFRAME           ICON                    "res\\HeizkalenderInstallation.i
 
 IDD_WARNING DIALOGEX 0, 0, 321, 118
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Informationen zur Nutzung der Heizkalender Installation"
+CAPTION "Heizkalender-Installation"
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     ICON            IDR_MAINFRAME,IDC_STATIC,14,14,20,20
     LTEXT           "Dieses Programm wird als Freeware zur Verfügung gestellt.",IDC_STATIC,48,20,266,11
     LTEXT           "Die Nutzung erfolgt auf eigene Verantwortung. Eine Gewährleistung sowie eine Haftung für direkte oder indirekte Schäden sind ausgeschlossen.",IDC_STATIC,7,42,304,20
-    LTEXT           "Bitte nutzen Sie das Programm ausschließlich unter dieser Voraussetzung.",IDC_STATIC,7,63,307,8
+    LTEXT           "Bitte erstellen Sie vor Änderungen eine aktuelle Sicherung der CCU.",IDC_STATIC,7,63,307,8
     CONTROL         "Warnung nicht erneut anzeigen",IDC_CH_DONT_SHOW_AGAIN,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,78,307,10
     DEFPUSHBUTTON   "OK",IDOK,264,96,50,14,WS_GROUP
@@ -297,26 +297,28 @@ BEGIN
     LTEXT           "Raumzuordnungen:",IDC_STATIC,7,10,181,8
 END
 
-IDD_SYSVAR DIALOGEX 0, 0, 267, 124
+IDD_SYSVAR DIALOGEX 0, 0, 267, 160
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Systemvariable: "
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    DEFPUSHBUTTON   "OK",IDOK,108,104,50,14
+    DEFPUSHBUTTON   "OK",IDOK,108,140,50,14
     LTEXT           "Id:",IDC_STATIC,7,10,43,8
     EDITTEXT        IDC_ED_ID,82,8,48,12,ES_AUTOHSCROLL | ES_READONLY
     CTEXT           "Typ:",IDC_STATIC,142,10,31,8
     EDITTEXT        IDC_ED_TYP,181,8,78,12,ES_AUTOHSCROLL | ES_READONLY
     LTEXT           "Name:",IDC_STATIC,7,26,43,8
-    EDITTEXT        IDC_ED_NAME,82,24,125,12,ES_AUTOHSCROLL | ES_READONLY
-    LTEXT           "NeuerInhalt:",IDC_STATIC,7,42,64,8
-    EDITTEXT        IDC_ED_WERT_NEU,82,40,178,12,ES_AUTOHSCROLL | ES_READONLY
-    LTEXT           "Alter Inhalt:",IDC_STATIC,7,58,42,8
-    EDITTEXT        IDC_ED_WERT_ALT,82,56,178,12,ES_AUTOHSCROLL | ES_READONLY
-    LTEXT           "Status:",IDC_STATIC,7,74,42,9
-    EDITTEXT        IDC_ED_STATUS,82,72,178,12,ES_AUTOHSCROLL | ES_READONLY
-    LTEXT           "Protokolliert:",IDC_STATIC,7,90,42,9
-    EDITTEXT        IDC_ED_PROTOKOLLIERT,82,88,178,12,ES_AUTOHSCROLL | ES_READONLY
+    EDITTEXT        IDC_ED_NAME,82,24,178,12,ES_AUTOHSCROLL | ES_READONLY
+    LTEXT           "Beschreibung:",IDC_STATIC,7,42,70,8
+    EDITTEXT        IDC_ED_DESCRIPTION,82,40,178,32,ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_VSCROLL
+    LTEXT           "Neuer Inhalt:",IDC_STATIC,7,78,64,8
+    EDITTEXT        IDC_ED_WERT_NEU,82,76,178,12,ES_AUTOHSCROLL | ES_READONLY
+    LTEXT           "Alter Inhalt:",IDC_STATIC,7,94,42,8
+    EDITTEXT        IDC_ED_WERT_ALT,82,92,178,12,ES_AUTOHSCROLL | ES_READONLY
+    LTEXT           "Status:",IDC_STATIC,7,110,42,9
+    EDITTEXT        IDC_ED_STATUS,82,108,178,12,ES_AUTOHSCROLL | ES_READONLY
+    LTEXT           "Protokolliert:",IDC_STATIC,7,126,42,9
+    EDITTEXT        IDC_ED_PROTOKOLLIERT,82,124,178,12,ES_AUTOHSCROLL | ES_READONLY
 END
 
 
@@ -447,7 +449,7 @@ BEGIN
         LEFTMARGIN, 7
         RIGHTMARGIN, 266
         TOPMARGIN, 7
-        BOTTOMMARGIN, 117
+        BOTTOMMARGIN, 153
     END
 END
 #endif    // APSTUDIO_INVOKED
@@ -622,6 +624,17 @@ END
 
 STRINGTABLE
 BEGIN
+    IDP_AKTOREN_FUER_HEIZENSCHALTEN_LEER 
+                            "Im Modus Heizen+Schalten, muss als erster Kanal ein Temperatursensor angegeben werden und als zweiter bzw. weitere Kanal ein Schaltaktor!"
+    IDP_PROGRAMME_NICHT_AKTUALISIERT "Programme werden nicht aktualisiert!"
+    IDS_NEW_ROOM_INFO       "Raumbeschreibung für alle HK-Skripte"
+    IDP_HS_TEMPERATURQUELLE_DOPPELT 
+                            "Die HS-Temperaturquelle ""%1"" ist auch als Schaltobjekt eingetragen. Entfernen Sie sie aus dem Feld Schaltobjekte."
+    IDS_SAVE                "Speichern"
+END
+
+STRINGTABLE
+BEGIN
     IDS_MODE_CHURCHDESK_API "ChurchDesk-API"
     IDP_FILES_MISSING       "Eine oder mehrere Dateien für die Installation fehlen für die Installation. Das Programm wird kann nicht ausgeführt werden und wird beendet!\n\t%1"
     IDS_UNVERAENDERT        "Unverändert"
@@ -726,15 +739,6 @@ BEGIN
                             "Sollen alle Ressourcen eingelesen werden?\nJa = Alle Ressourcen werden ungefiltert gelesen\nNein = Nur Ressourcen mit ""Raum"" im Typ-Namen einlesen\nAbbruch = Einlesen abbrechen"
     IDP_TEST_AKTOR_HEIZENSCHALTEN 
                             "Test der Temperaturquelle ""%1""\nAktuelle Raumtemperatur:\t%2%3"
-END
-
-STRINGTABLE
-BEGIN
-    IDP_AKTOREN_FUER_HEIZENSCHALTEN_LEER 
-                            "Im Modus Heizen+Schalten, muss als erster Kanal ein Temperatursensor angegeben werden und als zweiter bzw. weitere Kanal ein Schaltaktor!"
-    IDP_PROGRAMME_NICHT_AKTUALISIERT "Programme werden nicht aktualisiert!"
-    IDP_HS_TEMPERATURQUELLE_DOPPELT 
-                            "Die HS-Temperaturquelle ""%1"" ist auch als Schaltobjekt eingetragen. Entfernen Sie sie aus dem Feld Schaltobjekte."
 END
 
 #endif    // German (Germany) resources

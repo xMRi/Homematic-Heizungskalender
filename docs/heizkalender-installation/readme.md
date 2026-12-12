@@ -14,7 +14,7 @@ Bei der Verwendung von ChurchTools oder ChurchDesk werden zusätzlich die benöt
 - Die CCU muss in den Sicherheitseinstellungen den Zugriff auf die Remote Homematic-Script API erlauben. Dabei muss entweder ein eingeschränkter Zugriff auf die benötigten Funktionen oder ein Vollzugriff gewährt werden, damit die `HeizkalenderInstallation.exe` die notwendigen Skripte und Variablen erstellen kann.
 - Ein Administrator-Benutzer und das zugehörige Kennwort müssen bekannt sein.
 - Der Zugriff erfolgt über das lokale Netzwerk auf die CCU. Alternativ kann der Zugriff auch über den  CloudMatic Fernzugriff erfolgen oder eine VPN-Lösung wie WireGuard oder Tailscale.
-- Alle Skripte, die installiert werden sollen, müssen im Programmverzeichnis der `HeizkalenderInstallation.exe` liegen. Die Quelldateinamen sind vorgegeben und dürfen nicht verändert werden. Zusätzliche Tool-Skripte werden nur zur Aktualisierung bereits vorhandener geeigneter CCU-Programme verwendet; das Ablegen einer Tool-Datei bewirkt keine Erstinstallation des Tools.
+- Die vorgegebenen HK-Skripte müssen unter ihren Originalnamen im Skriptverzeichnis liegen. Zusätzliche Dateien nach dem Muster `Tool-*.hsc` dienen ausschließlich der [Aktualisierung bereits eingerichteter Tools](#optionale-tools).
 - Um auf Ressourcen und externe Kalender zugreifen zu können, muss der Rechner mit dem Internet verbunden sein.
 - Eine Installation über einen funktionierenden CloudMatic Zugang ist möglich.
 
@@ -110,7 +110,7 @@ Die `HeizkalenderInstallation.exe` unterstützt verschiedene Kommandozeilenparam
 - **-force**  
   **-updateerzwingen**  
   Normalerweise erlaubt die `HeizkalenderInstallation.exe` kein Downgrade. Außerdem werden Programme nicht erneut installiert, wenn ihr Zeitstempel bereits dem aktuellen Datum entspricht.  
-  Mit dieser Option wird die Installation **aller** Programme erzwungen. Dabei werden die vorhandenen Programme auf der CCU durch die Versionen aus dem angegebenen Skriptverzeichnis ersetzt.
+  Mit dieser Option übernimmt der Installer auch gleiche oder ältere Skriptstände. Für [optionale Tools](#optionale-tools) gelten weiterhin die Voraussetzungen für ein Update. Fehlende Tools legt der Installer auch mit `-force` nicht an.
 
 - **-noupdate**  
   **-keinupdate**  
@@ -247,9 +247,18 @@ Nach dem Wechsel der Terminquelle empfiehlt es sich die Raum- und Ressourcenlist
 
 ### Eigenschaftsseite *Programme / Skripte*
 
-Über diese Seite der `HeizkalenderInstallation.exe` werden alle installierten Programme angezeigt. Liegt für ein Programm ein Update vor, wird dies in der Informationsspalte angezeigt. Außerdem werden der aktuelle Programmstand und der Stand des Updates angezeigt, sofern vorhanden.
+Die Seite zeigt den installierten Stand, den verfügbaren Stand und die geplante Aktion für jedes aufgeführte Programm. Welche CCU-Programme erscheinen, hängt vom Feld **Prefix** ab.
 
-Die folgenden Quelldateien müssen im Programmverzeichnis der `HeizkalenderInstallation.exe` liegen. Der Installer lädt die Dateien mit ihren variantenspezifischen Namen und richtet daraus die reservierten CCU-Programme ein. Für Skript 1 wird nur die ausgewählte Kalenderquelle eingesetzt; der CCU-Programmname ist vom Quelldateinamen zu unterscheiden:
+| Eingabe im Feld **Prefix** | Angezeigte Namensanfänge |
+| --- | --- |
+| Leer | `HK-`, `Tool-` |
+| Zum Beispiel `Test-` | `Test-HK-`, `Test-Tool-` und `Tool-` |
+
+Der Installer stellt das Präfix unverändert vor den Programmnamen. Bei gesetztem Präfix zeigt er auch Tools ohne Präfix an, lässt sie aber unverändert. Andere Programme blendet er aus.
+
+#### Vorgegebene HK-Skripte
+
+Der Installer sucht die folgenden Pflichtdateien direkt im Skriptverzeichnis. Standardmäßig ist das der Ordner der `HeizkalenderInstallation.exe`. Mit `-scripts` oder `-scripte` können Sie einen anderen Ordner wählen. Fehlt eine Pflichtdatei oder ist sie ungültig, bricht der Installer den Start ab.
 
 - `HK-Außentemperatur-Open-Meteo.hsc`
 - `HK-Heizkurvenkontrolle.hsc`
@@ -262,7 +271,27 @@ Die folgenden Quelldateien müssen im Programmverzeichnis der `HeizkalenderInsta
 - `HK-Skript 3.hsc`
 - `HK-Systemprotokoll sichern.hsc`
 
-Liegen im Installationsverzeichnis der `HeizkalenderInstallation.exe` auch Dateien mit dem Namen `Tool-*.hsc`, werden gleichnamige Programme in der CCU bei Bedarf ebenfalls aktualisiert. Das normale Installationspaket enthält keine Tools; diese befinden sich im separaten Ordner [Tools](https://github.com/xMRi/Homematic-Heizungskalender/tree/main/Tools).
+Der Installer legt fehlende HK-Programme an und aktualisiert vorhandene. Für `HK-Skript 1` müssen alle fünf Varianten vorliegen. Auf die CCU überträgt er nur die Variante der gewählten Terminquelle. Zusätzliche Dateien wie `HK-Eigenes Skript.hsc` ignoriert er, auch wenn ein gleichnamiges CCU-Programm in der Liste erscheint.
+
+#### Optionale Tools
+
+Das Installationspaket enthält keine Tools. Kopieren Sie die gewünschte Datei aus dem Ordner [Tools](https://github.com/xMRi/Homematic-Heizungskalender/tree/main/Tools) direkt ins Skriptverzeichnis. Der Installer durchsucht keine Unterordner.
+
+Ein Tool kann der Installer nur aktualisieren, wenn alle folgenden Bedingungen erfüllt sind.
+
+- Der Dateiname entspricht dem Muster `Tool-*.hsc`. Das Präfix der Installation gehört nur zum CCU-Programmnamen.
+- Das CCU-Programm existiert bereits. Sein Name entspricht dem eingestellten Präfix gefolgt vom Dateinamen ohne `.hsc`.
+- Die Datei und das installierte Skript haben jeweils eine nicht leere erste Zeile und ein lesbares Versionsdatum, etwa `Stand: 30.11.2026`.
+
+Normalerweise übernimmt der Installer nur einen neueren Stand. Mit `-force` können Sie auch einen gleichen oder älteren Stand übertragen. Fehlt das Programm oder lässt sich der Stand nicht bestimmen, überspringt der Installer das Tool auch mit `-force`.
+
+**Beispiel mit dem Präfix `Test-`**
+
+| Datei im Skriptverzeichnis | Wirkung |
+| --- | --- |
+| `Tool-Heizgruppen Modus zurücksetzen.hsc` | Kann das vorhandene Programm `Test-Tool-Heizgruppen Modus zurücksetzen` aktualisieren. Das Programm `Tool-Heizgruppen Modus zurücksetzen` bleibt unverändert. |
+| `Test-Tool-Beispiel.hsc` | Wird ignoriert, weil das Präfix im Dateinamen steht. |
+| `Tools-Beispiel.hsc`, `Test-Beispiel.hsc` oder `Beispiel.hsc` | Werden ignoriert, weil die Namen nicht mit `Tool-` beginnen. |
 
 ![Übersicht der Programme](bilder/HKI-Programme.png)
 

@@ -497,6 +497,10 @@ bool CHeizkalenderInstallationApp::AnalyseLoadedData()
 
 	for (auto& p : m_lstPrograms)
 	{
+		// Tools ohne das gewählte Präfix dienen nur der Anzeige.
+		if (!IsMatchingPrefix(p.m_strName))
+			continue;
+
 		// Suche das gleiche Programm 
 		bool bProgramIsNewer = p.m_date.m_dt!=0 && p.m_date>m_dateMaxPrograms;
 		if (!bProgramIsNewer)
@@ -825,7 +829,7 @@ foreach(sProgramId, dom.GetObject(ID_PROGRAMS).EnumUsedIDs()) {
   object oProgram = dom.GetObject(sProgramId);
   if (oProgram) {
     string sName = oProgram.Name();
-    if ((vrp!="") && (!sName.StartsWith(vrp))){
+    if ((vrp!="") && (!sName.StartsWith(vrp)) && (!sName.StartsWith("Tool-"))){
       continue;
     }
     string sDesc = oProgram.PrgInfo().Trim();

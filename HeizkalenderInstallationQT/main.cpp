@@ -28,7 +28,7 @@ public:
 
 static QString startupDirectory()
 {
-    QString path=QDir(":/scripts").exists() ? QStringLiteral(":/scripts") : QCoreApplication::applicationDirPath();
+    QString path=QCoreApplication::applicationDirPath();
     for (const auto &arg : QCoreApplication::arguments().mid(1)) {
         if (!arg.startsWith('-') && !arg.startsWith('/')) continue;
         const auto key=arg.mid(1).section(':',0,0).toLower();
@@ -68,8 +68,7 @@ public:
         paths->addWidget(&browse);
         form->addRow("Skriptverzeichnis",paths);
         connect(&browse,&QPushButton::clicked,this,[this] {
-            const auto start = path.text()==":/scripts" ? QCoreApplication::applicationDirPath() : path.text();
-            const auto dir = QFileDialog::getExistingDirectory(this,"Skriptverzeichnis",start);
+            const auto dir = QFileDialog::getExistingDirectory(this,"Skriptverzeichnis",path.text());
             if (!dir.isEmpty()) path.setText(dir);
         });
         form->addRow(&load);

@@ -1,0 +1,12 @@
+HeizkalenderInstallation
+
+
+Mache Vorschläge und prüfe andere MessageBoxen (Ja/Nein Fragen) in denen sich ein CTaskDialog besser eignet. (IDP_QUERY_ALLE_RESSOURCEN_LESEN)
+
+4. Dynamische Vergrößerung des Dialoges
+
+HeizkalenderInstallationQT
+
+
+5. Kann man so was wie die Profiles auch für Linux bauen?
+

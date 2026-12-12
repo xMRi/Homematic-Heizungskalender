@@ -9,9 +9,43 @@ Im **Visual Studio Installer** bei **Visual Studio 2026 → Ändern** die Arbeit
 | MSVC-Buildtools für x64/x86 (v145, neueste Version) | `Microsoft.VisualStudio.Component.VC.Tools.x86.x64` |
 | Windows 11 SDK (10.0.26100.0) | `Microsoft.VisualStudio.Component.Windows11SDK.26100` |
 | C++-CMake-Tools für Windows | `Microsoft.VisualStudio.Component.VC.CMake.Project` |
-| vcpkg-Paket-Manager (für ReleaseStatic) | `Microsoft.VisualStudio.Component.Vcpkg` |
+| vcpkg-Paket-Manager (für DebugStatic und ReleaseStatic) | `Microsoft.VisualStudio.Component.Vcpkg` |
 
-Für **ReleaseStatic** baut vcpkg Qt aus den Quellen. Für **Release** und **Debug** zusätzlich über den Qt-Installer ein Qt-SDK ab 6.5 für **MSVC 64-Bit** mit Qt Widgets, Qt Network und `windeployqt.exe` installieren. `QTDIR` vor dem Öffnen von Visual Studio setzen. MFC und die Erweiterung Qt VS Tools sind für dieses Projekt entbehrlich.
+Für **DebugStatic** und **ReleaseStatic** einmalig das folgende Setup ausführen. Für **Release** und **Debug** zusätzlich über den Qt-Installer ein Qt-SDK ab 6.5 für **MSVC 64-Bit** mit Qt Widgets, Qt Network und `windeployqt.exe` installieren. `QTDIR` vor dem Öffnen von Visual Studio setzen. MFC und die Erweiterung Qt VS Tools sind für dieses Projekt entbehrlich.
+
+## Statische Qt-Bibliotheken einmalig einrichten
+
+Im Projektordner `HeizkalenderInstallationQT` in PowerShell eine der folgenden Varianten wählen. Das [Setup-Skript](SetupQt.cmd) verwendet die CMake-Tools und vcpkg aus Visual Studio 2026. Alternativ lässt sich `VCPKG_ROOT` auf eine separate vcpkg-Installation setzen.
+
+### Vorhandene Bibliotheken auf einen zweiten Rechner übertragen
+
+1. Auf dem ersten Rechner einen neuen Ordner auf einem Datenträger angeben. Der Export enthält beide Qt-Konfigurationen, die Hostwerkzeuge und den vcpkg-Paketstatus. Die Build-Verzeichnisse und Quellarchive bleiben zurück.
+
+   ```powershell
+   .\SetupQt.cmd --export "E:\QtTransfer"
+   ```
+
+2. Auf dem zweiten Windows-x64-Rechner die oben genannten VS-Komponenten installieren und das Repository mit derselben `vcpkg.json` auschecken. Nur Pakete aus vertrauenswürdiger Quelle verwenden. Das Ziel `%LOCALAPPDATA%\Heizkalender\QtDependencies` darf noch nicht existieren.
+
+   ```powershell
+   .\SetupQt.cmd --from "E:\QtTransfer"
+   ```
+
+3. Die Projektmappe öffnen, **DebugStatic** oder **ReleaseStatic** wählen und mit **F7** bauen. Der Import benötigt keine Neukompilierung von Qt.
+
+### Ersteinrichtung ohne Transferpaket
+
+```powershell
+.\SetupQt.cmd
+```
+
+vcpkg nutzt verfügbare Binärpakete und baut fehlende Abhängigkeiten aus den Quellen. Der erste Lauf kann mehrere Stunden dauern. Bei erneutem Aufruf mit unverändertem Manifest prüft das Skript nur die vorbereitete Installation.
+
+### Wartung
+
+- Die Installation liegt unter `%LOCALAPPDATA%\Heizkalender\QtDependencies`. Beide statischen Konfigurationen nutzen sie gemeinsam. Ein Branchwechsel oder das Bereinigen der Anwendung entfernt sie nicht.
+- F7 startet keine Installation von vcpkg-Paketen. Bei geändertem Manifest stoppt die Konfiguration mit einem Hinweis auf `.\SetupQt.cmd --update`. Dieses Kommando kann Pakete neu kompilieren. Vor einem Update alle laufenden Builds beenden.
+- Für eine Ersteinrichtung nur aus dem lokalen vcpkg-Binärspeicher dient `.\SetupQt.cmd --cache-only`. Ohne passenden Cache bricht es ab. Für einen anderen Rechner ist der Export zuverlässiger, da vcpkg auch die Versionen seiner Werkzeuge in die Paketkennung einbezieht.
 
 ## Projekt direkt öffnen
 
@@ -21,18 +55,53 @@ Für **ReleaseStatic** baut vcpkg Qt aus den Quellen. Für **Release** und **Deb
 | --- | --- | --- |
 | Release | Qt für MSVC x64 mit `QTDIR` wie unten beschrieben | `out\windows-qt\Release` |
 | Debug | Dasselbe SDK einschließlich Debug-Bibliotheken | `out\windows-qt\Debug` |
-| ReleaseStatic | vcpkg und CMake-Tools, Qt wird gebaut | `out\vs-static\Release` |
+| DebugStatic | Vorbereitetes Qt, statische Debug-Laufzeit `/MTd` | `out\vs-static\Debug` |
+| ReleaseStatic | Vorbereitetes Qt, statische Laufzeit `/MT` | `out\vs-static\Release` |
 
 Die Projektdatei ruft [VisualStudio.cmd](VisualStudio.cmd) und CMake auf. Die folgenden Befehle in der Developer PowerShell bauen jeweils eine Variante.
 
 ```powershell
 msbuild .\HeizkalenderInstallationQT.slnx /p:Configuration=Release /p:Platform=x64
+msbuild .\HeizkalenderInstallationQT.slnx /p:Configuration=DebugStatic /p:Platform=x64
 msbuild .\HeizkalenderInstallationQT.slnx /p:Configuration=ReleaseStatic /p:Platform=x64
 ```
 
-Die [Entwicklerdokumentation](../docs/heizkalender-installation/entwickler.md) erläutert die gemeinsamen Ressourcen und die Versionspflege. Die folgenden Abschnitte zeigen zusätzlich, wie sich die von CMake erzeugten Projektmappen öffnen lassen.
+## Ressourcen und Systemvariablen
 
-## Einzelne EXE mit statischem Qt
+Der Qt-Build liest Icon, Logo, Programmvorlagen und Variablen aus [res](res). Die auf der CCU zu installierenden Skripte kommen weiterhin aus `..\Skripte`. Der MFC-Projektordner wird nur für einen manuellen Abgleich benötigt.
+
+Die **Vorgaben der Systemvariablen** stehen in [res/SYSVARS-InitValues.txt](res/SYSVARS-InitValues.txt). Die Felder sind durch Tabulatoren getrennt. Leere Felder, insbesondere leere Anfangswerte, müssen erhalten bleiben. Die Datei in Latin-1 speichern. Die erste Spalte wird beim Einlesen zurückgesetzt. Die tatsächliche ID vergibt die CCU. Nach Änderungen den Installer neu bauen.
+
+[SyncResources.ps1](SyncResources.ps1) kopiert geänderte Dateien von MFC nach Qt. Zuerst im Qt-Projektverzeichnis die Vorschau aufrufen. Der zweite Befehl überschreibt abweichende Qt-Kopien einschließlich der Systemvariablen. Er löscht keine zusätzlichen Dateien und ändert die Qt-Version nicht.
+
+```powershell
+.\SyncResources.ps1 -WhatIf
+.\SyncResources.ps1
+```
+
+Die Qt-Version in [app.rc](app.rc) separat pflegen. Die [Entwicklerdokumentation](../docs/heizkalender-installation/entwickler.md) erläutert die Versionsfelder und den Skriptstand.
+
+## Direkter Build mit VisualStudio.cmd
+
+Die feste Projektmappe ruft das Skript automatisch auf. Im Qt-Projektordner kann man die folgenden Befehle auch einzeln in PowerShell ausführen.
+
+| Befehl | Wirkung |
+| --- | --- |
+| `.\VisualStudio.cmd DebugStatic` | Statische Debug-EXE bauen. |
+| `.\VisualStudio.cmd ReleaseStatic` | Statische Release-EXE bauen. |
+| `.\VisualStudio.cmd Debug` oder `.\VisualStudio.cmd Release` | Die jeweilige Variante mit Qt-DLLs bauen. |
+| `.\VisualStudio.cmd DebugStatic --clean` | Die Build-Ausgaben für DebugStatic bereinigen. |
+| `.\VisualStudio.cmd DebugStatic --rebuild` | DebugStatic bereinigen und neu bauen. |
+
+`--clean` und `--rebuild` funktionieren mit allen vier Konfigurationen. Die Qt-Bibliotheken bleiben erhalten. Ohne Konfigurationsnamen öffnet das Skript die generierte Projektmappe mit DLLs, mit `--static` die statische Projektmappe. Für die reine Konfiguration ohne Öffnen der IDE jeweils `--configure-only` ergänzen. Den internen Aufruf mit `--setup` übernimmt `SetupQt.cmd`.
+
+## Lokaler Paketbuild
+
+Die optionale Batchdatei `Build-Heizkalender.bat` liegt auf dem Entwicklungsrechner neben dem Repository. Sie baut zusätzlich zu MFC und Addon die Konfiguration **ReleaseStatic | x64** und kopiert `HeizkalenderInstallationQT.exe` nach `Skripte`, bevor sie das ZIP erstellt. Die statischen Bibliotheken müssen bereits eingerichtet sein. Der Ressourcenabgleich bleibt manuell.
+
+Im Qt-Projektordner mit `..\..\Build-Heizkalender.bat --qt-only` nur die Qt-EXE bauen und kopieren. Ohne `--qt-only` ersetzt der vollständige Lauf auch das Tages-ZIP. Die [Übersicht der Build-Skripte](../docs/heizkalender-installation/entwickler.md#build-skripte) beschreibt den Ablauf und die Voraussetzungen. Der reguläre Build über die Projektmappe funktioniert unabhängig von dieser externen Batchdatei.
+
+## EXE mit statischem Qt und externen CCU-Skripten
 
 Visual Studio 2026 mit **Desktopentwicklung mit C++**, Windows SDK, CMake-Tools und vcpkg installieren. Bei einer separaten vcpkg-Installation die Umgebungsvariable `VCPKG_ROOT` auf deren Stammverzeichnis setzen.
 
@@ -42,9 +111,11 @@ Im Projektordner in PowerShell ausführen
 .\VisualStudio.cmd --static
 ```
 
-In der geöffneten Projektmappe **Release | x64** mit **F7** bauen. Beim ersten Build lädt vcpkg die Abhängigkeiten aus `vcpkg.json` und baut Qt für `x64-windows-static`. Das kann mehrere Stunden dauern. Der Fortschritt erscheint im Ausgabefenster von Visual Studio. Weitere Builds verwenden die bereits gebauten Bibliotheken. Die Projektmappe lässt sich später direkt unter `out\vs-static\HeizkalenderInstallationQT.slnx` öffnen.
+In dieser rein statischen Projektmappe entsprechen **Debug | x64** und **Release | x64** den Konfigurationen **DebugStatic** und **ReleaseStatic** der festen Projektmappe. Die gewünschte Konfiguration mit **F7** bauen. Das einmalige Setup muss vorher abgeschlossen sein. Die Projektmappe lässt sich später direkt unter `out\vs-static\HeizkalenderInstallationQT.slnx` öffnen.
 
-Die Anwendung liegt unter `out\vs-static\Release\HeizkalenderInstallationQT.exe`. Die statische Variante bindet die Skripte aus `..\Skripte` als Qt-Ressourcen ein. Unter **Verbinden** steht dafür `:/scripts`. Mit `-skripte:<Pfad>` oder über **Ordner wählen** lässt sich ein externer Ordner verwenden. Änderungen an eingebetteten Skripten erfordern einen erneuten Build.
+Die Anwendung liegt je nach Konfiguration in `out\vs-static\Debug` oder `out\vs-static\Release`. Die Qt-Bibliotheken sind statisch verlinkt. Die CCU-Skripte bleiben separate Dateien. Für den lokalen Start kopiert CMake die vorhandenen HSC-Dateien aus `..\Skripte` nach dem Linken neben die EXE. Ein anderes Verzeichnis beim Start mit `-skripte:<Pfad>` angeben. Skriptänderungen erfordern keinen neuen Build. Die aktualisierten Dateien im gewählten Skriptordner bereitstellen.
+
+Beispielsweise enthält `res\Create_HK-Außentemperatur-Open-Meteo.hsc` die interne Vorlage zum Anlegen des Programms. Den eigentlichen Programmcode liest der Installer aus der externen Datei `HK-Außentemperatur-Open-Meteo.hsc`.
 
 Für den Build ohne Öffnen der IDE in der Developer PowerShell
 
@@ -74,7 +145,7 @@ Die Argumente können auch unter **Projekteigenschaften → Debuggen → Befehls
 
 | Argument | Funktion |
 |---|---|
-| `-scripts:<Pfad>`, `-skripte:<Pfad>` | Externes Skriptverzeichnis. Standard sind die eingebetteten Skripte beim statischen Build und das EXE-Verzeichnis beim dynamischen Build. |
+| `-scripts:<Pfad>`, `-skripte:<Pfad>` | Externes Skriptverzeichnis. Standard ist bei allen Builds das EXE-Verzeichnis. |
 | `-simulation` | Öffnet den lokalen Simulationsbestand. Nach einer Präfixänderung „Simulation neu laden“ wählen. |
 | `-force`, `-updateerzwingen` | Erzwingt Programmupdates und hat Vorrang vor `-noupdate`. |
 | `-noupdate`, `-keinupdate` | Überspringt Programmupdates. |
@@ -82,7 +153,7 @@ Die Argumente können auch unter **Projekteigenschaften → Debuggen → Befehls
 
 ## Verbinden und speichern
 
-Beim Start prüft der Installer alle zehn Pflichtskripte im angegebenen Verzeichnis. Ein fehlender oder ungültiger Skriptsatz beendet den Start mit einer Dateiliste. Ein expliziter Pfad hat Vorrang vor den eingebetteten Skripten und dem EXE-Verzeichnis. Beim Verbinden und vor dem Speichern erfolgt die Prüfung erneut.
+Beim Start prüft der Installer alle zehn Pflichtskripte im angegebenen Verzeichnis. Ein fehlender oder ungültiger Skriptsatz beendet den Start mit einer Dateiliste. Ein expliziter Pfad hat Vorrang vor dem EXE-Verzeichnis. Beim Verbinden und vor dem Speichern erfolgt die Prüfung erneut.
 
 Sind installierte Programme neuer, werden Programmupdates für die gesamte Installation übersprungen. Nur **Programmupdate erzwingen** bzw. `-force` hebt diese Sperre auf. Ein erzwungener Downgrade wird vor der Übertragung ausdrücklich angezeigt. Änderungen an Systemvariablen bleiben unabhängig davon möglich. Prüfen Sie die betroffenen Seiten und erstellen Sie vor der Übertragung eine aktuelle CCU-Sicherung.
 

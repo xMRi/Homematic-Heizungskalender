@@ -1,6 +1,7 @@
 <Solution>
   <Configurations>
     <BuildType Name="Debug" />
+    <BuildType Name="DebugStatic" />
     <BuildType Name="Release" />
     <BuildType Name="ReleaseStatic" />
     <Platform Name="x64" />

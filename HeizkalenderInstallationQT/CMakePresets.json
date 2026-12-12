@@ -19,15 +19,19 @@
     },
     {
       "name": "vs-static",
-      "displayName": "Visual Studio 2026 – Release x64 (Qt statisch)",
+      "displayName": "Visual Studio 2026 – Debug und Release x64 (Qt statisch)",
       "inherits": "windows-static",
       "generator": "Visual Studio 18 2026",
       "architecture": "x64",
-      "binaryDir": "${sourceDir}/out/vs-static/build",
+      "binaryDir": "${sourceDir}/out/vs-static/local-build",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": null,
-        "CMAKE_CONFIGURATION_TYPES": "Release",
-        "VCPKG_INSTALLED_DIR": "$env{TEMP}/HeizkalenderQtDependencies",
+        "CMAKE_CONFIGURATION_TYPES": "Release;Debug",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded$<$<CONFIG:Debug>:Debug>",
+        "CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG": "${sourceDir}/out/vs-static/Debug",
+        "VCPKG_INSTALLED_DIR": "$env{LOCALAPPDATA}/Heizkalender/QtDependencies",
+        "VCPKG_MANIFEST_INSTALL": "OFF",
+        "HEIZKALENDER_PREPARED_QT": "ON",
         "CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE": "${sourceDir}/out/vs-static/Release"
       }
     },
@@ -41,6 +45,7 @@
   ],
   "buildPresets": [
     { "name": "vs-static", "configurePreset": "vs-static", "configuration": "Release" },
+    { "name": "vs-static-debug", "configurePreset": "vs-static", "configuration": "Debug" },
     { "name": "windows-static", "configurePreset": "windows-static" },
     { "name": "desktop", "configurePreset": "desktop" }
   ]

@@ -1,20 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include <winver.h>
-1 ICON "HeizkalenderInstallation.ico"
+#pragma code_page(65001)
+#include <winres.h>
 
-LANGUAGE 7, 1
+LANGUAGE LANG_GERMAN, SUBLANG_GERMAN
+1 ICON "res\\HeizkalenderInstallation.ico"
+
+// CMake liest FILEVERSION für die Versionsanzeige der Qt-Anwendung.
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION HK_VERSION_NUM
- PRODUCTVERSION HK_VERSION_NUM
- FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+ FILEVERSION 5,4,2,0
+ PRODUCTVERSION 5,4,2,0
+ FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
- FILEFLAGS VS_FF_DEBUG
+ FILEFLAGS 0x1L
 #else
- FILEFLAGS 0
+ FILEFLAGS 0x0L
 #endif
- FILEOS VOS_NT_WINDOWS32
- FILETYPE VFT_APP
- FILESUBTYPE 0
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
 BEGIN
     BLOCK "StringFileInfo"
     BEGIN
@@ -22,12 +25,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "xMRi-Software"
             VALUE "FileDescription", "Heizkalender Installations- und Updateprogramm (Qt)"
-            VALUE "FileVersion", HK_VERSION
+            VALUE "FileVersion", "5.4.2.0"
             VALUE "InternalName", "HeizkalenderInstallationQT.exe"
             VALUE "LegalCopyright", "Copyright 2026 by xMRi-Software (Martin Richter)"
             VALUE "OriginalFilename", "HeizkalenderInstallationQT.exe"
             VALUE "ProductName", "Heizkalender"
-            VALUE "ProductVersion", HK_VERSION
+            VALUE "ProductVersion", "5.4.2.0"
         END
     END
     BLOCK "VarFileInfo"

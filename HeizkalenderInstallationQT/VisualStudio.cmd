@@ -10,6 +10,7 @@ for %%a in (%*) do (
     if /i "%%~a"=="Debug" set "config=Debug"
     if /i "%%~a"=="Release" set "config=Release"
     if /i "%%~a"=="ReleaseStatic" set "config=ReleaseStatic"
+    if /i "%%~a"=="DebugStatic" set "config=DebugStatic"
     if /i "%%~a"=="--clean" set "target=clean"
     if /i "%%~a"=="--rebuild" set "cleanFirst=--clean-first"
     if /i "%%~a"=="--static" set "staticBuild=1"
@@ -22,7 +23,12 @@ for %%i in (Community Professional Enterprise BuildTools) do (
         if not defined VCPKG_ROOT set "VCPKG_ROOT=%ProgramFiles%\Microsoft Visual Studio\18\%%i\VC\vcpkg"
     )
 )
+if /i "%~1"=="--setup" (
+    "%cmake%" "-Daction=%~2" "-Dfolder=%~3" -P SetupQt.cmake
+    exit /b
+)
 if "%config%"=="ReleaseStatic" goto staticProject
+if "%config%"=="DebugStatic" goto staticProject
 if defined staticBuild goto static
 set "buildDir=out\windows-qt"
 if "%target%"=="clean" goto clean
@@ -36,9 +42,14 @@ if errorlevel 1 goto failed
 goto open
 
 :staticProject
-set "config=Release"
-set "buildDir=out\vs-static\build"
+set "config=%config:Static=%"
+set "buildDir=out\vs-static\local-build"
 if "%target%"=="clean" goto clean
+if not exist "%LOCALAPPDATA%\Heizkalender\QtDependencies\heizkalender-manifest.sha256" (
+    echo Qt nicht eingerichtet. Bitte zuerst SetupQt.cmd im Qt-Projektordner ausfuehren.
+    exit /b 1
+)
+if exist "%buildDir%\HeizkalenderInstallationQT.vcxproj" if exist "%buildDir%\CMakeCache.txt" goto build
 "%cmake%" --preset vs-static
 if errorlevel 1 goto failed
 goto build

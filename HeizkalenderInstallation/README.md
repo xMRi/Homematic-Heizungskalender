@@ -23,4 +23,8 @@ msbuild .\HeizkalenderInstallation.slnx /p:Configuration=Release /p:Platform=x64
 
 Das Projekt bindet MFC statisch und kopiert die HSC-Dateien aus `..\Skripte` nach `Bin\x64\Release`. Bei der Weitergabe gehören diese Dateien zur EXE. Ein anderes Verzeichnis lässt sich mit `"-skripte:C:\Mein Ordner\Skripte"` angeben.
 
-Die [Entwicklerdokumentation](../docs/heizkalender-installation/entwickler.md) beschreibt beide Installer, die Versionspflege und die Prüfung vor einer Veröffentlichung.
+## Gemeinsames Paket erstellen
+
+Für den MFC-Build allein genügt die Projektmappe. Für das Tagespaket aus diesem Verzeichnis `..\..\Build-Heizkalender.bat` aufrufen. Die lokale Batchdatei liegt neben dem Repository. Sie baut Add-on, MFC und Qt, aktualisiert `Skripte` und ersetzt das ZIP des aktuellen Tages.
+
+Die [Übersicht der Build-Skripte](../docs/heizkalender-installation/entwickler.md#build-skripte) erklärt die Voraussetzungen und den manuellen Ressourcenabgleich von MFC nach Qt.

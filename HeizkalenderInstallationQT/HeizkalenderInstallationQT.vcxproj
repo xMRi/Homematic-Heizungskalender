@@ -5,6 +5,10 @@
       <Configuration>Debug</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="DebugStatic|x64">
+      <Configuration>DebugStatic</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
     <ProjectConfiguration Include="Release|x64">
       <Configuration>Release</Configuration>
       <Platform>x64</Platform>
@@ -28,6 +32,7 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <PropertyGroup>
     <OutDir>$(ProjectDir)out\windows-qt\$(Configuration)\</OutDir>
+    <OutDir Condition="'$(Configuration)'=='DebugStatic'">$(ProjectDir)out\vs-static\Debug\</OutDir>
     <OutDir Condition="'$(Configuration)'=='ReleaseStatic'">$(ProjectDir)out\vs-static\Release\</OutDir>
     <IntDir>$(ProjectDir)out\msbuild\$(Configuration)\</IntDir>
     <NMakeOutput>$(OutDir)$(ProjectName).exe</NMakeOutput>
@@ -38,7 +43,7 @@
     <NMakeCleanCommandLine>$(NMakeBuildCommandLine) --clean</NMakeCleanCommandLine>
     <QtInclude>$(QTDIR)\include</QtInclude>
     <QtInclude Condition="'$(QTDIR)'==''">$(USERPROFILE)\AppData\Local\Temp\HeizkalenderQtSdk\include</QtInclude>
-    <QtInclude Condition="'$(Configuration)'=='ReleaseStatic'">$(TEMP)\HeizkalenderQtDependencies\x64-windows-static\include\Qt6</QtInclude>
+    <QtInclude Condition="'$(Configuration)'=='ReleaseStatic' Or '$(Configuration)'=='DebugStatic'">$(LOCALAPPDATA)\Heizkalender\QtDependencies\x64-windows-static\include\Qt6</QtInclude>
     <NMakeIncludeSearchPath>$(QtInclude);$(QtInclude)\QtCore;$(QtInclude)\QtGui;$(QtInclude)\QtWidgets;$(QtInclude)\QtNetwork;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
     <AdditionalOptions>/std:c++17 /Zc:__cplusplus /utf-8 $(AdditionalOptions)</AdditionalOptions>
   </PropertyGroup>
@@ -55,7 +60,17 @@
     <ClInclude Include="ConnectionProfiles.h" />
     <ClInclude Include="ScriptEngine.h" />
     <ClInclude Include="WGetEngine.h" />
-    <None Include="app.rc" />
+    <ResourceCompile Include="app.rc" />
+    <None Include="SyncResources.ps1" />
+    <None Include="res\Create_HK-Außentemperatur-Open-Meteo.hsc" />
+    <None Include="res\Create_HK-Heizkurvenkontrolle.hsc" />
+    <None Include="res\Create_HK-Skript 1.hsc" />
+    <None Include="res\Create_HK-Skript 2.hsc" />
+    <None Include="res\Create_HK-Skript 3.hsc" />
+    <None Include="res\Create_HK-Systemprotokoll sichern.hsc" />
+    <None Include="res\HeizkalenderInstallation.ico" />
+    <None Include="res\logo.png" />
+    <None Include="res\SYSVARS-InitValues.txt" />
     <None Include="Devices.hsc" />
     <None Include="Programs.hsc" />
     <None Include="SysVars.hsc" />
@@ -67,6 +82,8 @@
     <None Include="CMakePresets.json" />
     <None Include="vcpkg.json" />
     <None Include="VisualStudio.cmd" />
+    <None Include="SetupQt.cmd" />
+    <None Include="SetupQt.cmake" />
     <None Include="README.md" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

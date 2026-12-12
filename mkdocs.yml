@@ -68,7 +68,9 @@ nav:
     - Probleme eingrenzen und melden: heizkalender/probleme_eingrenzen_und_melden.md
     - Entwickler: heizkalender/entwickler.md
   - Skripte: skripte/readme.md
-  - Heizkalender-Installation: heizkalender-installation/readme.md
+  - Heizkalender-Installation:
+    - Anwenderhandbuch: heizkalender-installation/readme.md
+    - Entwickler: heizkalender-installation/entwickler.md
   - Updates: heizkalender/updates.md
   - Tools:
     - Übersicht: tools/readme.md

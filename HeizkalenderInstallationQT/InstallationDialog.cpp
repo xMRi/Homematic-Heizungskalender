@@ -22,20 +22,6 @@ static void appendRow(QTableWidget &table, const QStringList &values)
         table.setItem(row, i, new QTableWidgetItem(values.value(i)));
 }
 
-static QString scriptMode(const QString &script)
-{
-    QString title = script.trimmed().section('\n', 0, 0).toLower();
-    if (title.contains("churchdesk")) {
-        if (title.contains("ical")) return "ChurchDeskiCal";
-        if (title.contains("api")) return "ChurchDeskAPI";
-        return {};
-    }
-    if (title.contains("churchtools")) return "ChurchTools";
-    if (title.contains("google")) return "Google";
-    if (title.contains("ical")) return "iCal";
-    return {};
-}
-
 static QString installedMode(const QString &script, const Snapshot &variables, const QString &prefix)
 {
     const QString mode=scriptMode(script);
@@ -52,12 +38,24 @@ static QString installedMode(const QString &script, const Snapshot &variables, c
 InstallationDialog::InstallationDialog()
 {
     auto *layout = new QVBoxLayout(this);
-    layout->addWidget(&tabs);
-    layout->addWidget(&status);
-    layout->addWidget(&apply);
+    auto *content = new QHBoxLayout;
+    layout->addLayout(content,1);
+    content->addWidget(&navigation);
+    content->addWidget(&pages,1);
+    navigation.setSpacing(4);
+    navigation.setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto *buttons = new QHBoxLayout;
+    layout->addLayout(buttons);
+    buttons->addWidget(&status,1);
+    buttons->addWidget(&apply);
+    auto *cancel = new QPushButton("Abbrechen");
+    buttons->addWidget(cancel);
+    connect(cancel,&QPushButton::clicked,this,&QWidget::close);
+    connect(&navigation,&QListWidget::currentRowChanged,&pages,&QStackedWidget::setCurrentIndex);
     auto page = [this](const QString &title) {
         auto *widget = new QWidget;
-        tabs.addTab(widget, title);
+        pages.addWidget(widget);
+        navigation.addItem(title);
         return new QVBoxLayout(widget);
     };
     connectionLayout = page("Verbinden");
@@ -74,7 +72,7 @@ InstallationDialog::InstallationDialog()
         connect(edit, &QLineEdit::textEdited, this, [this,name](const QString &text) {
             auto it = desired.find(options.prefix + name);
             if (it != desired.end()) it.value()[2] = text;
-            if (name.startsWith("HK1-")) { ++resourceRequest; resources.clear(); }
+            if (name.startsWith("HK1-")) { ++resourceRequest; }
         });
     };
     field(credentials,"HK1-CT-Gemeindename","ChurchTools-Gemeindename");
@@ -84,30 +82,33 @@ InstallationDialog::InstallationDialog()
     field(credentials,"HK1-GK-API-Key","Google-API-Key");
     field(credentials,"HK1-GK-Kalender-ID","Google-Kalender-ID");
     field(credentials,"HK1-ICS-Url","iCal-URL");
-    field(credentials,"HK1-R-Liste","Kalenderressourcen / Raumliste");
     credentials->addRow(&allTypes);
     credentials->addRow(&fetch);
     connect(&fetch,&QPushButton::clicked,this,&InstallationDialog::readResources);
     connectionLayout->addStretch();
     auto *programPage = page("Programme");
-    columns(programList,{"Programmname","ID","Aktiv","Beschreibung","Skript"},{290,72,65,240,260});
+    columns(programList,{"Name","Datum akt.","Datum neu","Info"},{300,112,112,290});
     programPage->addWidget(&programList);
     auto *programForm = new QFormLayout;
     programPage->addLayout(programForm);
-    auto *paths = new QHBoxLayout;
-    paths->addWidget(&path);
-    auto *browse = new QPushButton("Ordner wählen …");
-    paths->addWidget(browse);
-    programForm->addRow("Skriptverzeichnis",paths);
-    connect(browse,&QPushButton::clicked,this,[this] {
-        auto dir = QFileDialog::getExistingDirectory(this,"Skriptverzeichnis",path.text());
-        if (!dir.isEmpty()) path.setText(dir);
-    });
     programForm->addRow(&force, &skip);
+    connect(&force,&QCheckBox::clicked,this,&InstallationDialog::refreshPrograms);
+    connect(&skip,&QCheckBox::clicked,this,&InstallationDialog::refreshPrograms);
     auto *settingsPage = page("Einstellungen");
-    auto *settings = new QFormLayout;
-    settingsPage->addLayout(settings);
-    auto flag = [this,settings](QString name, QString label) {
+    auto *scroll = new QScrollArea;
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    settingsPage->addWidget(scroll);
+    auto *panel = new QWidget;
+    scroll->setWidget(panel);
+    auto *groups = new QVBoxLayout(panel);
+    auto group = [groups](const QString &title) {
+        auto *box = new QGroupBox(title);
+        groups->addWidget(box);
+        return new QFormLayout(box);
+    };
+    auto *settings = group("Protokollierung im Systemprotokoll");
+    auto flag = [this,&settings](QString name, QString label) {
         auto *box = new QCheckBox(label);
         flags.insert(name, box);
         settings->addRow(box);
@@ -119,11 +120,15 @@ InstallationDialog::InstallationDialog()
     for (int i = 1; i <= 3; ++i)
         flag(QString("HK%1-Logging").arg(i),QString("Protokollierung für Skript %1").arg(i));
     flag("HK-LoggingHeizkurvenkontrolle","Protokollierung der Heizkurvenkontrolle");
+    settings = group("Termineinstellungen");
     field(settings,"HK1-Vorlaufzeit","Zeithorizont der Terminabfrage (min)");
+    settings = group("Rückstellungsverhalten");
     flag("HK2-Hand-Grundtemp","Räume um 01:00 Uhr auf Grundtemperatur zurückstellen");
     flag("HK2-Hand-Temp","Manuelle Temperatur am Terminende beibehalten");
+    settings = group("Temperatureinstellungen");
     field(settings,"HK2-Grundtemperatur","Grundtemperatur (°C)");
     field(settings,"HK2-A.Temp.Grenze","Außentemperaturgrenze (°C)");
+    settings = group("Heizkurve und Vorlaufzeiten nach Außentemperatur");
     field(settings,"HK2-Kurvenanpassung","Kurvenanpassung");
     auto *points = new QHBoxLayout;
     for (QString temp : {"−10","−5","0","8","10","12","15","17,5"}) {
@@ -140,36 +145,101 @@ InstallationDialog::InstallationDialog()
         });
     }
     settings->addRow("Heizkurve (Vorlauf in min)",points);
-    settingsPage->addStretch();
+    groups->addStretch();
     auto *assignmentPage = page("Kalenderzuordnung");
-    columns(assignments,{"Kalenderressource","Zugeordnete Räume"},{360,430});
+    columns(assignments,{"Id","Name","Zugeordnete Räume"},{95,245,380});
     assignmentPage->addWidget(&assignments);
-    auto *assign = new QPushButton("Zuordnung ändern …");
-    assignmentPage->addWidget(assign);
-    connect(assign,&QPushButton::clicked,this,&InstallationDialog::assignRooms);
-    auto *roomPage = page("Räume");
-    columns(roomList,{"Raumvariable","Wert","Beschreibung"},{300,350,240});
-    roomPage->addWidget(&roomList);
-    auto *add = new QPushButton("Raum anlegen …");
-    roomPage->addWidget(add);
-    connect(add,&QPushButton::clicked,this,&InstallationDialog::addRoom);
-    columns(entries,{"Systemvariable","Wert","Beschreibung"},{320,230,380});
-    page("Systemvariablen")->addWidget(&entries);
-    for (auto *table : {&entries,&roomList}) {
-        table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
-        connect(table,&QTableWidget::cellChanged,this,[this,table](int row,int column) {
-            if (column == 1) desired[table->item(row,0)->text()][2] = table->item(row,1)->text();
+    auto *assignActions = new QHBoxLayout;
+    assignmentPage->addLayout(assignActions);
+    addResourceButton = new QPushButton("Kalenderressource hinzufügen …");
+    assignActions->addWidget(addResourceButton);
+    connect(addResourceButton,&QPushButton::clicked,this,&InstallationDialog::addResource);
+    auto actions = [this](QTableWidget &table,QHBoxLayout *layout,auto edit,auto remove) {
+        table.setSelectionMode(QAbstractItemView::SingleSelection);
+        auto *modify = new QPushButton("Ändern …");
+        auto *erase = new QPushButton("Löschen …");
+        layout->addWidget(modify);
+        layout->addWidget(erase);
+        modify->setEnabled(false);
+        erase->setEnabled(false);
+        connect(&table,&QTableWidget::itemSelectionChanged,this,[&table,modify,erase] {
+            const bool selected=!table.selectedItems().isEmpty();
+            modify->setEnabled(selected);
+            erase->setEnabled(selected);
         });
-    }
-    columns(devices,{"Gerätename","Typ","Kanal","Kanaltyp","Datenpunkt","Operationen"},{230,150,230,85,285,100});
-    page("Geräte")->addWidget(&devices);
-    connect(&mode,&QComboBox::currentIndexChanged,this,[this] {
-        ++resourceRequest;
-        resources.clear();
-        reload();
+        connect(modify,&QPushButton::clicked,this,edit);
+        connect(erase,&QPushButton::clicked,this,remove);
+        connect(&table,&QTableWidget::cellDoubleClicked,this,edit);
+        auto *shortcut=new QShortcut(QKeySequence::Delete,&table);
+        shortcut->setContext(Qt::WidgetShortcut);
+        connect(shortcut,&QShortcut::activated,erase,&QPushButton::click);
+    };
+    actions(assignments,assignActions,[this]{assignRooms();},&InstallationDialog::removeAssignment);
+    auto *roomPage = page("Räume");
+    columns(roomList,{"Name","S/V/H/HS","Temp.","Grund.","Faktor","Einsch.","Aussch.","Heizgr.","Info"},
+            {145,78,65,65,65,68,70,165,94});
+    roomList.horizontalHeader()->setStretchLastSection(false);
+    roomList.horizontalHeader()->setSectionResizeMode(7,QHeaderView::Stretch);
+    roomList.horizontalHeader()->setMinimumSectionSize(65);
+    roomPage->addWidget(&roomList);
+    auto *roomActions = new QHBoxLayout;
+    roomPage->addLayout(roomActions);
+    auto *add = new QPushButton("Neu …");
+    roomActions->addWidget(add);
+    connect(add,&QPushButton::clicked,this,[this]{editRoom(-1);});
+    actions(roomList,roomActions,[this]{editRoom(roomList.currentRow());},&InstallationDialog::removeRoom);
+    columns(entries,{"Name","Inhalt","Info"},{310,300,125});
+    entries.horizontalHeader()->setStretchLastSection(false);
+    entries.horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch);
+    entries.setSelectionMode(QAbstractItemView::SingleSelection);
+    auto *variablePage = page("Systemvariablen");
+    variablePage->addWidget(&entries);
+    auto *details = new QPushButton("Änderungen …");
+    variablePage->addWidget(details,0,Qt::AlignRight);
+    details->setEnabled(false);
+    connect(&entries,&QTableWidget::itemSelectionChanged,this,[this,details] {
+        details->setEnabled(!entries.selectedItems().isEmpty());
     });
-    connect(&tabs,&QTabWidget::currentChanged,this,[this] {
-        if (calendarForm.isEnabled()) reload();
+    connect(details,&QPushButton::clicked,this,[this]{ showVariable(entries.currentRow()); });
+    connect(&entries,&QTableWidget::cellDoubleClicked,this,&InstallationDialog::showVariable);
+    columns(devices,{"Gerätename","Typ","Kanal","Kanaltyp","Datenpunkt","Operationen"},{230,150,230,85,285,100});
+    // page("Geräte")->addWidget(&devices);
+    connect(&mode,&QComboBox::currentIndexChanged,this,[this] {
+        const auto previous=options.mode;
+        if (!previous.isEmpty() && previous!=mode.currentText()) {
+            QStringList consequences;
+            const auto rooms=options.prefix+"HK1-R-Liste";
+            const auto groups=options.prefix+"HK2-HKG-Liste";
+            if (!desired.value(rooms).value(2).isEmpty() || !desired.value(groups).value(2).isEmpty())
+                consequences<<"Die Ressourcenliste und Kalenderzuordnungen werden geleert. Die Räume bleiben erhalten.";
+            for (auto it=fields.cbegin();it!=fields.cend();++it) {
+                if (credentials->indexOf(it.value())>=0 && !it.value()->isHidden() && !it.value()->text().isEmpty()
+                    && !matchesCalendarMode(it.key(),mode.currentText())) {
+                    consequences<<"Die bisherigen Kalenderzugangsdaten werden beim Speichern gelöscht.";
+                    break;
+                }
+            }
+            if (!consequences.isEmpty() && QMessageBox::warning(this,"Kalendermodus wechseln",
+                consequences.join("\n")+"\n\nKalendermodus wirklich wechseln?",
+                QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) {
+                QSignalBlocker blocker(&mode);
+                mode.setCurrentText(previous);
+                return;
+            }
+            for (const auto &key : {rooms,groups})
+                if (desired.contains(key)) desired[key][2].clear();
+        }
+        ++resourceRequest;
+        visited.clear();
+        reload();
+        warnDowngrade();
+    });
+    navigation.setFixedWidth(navigation.sizeHintForColumn(0)+40);
+    connect(&pages,&QStackedWidget::currentChanged,this,[this] {
+        if (calendarForm.isEnabled()) {
+            visited.insert(pages.currentIndex());
+            reload();
+        }
     });
     closeInstallation();
 }
@@ -177,14 +247,22 @@ InstallationDialog::InstallationDialog()
 void InstallationDialog::closeInstallation()
 {
     ++resourceRequest;
-    resources.clear();
+    temperatureVariables.clear();
+    switchVariables.clear();
+    options.roomChanges.clear();
+    options.renamedVariables.clear();
+    visited.clear();
+    path.setEnabled(true);
+    browse.setEnabled(true);
     variables.clear();
+    initialValues.clear();
     programs.clear();
     desired.clear();
     calendarForm.setEnabled(false);
     calendarForm.hide();
-    tabs.setCurrentIndex(0);
-    for (int i = 1; i < tabs.count(); ++i) tabs.setTabEnabled(i,false);
+    navigation.setCurrentRow(0);
+    for (int i=1;i<navigation.count();++i)
+        navigation.item(i)->setFlags(Qt::NoItemFlags);
     apply.setEnabled(false);
     for (auto *table : {&devices,&programList,&roomList,&entries,&assignments}) table->setRowCount(0);
 }
@@ -194,29 +272,83 @@ void InstallationDialog::openInstallation(Snapshot vars, Snapshot progs, bool si
     variables = std::move(vars);
     programs = std::move(progs);
     simulation = simulate;
+    visited.clear();
+    options.renamedVariables.clear();
+    auto migrate=[this](QString oldName,QString newName) {
+        oldName.prepend(options.prefix);
+        newName.prepend(options.prefix);
+        if (variables.contains(oldName) && !variables.contains(newName))
+            options.renamedVariables.insert(oldName,newName);
+    };
+    migrate("HK1-ICS-CD-Churchdesk-ID","HK1-CD-OrganisationsId");
+    migrate("HK1-Alarm-Termineinlesen","HK-Alarm-Termineinlesen");
     desired.clear();
     const QString key = options.prefix+"HK-Skript 1";
-    const QString detected = installedMode(programs.value(key).value(4),variables,options.prefix);
+    auto known=variables;
+    for (auto it=options.renamedVariables.cbegin();it!=options.renamedVariables.cend();++it)
+        known.insert(it.value(),variables.value(it.key()));
+    const QString detected = installedMode(programs.value(key).value(4),known,options.prefix);
     if (!detected.isEmpty()) modeStatus.setText("Erkannter Kalendermodus: " + detected);
     else if (!programs.contains(key) && variables.isEmpty()) modeStatus.setText("Neue Installation");
     else modeStatus.setText("Kalendermodus nicht eindeutig. Bitte Modus auswählen.");
     QSignalBlocker blocker(&mode);
     mode.setCurrentIndex(mode.findText(detected));
     path.setText(options.directory);
+    path.setEnabled(false);
+    browse.setEnabled(false);
     force.setChecked(options.force);
     skip.setChecked(options.skipPrograms);
     calendarForm.show();
     calendarForm.setEnabled(true);
-    for (int i = 1; i < tabs.count(); ++i) tabs.setTabEnabled(i,true);
+    for (int i=1;i<navigation.count();++i)
+        navigation.item(i)->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
     reload();
+    initialValues=desired;
+    warnDowngrade();
+    QStringList missing;
+    for (const auto &group : desired.value(options.prefix+"HK2-HKG-Liste").value(2).split(';'))
+        for (const auto &key : group.split('+',Qt::SkipEmptyParts))
+            if (!key.startsWith(options.prefix+"HKG-Raum-") || !desired.contains(key)) missing << key;
+    if (!missing.isEmpty()) {
+        missing.removeDuplicates();
+        QMessageBox::warning(this,"Raumzuordnung prüfen",
+            "Folgende Raumvariablen fehlen oder haben ein falsches Präfix. Bitte prüfen Sie die Kalenderzuordnung.\n\n"+
+            missing.join('\n'));
+    }
+}
+
+void InstallationDialog::warnDowngrade()
+{
+    QStringList newer;
+    programUpdates(options,programs,&newer);
+    if (newer.isEmpty()) return;
+    QMessageBox::warning(this,"Downgrade erkannt",
+        "Installierte Programme sind neuer als das Skriptpaket.\n\n"+newer.join('\n')+
+        "\n\nAlle Programmupdates sind gesperrt, außer wenn Sie das Update ausdrücklich erzwingen."
+        "\nSystemvariablen können weiterhin geändert werden.");
 }
 
 void InstallationDialog::reload()
 {
     options.mode = mode.currentText();
+    addResourceButton->setVisible(options.mode=="Google" || options.mode=="iCal");
     Snapshot next = variableDefaults(options);
-    for (auto it = variables.cbegin(); it != variables.cend(); ++it)
-        if (it.key().startsWith(options.prefix+"HK")) next[it.key()] = it.value();
+    for (auto it = variables.cbegin(); it != variables.cend(); ++it) {
+        if (!it.key().startsWith(options.prefix+"HK") || options.roomChanges.contains(it.key())) continue;
+        const auto name=options.renamedVariables.value(it.key(),it.key());
+        auto row=it.value();
+        row[1]=name;
+        const auto definition=next.value(name);
+        if (!definition.isEmpty()) {
+            if (row[4]!=definition[4] || row[5]!=definition[5]) {
+                row=definition;
+                row[0]=it.value()[0];
+                row[2]=it.value()[2];
+            } else if (row[5]!="6") row[3]=definition[3];
+            if (definition[7]=="false" && name.contains("-Log")) row[7]="false";
+        }
+        next[name]=row;
+    }
     for (auto it = desired.cbegin(); it != desired.cend(); ++it)
         if (next.contains(it.key()) || it.key().startsWith(options.prefix+"HKG-Raum-")) next[it.key()] = it.value();
     desired = next;
@@ -227,8 +359,7 @@ void InstallationDialog::reload()
             const QString family = it.key().section('-',1,1);
             const bool visible = (family=="CT" && options.mode=="ChurchTools")
                 || (family=="CD" && options.mode.startsWith("ChurchDesk"))
-                || (family=="GK" && options.mode=="Google") || (family=="ICS" && options.mode=="iCal")
-                || (family=="R" && !options.mode.isEmpty());
+                || (family=="GK" && options.mode=="Google") || (family=="ICS" && options.mode=="iCal");
             credentials->setRowVisible(it.value(),visible);
         }
     }
@@ -244,36 +375,107 @@ void InstallationDialog::reload()
     refreshTables();
 }
 
+void InstallationDialog::refreshPrograms()
+{
+    InstallationOptions preview=options;
+    preview.force=force.isChecked();
+    preview.skipPrograms=skip.isChecked();
+    QStringList newer;
+    QString error;
+    const auto updates=programUpdates(preview,programs,&newer,&error);
+    programList.setRowCount(0);
+    if (!error.isEmpty()) {
+        appendRow(programList,{"Skriptpaket",{},{},"Fehler im Skriptverzeichnis"});
+        programList.item(0,3)->setToolTip(error);
+        return;
+    }
+    for (auto it=updates.cbegin(); it!=updates.cend(); ++it) {
+        const auto &update=it.value();
+        QString info;
+        switch (update.action) {
+        case ProgramUpdate::Ignore: info="Programm wird ignoriert"; break;
+        case ProgramUpdate::Keep: info="Keine Aktion notwendig"; break;
+        case ProgramUpdate::Install: info="Programm wird neu installiert"; break;
+        case ProgramUpdate::Replace: info="Programm wird gelöscht und neu angelegt"; break;
+        case ProgramUpdate::Update: info="Programm wird aktualisiert"; break;
+        }
+        if (!update.error.isEmpty()) info=update.error.section('\n',0,0);
+        if (!newer.isEmpty() && !preview.force && update.available.isValid()) info="Gesperrt (Downgrade)";
+        appendRow(programList,{it.key(),update.installed.toString("dd.MM.yyyy"),
+                               update.available.toString("dd.MM.yyyy"),info});
+        programList.item(programList.rowCount()-1,3)->setToolTip(update.error.isEmpty() ? info : update.error);
+    }
+}
+
+void InstallationDialog::showVariable(int row)
+{
+    if (row<0 || row>=entries.rowCount()) return;
+    const QString name=entries.item(row,0)->text();
+    const auto value=desired.value(name);
+    const auto info=entries.item(row,2)->text();
+    QString type="Unbekannt";
+    switch (value.value(4).toInt()) {
+    case 20: type="String"; break;
+    case 4: type="Float"; break;
+    case 2: type=value.value(5)=="6" ? "Alarm" : "Boolean"; break;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle("Systemvariable: "+name);
+    auto *form=new QFormLayout(&dialog);
+    auto addField=[form](const QString &title,const QString &text) {
+        auto *edit=new QLineEdit(text);
+        edit->setReadOnly(true);
+        edit->setCursorPosition(0);
+        form->addRow(title,edit);
+    };
+    addField("ID",value.value(0));
+    addField("Typ",type);
+    addField("Name",name);
+    addField("Beschreibung",value.value(3));
+    addField("Neuer Inhalt",value.value(2));
+    addField("Alter Inhalt",variables.value(options.renamedVariables.key(name,options.roomChanges.key(name,name))).value(2));
+    addField("Status",info.isEmpty() ? "Unverändert" : info);
+    addField("Protokolliert",value.value(6));
+    auto *buttons=new QDialogButtonBox(QDialogButtonBox::Ok);
+    form->addRow(buttons);
+    connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);
+    dialog.resize(600,dialog.sizeHint().height());
+    dialog.exec();
+}
+
 void InstallationDialog::refreshTables()
 {
-    programList.setRowCount(0);
-    for (const auto &p : std::as_const(programs))
-        appendRow(programList,{p.value(1),p.value(0),p.value(3),p.value(2),p.value(4)});
-    QSignalBlocker blockEntries(&entries), blockRooms(&roomList);
+    if (programList.isVisibleTo(&pages)) refreshPrograms();
     entries.setRowCount(0);
     roomList.setRowCount(0);
-    const Snapshot editable = variableDefaults(options);
     for (const auto &v : std::as_const(desired)) {
-        const bool room = v.value(1).startsWith(options.prefix+"HKG-Raum-");
-        auto appendVariable = [&](QTableWidget &table) {
-            appendRow(table,{v.value(1),v.value(2),v.value(3)});
-            int row = table.rowCount()-1;
-            for (int col=0;col<3;++col)
-                if (col!=1 || v.value(5)=="6" || (!room && !editable.contains(v.value(1))))
-                    table.item(row,col)->setFlags(table.item(row,col)->flags() & ~Qt::ItemIsEditable);
-        };
-        appendVariable(entries);
-        if (room) appendVariable(roomList);
+        const auto name=v.value(1);
+        const auto base=name.mid(options.prefix.size());
+        if (!matchesCalendarMode(base,options.mode)) continue;
+        QString info;
+        if (options.renamedVariables.values().contains(name)) info="Umbenannt";
+        else if (!variables.contains(options.roomChanges.key(name,name))) info="Neu";
+        else if (variables.contains(name) && variables.value(name).mid(4,2)!=v.mid(4,2)) info="Neu anlegen";
+        else if (variables.value(name)!=v) info="Geändert";
+        appendRow(entries,{name,v.value(2),info});
+        for (int col=0;col<entries.columnCount();++col) {
+            auto *item=entries.item(entries.rowCount()-1,col);
+            item->setFlags(item->flags() & ~Qt::ItemIsEditable);
+        }
+        if (base.startsWith("HKG-Raum-")) appendRoom(v,info);
     }
     assignments.setRowCount(0);
-    auto ids = desired.value(options.prefix+"HK1-R-Liste").value(2).split(';');
-    auto rooms = desired.value(options.prefix+"HK2-HKG-Liste").value(2).split(';');
-    for (int i=0;i<ids.size();++i)
-        if (!ids[i].isEmpty()) appendRow(assignments,{ids[i],rooms.value(i)});
-    QSet<QString> assigned;
-    for (const auto &id : ids) assigned.insert(id.section('=',0,0));
-    for (const auto &resource : resources)
-        if (!assigned.contains(resource.section(" — ",0,0))) appendRow(assignments,{resource,{}});
+    const auto ids=desired.value(options.prefix+"HK1-R-Liste").value(2).split(';');
+    const auto rooms=desired.value(options.prefix+"HK2-HKG-Liste").value(2).split(';');
+    const auto prefix=options.prefix+"HKG-Raum-";
+    for (int i=0;i<ids.size();++i) {
+        if (ids[i].isEmpty()) continue;
+        auto labels=rooms.value(i).split('+',Qt::SkipEmptyParts);
+        for (auto &label : labels)
+            if (label.startsWith(prefix)) label.remove(0,prefix.size());
+        appendRow(assignments,{ids[i].section('=',0,0),ids[i].section('=',1),labels.join("; ")});
+        assignments.item(assignments.rowCount()-1,2)->setData(Qt::UserRole,rooms.value(i));
+    }
 }
 
 void InstallationDialog::readResources()
@@ -285,101 +487,181 @@ void InstallationDialog::readResources()
         status.setText("Bitte Organisation und Token angeben.");
         return;
     }
+    if (assignments.rowCount()>0 && QMessageBox::question(this,"Kalenderressourcen aktualisieren",
+        "Die Ressourcenliste ist bereits gefüllt. Vorhandene Zuordnungen bleiben erhalten. "
+        "Namen werden aktualisiert und neue Ressourcen ergänzt. Fortfahren?",
+        QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
     const int request = ++resourceRequest;
     auto done = [this,request](QMap<int,QString> result,QString error) {
         if (request!=resourceRequest) return;
-        resources.clear();
-        for (auto it=result.cbegin();it!=result.cend();++it)
-            resources << QString("%1 — %2").arg(it.key()).arg(it.value());
-        refreshTables();
-        status.setText(error.isEmpty() ? QString("%1 Ressourcen geladen. Siehe Kalenderzuordnung.").arg(resources.size()) : error);
+        if (!error.isEmpty()) { status.setText(error); return; }
+        for (auto it=result.cbegin();it!=result.cend();++it) {
+            const auto id=QString::number(it.key());
+            const auto label=QString(it.value()).replace(';',',');
+            int row=0;
+            while (row<assignments.rowCount() && assignments.item(row,0)->text()!=id) ++row;
+            if (row==assignments.rowCount()) appendRow(assignments,{id,label,{}});
+            else assignments.item(row,1)->setText(label);
+        }
+        saveAssignments();
+        status.setText(QString("%1 Ressourcen geladen. Siehe Kalenderzuordnung.").arg(result.size()));
     };
     if (ct) calendar.readChurchTools(org,token,allTypes.isChecked(),done);
     else calendar.readChurchDesk(org,token,done);
 }
-void InstallationDialog::addRoom()
+void InstallationDialog::saveAssignments()
 {
-    bool ok;
-    const auto name = QInputDialog::getText(this,"Raum anlegen","Raumname",QLineEdit::Normal,{},&ok).trimmed();
-    if (!ok || name.isEmpty()) return;
-    if (name.contains(QRegularExpression("[;=+\\r\\n\\t]"))) {
-        QMessageBox::warning(this,"Raumname","Der Name enthält ein Trennzeichen.");
+    QStringList ids, rooms;
+    for (int row=0; row<assignments.rowCount(); ++row) {
+        const auto id=assignments.item(row,0)->text();
+        const auto name=assignments.item(row,1)->text();
+        ids << (name.isEmpty() ? id : id+"="+name);
+        rooms << assignments.item(row,2)->data(Qt::UserRole).toString();
+    }
+    while (!rooms.isEmpty() && rooms.last().isEmpty()) rooms.removeLast();
+    desired[options.prefix+"HK1-R-Liste"][2]=ids.join(';');
+    desired[options.prefix+"HK2-HKG-Liste"][2]=rooms.join(';');
+    if (pages.currentIndex()!=3) visited.remove(3);
+    const int row=assignments.currentRow();
+    refreshTables();
+    if (row>=0) assignments.selectRow(qMin(row,assignments.rowCount()-1));
+}
+
+void InstallationDialog::addResource()
+{
+    const auto id=QInputDialog::getText(this,"Kalenderressource","Ressourcen-ID").trimmed();
+    if (id.isEmpty()) return;
+    if (id.contains(QRegularExpression("[;=\\s]"))) {
+        QMessageBox::warning(this,"Kalenderressource","Ungültige Ressourcen-ID.");
         return;
     }
-    const auto key = options.prefix+"HKG-Raum-"+name;
-    if (desired.contains(key) || variables.contains(key)) {
-        QMessageBox::warning(this,"Raumname","Dieser Raum existiert bereits.");
-        return;
+    for (int i=0;i<assignments.rowCount();++i) {
+        if (assignments.item(i,0)->text()==id) {
+            assignments.selectRow(i);
+            return;
+        }
     }
-    desired[key] = {"0",key,"0;H;IP;20;0;30;Heizgruppe: "+name,"Raumbeschreibung für HK-Skript 2+3","20","11","true","true"};
-    reload();
+    appendRow(assignments,{id,{},{}});
+    assignments.selectRow(assignments.rowCount()-1);
+    saveAssignments();
+}
+
+void InstallationDialog::removeAssignment()
+{
+    const int row=assignments.currentRow();
+    if (row<0) return;
+    if (QMessageBox::question(this,"Kalenderzuordnung","Ressource "+assignments.item(row,0)->text()+
+            " aus der Zuordnung entfernen?",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
+    assignments.removeRow(row);
+    saveAssignments();
 }
 
 void InstallationDialog::assignRooms()
 {
-    const auto calendarKey = options.prefix+"HK1-R-Liste", roomKey = options.prefix+"HK2-HKG-Liste";
-    if (!desired.contains(calendarKey) || !desired.contains(roomKey)) return;
+    const int row=assignments.currentRow();
+    if (row<0) return;
+    const auto id=assignments.item(row,0)->text();
+    const auto prefix=options.prefix+"HKG-Raum-";
+    auto selected=assignments.item(row,2)->data(Qt::UserRole).toString().split('+',Qt::SkipEmptyParts);
     QDialog dialog(this);
-    dialog.setWindowTitle("Kalenderzuordnung");
-    auto *form = new QFormLayout(&dialog);
-    auto ids = desired[calendarKey][2].split(';');
-    auto assigned = desired[roomKey][2].split(';');
-    for (const auto &resource : resources) {
-        const auto id = resource.section(" — ",0,0);
-        if (std::none_of(ids.begin(),ids.end(),[&](const QString &s){return s.section('=',0,0)==id;}))
-            ids << id + "=" + resource.section(" — ",1);
+    dialog.setWindowTitle("Raumzuordnung für "+id+" "+assignments.item(row,1)->text());
+    auto *layout=new QVBoxLayout(&dialog);
+    auto *list=new QListWidget;
+    layout->addWidget(list);
+    for (auto it=desired.cbegin();it!=desired.cend();++it) {
+        if (!it.key().startsWith(prefix)) continue;
+        auto *item=new QListWidgetItem(it.key().mid(prefix.size()),list);
+        item->setData(Qt::UserRole,it.key());
+        item->setCheckState(selected.contains(it.key()) ? Qt::Checked : Qt::Unchecked);
     }
-    QPlainTextEdit editor;
-    QStringList rows;
-    for (int i=0;i<ids.size();++i)
-        if (!ids[i].isEmpty()) rows << ids[i] + "\t" + assigned.value(i);
-    editor.setPlainText(rows.join('\n'));
-    form->addRow("Je Zeile: Kalender-ID=Name, Tabulator, Raumvariablen mit + verbunden", &editor);
-    QDialogButtonBox buttons(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
-    form->addRow(&buttons);
-    connect(&buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);
-    connect(&buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
-    dialog.resize(780,450);
+    if (!list->count()) {
+        QMessageBox::information(this,"Kalenderzuordnung","Bitte zuerst unter „Räume“ einen Raum anlegen.");
+        return;
+    }
+    auto *buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
+    layout->addWidget(buttons);
+    connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);
+    connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
+    dialog.resize(420,420);
     if (dialog.exec()!=QDialog::Accepted) return;
-    ids.clear(); assigned.clear();
-    for (const auto &line : editor.toPlainText().split('\n',Qt::SkipEmptyParts)) {
-        const auto cells = line.split('\t');
-        if (cells.size()>2 || cells.first().isEmpty() || line.contains(';')) {
-            QMessageBox::warning(this,"Zuordnung","Ungültige Kalenderzuordnung: "+line);
-            return;
-        }
-        for (const auto &room : cells.value(1).split('+',Qt::SkipEmptyParts))
-            if (!room.startsWith(options.prefix+"HKG-Raum-") || !desired.contains(room)) {
-                QMessageBox::warning(this,"Zuordnung","Unbekannter Raum: "+room);
-                return;
-            }
-        ids << cells[0]; assigned << cells.value(1);
+    for (int i=0;i<list->count();++i) {
+        auto *item=list->item(i);
+        const auto key=item->data(Qt::UserRole).toString();
+        if (item->checkState()!=Qt::Checked) selected.removeAll(key);
+        else if (!selected.contains(key)) selected << key;
     }
-    desired[calendarKey][2] = ids.join(';');
-    desired[roomKey][2] = assigned.join(';');
-    reload();
+    assignments.item(row,2)->setData(Qt::UserRole,selected.join('+'));
+    saveAssignments();
+}
+
+bool InstallationDialog::confirmDiscard()
+{
+    if (!calendarForm.isEnabled()) return true;
+    InstallationPlan pending;
+    auto preview=options;
+    preview.force=force.isChecked();
+    preview.skipPrograms=skip.isChecked();
+    if (preview.mode.isEmpty()) {
+        if (options.roomChanges.isEmpty() && desired==initialValues) return true;
+    } else if (buildInstallationPlan(preview,programs,variables,desired,pending).isEmpty()
+               && pending.changes.isEmpty()) return true;
+    return QMessageBox::warning(this,"Änderungen verwerfen",
+        "Es liegen ungespeicherte Änderungen vor. Beim Fortfahren gehen diese verloren.\n\n"
+        "Änderungen wirklich verwerfen?",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
+}
+
+void InstallationDialog::closeEvent(QCloseEvent *event)
+{
+    if (confirmDiscard()) event->accept();
+    else event->ignore();
 }
 
 bool InstallationDialog::review()
 {
-    options.directory = path.text();
-    options.skipPrograms = skip.isChecked();
-    options.force = force.isChecked();
-    const auto installed = programs.value(options.prefix+"HK-Skript 1");
-    if (options.skipPrograms && !options.force && !installed.isEmpty()
-        && installedMode(installed.value(4),variables,options.prefix) != options.mode) {
-        QMessageBox::warning(this,"Installationsplan","Für den Moduswechsel bitte das Programmupdate aktivieren.");
+    options.skipPrograms=skip.isChecked();
+    options.force=force.isChecked();
+    auto error=buildInstallationPlan(options,programs,variables,desired,plan);
+    if (!error.isEmpty()) { QMessageBox::warning(this,"Installationsplan",error); return false; }
+    QString warning;
+    if (plan.programsSkipped) warning="Programme werden nicht aktualisiert.\n";
+    if (!plan.newerPrograms.isEmpty()) {
+        warning+=plan.programsSkipped ? "Downgrade verhindert" : "Achtung! Ein Downgrade wird erzwungen";
+        warning+=" für folgende Programme:\n"+plan.newerPrograms.join('\n')+"\n";
+    }
+    const auto installed=programs.value(options.prefix+"HK-Skript 1");
+    if (plan.programsSkipped && !installed.isEmpty()
+        && installedMode(installed.value(4),variables,options.prefix)!=options.mode) {
+        QMessageBox::warning(this,"Installationsplan",warning+"Der Moduswechsel erfordert ein Programmupdate.");
         return false;
     }
-    auto error = buildInstallationPlan(options,programs,variables,desired,plan);
-    if (!error.isEmpty()) { QMessageBox::warning(this,"Installationsplan",error); return false; }
-    if (plan.changes.isEmpty()) { QMessageBox::information(this,"Installationsplan","Keine Änderungen."); return false; }
-    QMessageBox confirm(QMessageBox::Question,"Änderungen prüfen",plan.changes.join("\n"),QMessageBox::Ok|QMessageBox::Cancel,this);
-    confirm.setInformativeText(simulation ? "Simulation lokal speichern?" : "Diese Änderungen auf der verbundenen CCU ausführen?");
-    confirm.setDefaultButton(QMessageBox::Cancel);
-    confirm.setDetailedText(plan.script);
-    return confirm.exec() == QMessageBox::Ok;
+    if (plan.changes.isEmpty()) {
+        QMessageBox::information(this,"Installationsplan",warning+"Keine Änderungen.");
+        return false;
+    }
+    auto checkPage=[this](int index,const QString &message) {
+        if (visited.contains(index)) return true;
+        QMessageBox::warning(this,"Änderungen prüfen",message+" Bitte prüfen Sie die Seite „"+
+                             navigation.item(index)->text()+"“ vor dem Speichern.");
+        navigation.setCurrentRow(index);
+        return false;
+    };
+    for (QString suffix : {"HK1-R-Liste","HK2-HKG-Liste"}) {
+        const auto key=options.prefix+suffix;
+        if (plan.variables.value(key).value(2)!=variables.value(key).value(2)
+            && !checkPage(3,"Die Kalenderzuordnung wird geändert.")) return false;
+    }
+    if (plan.programChanges && !checkPage(1,"Programme werden geändert.")) return false;
+    if (plan.variables!=variables && !checkPage(5,"Systemvariablen werden geändert.")) return false;
+    QMessageBox confirm(QMessageBox::Warning,"Änderungen bestätigen",{},QMessageBox::Yes|QMessageBox::No,this);
+    confirm.setTextFormat(Qt::PlainText);
+    confirm.setText(warning+(simulation ? "Änderungen der Simulation lokal speichern?" :
+        "Änderungen jetzt an die CCU übertragen?\nDiese Änderungen können nur durch Einspielen einer aktuellen Sicherung rückgängig gemacht werden."));
+    QStringList summary=plan.changes.mid(0,12);
+    if (summary.size()<plan.changes.size())
+        summary<<QString("… und %1 weitere Änderungen. Vollständige Liste unter Details.").arg(plan.changes.size()-summary.size());
+    confirm.setInformativeText(summary.join("\n"));
+    confirm.setDefaultButton(QMessageBox::No);
+    confirm.setEscapeButton(QMessageBox::No);
+    confirm.setDetailedText(plan.changes.join("\n")+"\n\n"+plan.script);
+    return confirm.exec()==QMessageBox::Yes;
 }
-
-
-

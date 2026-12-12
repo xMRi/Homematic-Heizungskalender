@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="ReleaseStatic|x64">
+      <Configuration>ReleaseStatic</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{E2B60241-03F8-4656-8EB2-4C3B55096C31}</ProjectGuid>
+    <Keyword>MakeFileProj</Keyword>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <VcpkgEnabled>false</VcpkgEnabled>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)out\windows-qt\$(Configuration)\</OutDir>
+    <OutDir Condition="'$(Configuration)'=='ReleaseStatic'">$(ProjectDir)out\vs-static\Release\</OutDir>
+    <IntDir>$(ProjectDir)out\msbuild\$(Configuration)\</IntDir>
+    <NMakeOutput>$(OutDir)$(ProjectName).exe</NMakeOutput>
+    <LocalDebuggerCommand>$(NMakeOutput)</LocalDebuggerCommand>
+    <LocalDebuggerWorkingDirectory>$(OutDir)</LocalDebuggerWorkingDirectory>
+    <NMakeBuildCommandLine>call "$(ProjectDir)VisualStudio.cmd" --build $(Configuration)</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>$(NMakeBuildCommandLine) --rebuild</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>$(NMakeBuildCommandLine) --clean</NMakeCleanCommandLine>
+    <QtInclude>$(QTDIR)\include</QtInclude>
+    <QtInclude Condition="'$(QTDIR)'==''">$(USERPROFILE)\AppData\Local\Temp\HeizkalenderQtSdk\include</QtInclude>
+    <QtInclude Condition="'$(Configuration)'=='ReleaseStatic'">$(TEMP)\HeizkalenderQtDependencies\x64-windows-static\include\Qt6</QtInclude>
+    <NMakeIncludeSearchPath>$(QtInclude);$(QtInclude)\QtCore;$(QtInclude)\QtGui;$(QtInclude)\QtWidgets;$(QtInclude)\QtNetwork;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
+    <AdditionalOptions>/std:c++17 /Zc:__cplusplus /utf-8 $(AdditionalOptions)</AdditionalOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="InstallationDialog.cpp" />
+    <ClCompile Include="RoomDialog.cpp" />
+    <ClCompile Include="InstallationPlan.cpp" />
+    <ClCompile Include="ConnectionProfiles.cpp" />
+    <ClCompile Include="ScriptEngine.cpp" />
+    <ClCompile Include="WGetEngine.cpp" />
+    <ClInclude Include="InstallationDialog.h" />
+    <ClInclude Include="InstallationPlan.h" />
+    <ClInclude Include="ConnectionProfiles.h" />
+    <ClInclude Include="ScriptEngine.h" />
+    <ClInclude Include="WGetEngine.h" />
+    <None Include="app.rc" />
+    <None Include="Devices.hsc" />
+    <None Include="Programs.hsc" />
+    <None Include="SysVars.hsc" />
+    <None Include="TestHeating.hsc" />
+    <None Include="TestSwitch.hsc" />
+    <None Include="UpdateProgram.hsc" />
+    <None Include="CMakeLists.txt" />
+    <None Include="static\CMakeLists.txt" />
+    <None Include="CMakePresets.json" />
+    <None Include="vcpkg.json" />
+    <None Include="VisualStudio.cmd" />
+    <None Include="README.md" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

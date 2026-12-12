@@ -2,6 +2,7 @@
 #pragma once
 #include "InstallationPlan.h"
 #include "WGetEngine.h"
+#include "ScriptEngine.h"
 #include <QtWidgets>
 
 class InstallationDialog : public QWidget {
@@ -11,22 +12,39 @@ protected:
     void openInstallation(Snapshot vars, Snapshot progs, bool simulate);
     void closeInstallation();
     bool review();
+    bool confirmDiscard();
+    void closeEvent(QCloseEvent *event) override;
     InstallationOptions options;
     InstallationPlan plan;
-    QTabWidget tabs;
+    QListWidget navigation;
+    QStackedWidget pages;
     QVBoxLayout *connectionLayout;
     QTableWidget devices;
-    QPushButton apply{"Änderungen prüfen"};
+    QPushButton apply{"Speichern"};
+    QLineEdit path;
+    QPushButton browse{"Ordner wählen …"};
+    ScriptEngine *connection=nullptr;
+    QStringList temperatureVariables, switchVariables;
     QLabel status;
 private:
     void reload();
     void refreshTables();
-    void addRoom();
+    void refreshPrograms();
+    void showVariable(int row);
+    void editRoom(int row);
+    void removeRoom();
+    void changeRoomReferences(const QString &oldKey, const QString &newKey);
+    void appendRoom(const QStringList &variable, const QString &info);
     void assignRooms();
+    void addResource();
+    QPushButton *addResourceButton;
+    void removeAssignment();
+    void saveAssignments();
     void readResources();
-    Snapshot variables, programs, desired;
-    QStringList resources;
+    Snapshot variables, programs, desired, initialValues;
     bool simulation = false;
+    QSet<int> visited;
+    void warnDowngrade();
     QWidget calendarForm;
     QComboBox mode;
     QLabel modeStatus;
@@ -39,6 +57,5 @@ private:
     QPushButton fetch{"Ressourcen laden"};
     int resourceRequest = 0;
     QTableWidget entries, programList, roomList, assignments;
-    QLineEdit path;
     QCheckBox force{"Programmupdate erzwingen"}, skip{"Programmupdate überspringen"};
 };

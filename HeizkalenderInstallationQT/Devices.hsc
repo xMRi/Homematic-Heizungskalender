@@ -21,3 +21,13 @@ foreach (datapoint, dom.GetObject(ID_DATAPOINTS).EnumUsedNames())
     }
   }
 }
+!// Nur die Namen der für Raumzuordnungen nutzbaren Systemvariablen lesen.
+string varId;
+foreach(varId, dom.GetObject(ID_SYSTEM_VARIABLES).EnumIDs()) {
+  object sv = dom.GetObject(varId);
+  if ((sv.ValueType()==ivtFloat) && (sv.ValueSubType()==istGeneric)) {
+    WriteLine("TEMPVAR\t" # sv.Name());
+  } elseif ((sv.ValueType()==ivtBinary) && (sv.ValueSubType()==istBool)) {
+    WriteLine("SWITCHVAR\t" # sv.Name());
+  }
+}

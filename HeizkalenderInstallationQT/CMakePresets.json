@@ -5,6 +5,7 @@
       "name": "windows-static",
       "displayName": "Windows x64 (Qt statisch)",
       "generator": "Ninja",
+      "environment": { "ComSpec": "$penv{SystemRoot}\\System32\\cmd.exe" },
       "binaryDir": "${sourceDir}/out/windows-static",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
       "architecture": { "value": "x64", "strategy": "external" },
@@ -12,7 +13,22 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded",
-        "VCPKG_TARGET_TRIPLET": "x64-windows-static"
+        "VCPKG_TARGET_TRIPLET": "x64-windows-static",
+        "HEIZKALENDER_STATIC": "ON"
+      }
+    },
+    {
+      "name": "vs-static",
+      "displayName": "Visual Studio 2026 – Release x64 (Qt statisch)",
+      "inherits": "windows-static",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/out/vs-static/build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": null,
+        "CMAKE_CONFIGURATION_TYPES": "Release",
+        "VCPKG_INSTALLED_DIR": "$env{TEMP}/HeizkalenderQtDependencies",
+        "CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE": "${sourceDir}/out/vs-static/Release"
       }
     },
     {
@@ -24,6 +40,7 @@
     }
   ],
   "buildPresets": [
+    { "name": "vs-static", "configurePreset": "vs-static", "configuration": "Release" },
     { "name": "windows-static", "configurePreset": "windows-static" },
     { "name": "desktop", "configurePreset": "desktop" }
   ]

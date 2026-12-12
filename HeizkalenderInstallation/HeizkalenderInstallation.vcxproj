@@ -254,6 +254,12 @@
     <Text Include="res\SYSVARS-InitValues.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="CopyHeizkalenderScripts" AfterTargets="Build">
+    <ItemGroup>
+      <HeizkalenderScript Include="$(ProjectDir)..\Skripte\*.hsc" />
+    </ItemGroup>
+    <Copy SourceFiles="@(HeizkalenderScript)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
 </Project>

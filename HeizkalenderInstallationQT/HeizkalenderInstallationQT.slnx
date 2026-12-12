@@ -1,0 +1,9 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <BuildType Name="ReleaseStatic" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="HeizkalenderInstallationQT.vcxproj" Id="e2b60241-03f8-4656-8eb2-4c3b55096c31" />
+</Solution>

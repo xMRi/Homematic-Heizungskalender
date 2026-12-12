@@ -3,13 +3,53 @@
 #include "InstallationDialog.h"
 #include "ConnectionProfiles.h"
 
+// Standarddialoge auch bei einem statischen Qt ohne Sprachpakete übersetzen.
+class GermanButtons final : public QTranslator {
+public:
+    bool isEmpty() const override { return false; }
+    QString translate(const char *context, const char *source, const char *, int) const override
+    {
+        const QByteArrayView scope(context);
+        if (scope!="QPlatformTheme" && scope!="QDialogButtonBox" && scope!="QMessageBox"
+            && scope!="QInputDialog" && scope!="QFileDialog") return {};
+        static const QMap<QString,QString> labels{
+            {"Cancel","Abbrechen"},{"Yes","Ja"},{"No","Nein"},{"Save","Speichern"},
+            {"Close","Schließen"},{"Open","Öffnen"},{"Retry","Wiederholen"},
+            {"Show Details...","Details anzeigen …"},{"Hide Details...","Details ausblenden …"},
+            {"Choose","Auswählen"},{"Select Folder","Ordner auswählen"}
+        };
+        auto key=QString::fromUtf8(source);
+        const bool shortcut=key.contains('&');
+        auto label=labels.value(key.remove('&'));
+        if (shortcut && !label.isEmpty()) label.prepend('&');
+        return label;
+    }
+};
+
+static QString startupDirectory()
+{
+    QString path=QDir(":/scripts").exists() ? QStringLiteral(":/scripts") : QCoreApplication::applicationDirPath();
+    for (const auto &arg : QCoreApplication::arguments().mid(1)) {
+        if (!arg.startsWith('-') && !arg.startsWith('/')) continue;
+        const auto key=arg.mid(1).section(':',0,0).toLower();
+        if (key=="scripts" || key=="skripte" || key=="scripte")
+            path=arg.section(':',1).trimmed();
+    }
+    return path.isEmpty() ? QString() : QDir(path).absolutePath();
+}
+
 class InstallationWindow : public InstallationDialog {
 public:
     InstallationWindow()
     {
         setWindowTitle("HeizkalenderInstallationQT");
+        auto *connectionRow = new QHBoxLayout;
+        connectionLayout->insertLayout(0, connectionRow);
         auto *form = new QFormLayout;
-        connectionLayout->insertLayout(0,form);
+        connectionRow->addLayout(form, 1);
+        auto *logo = new QLabel;
+        logo->setPixmap(QPixmap(":/installer/logo.png"));
+        connectionRow->addWidget(logo, 0, Qt::AlignTop | Qt::AlignRight);
         prefix.setPlaceholderText("Leer für die Standardinstallation");
         host.setEditable(true);
         host.setInsertPolicy(QComboBox::NoInsert);
@@ -23,14 +63,41 @@ public:
         password.setEchoMode(QLineEdit::Password);
         form->addRow("Passwort",&password);
         form->addRow("Präfix für Variablen und Programme", &prefix);
-        form->addRow(&load,&simulate);
-        options.directory = QCoreApplication::applicationDirPath();
-        for (const auto &arg : QCoreApplication::arguments()) {
-            if (arg.startsWith("-scripts:",Qt::CaseInsensitive) || arg.startsWith("-scripte:",Qt::CaseInsensitive))
-                options.directory = arg.section(':',1);
-            if (arg=="-force" || arg=="-updateerzwingen") options.force=true;
-            if (arg=="-noupdate" || arg=="-keinupdate") options.skipPrograms=true;
+        auto *paths = new QHBoxLayout;
+        paths->addWidget(&path);
+        paths->addWidget(&browse);
+        form->addRow("Skriptverzeichnis",paths);
+        connect(&browse,&QPushButton::clicked,this,[this] {
+            const auto start = path.text()==":/scripts" ? QCoreApplication::applicationDirPath() : path.text();
+            const auto dir = QFileDialog::getExistingDirectory(this,"Skriptverzeichnis",start);
+            if (!dir.isEmpty()) path.setText(dir);
+        });
+        form->addRow(&load);
+        options.directory = startupDirectory();
+        for (const auto &arg : QCoreApplication::arguments().mid(1)) {
+            if (!arg.startsWith('-') && !arg.startsWith('/')) continue;
+            const auto key=arg.mid(1).section(':',0,0).toLower();
+            if (key=="force" || key=="updateerzwingen") options.force=true;
+            if (key=="noupdate" || key=="keinupdate") options.skipPrograms=true;
+            if (key=="simulation") simulationMode=true;
+            if (key=="export") exportPrograms=true;
         }
+        auto *version=new QLabel;
+        auto font=version->font();
+        font.setBold(true);
+        version->setFont(font);
+        connectionLayout->addWidget(version);
+        auto updateVersion=[this,version] {
+            const auto stand=readScriptPackage(path.text()).newest;
+            version->setText(QString("Version %1 - Softwarestand vom: %2")
+                .arg(QCoreApplication::applicationVersion().section('.',0,2),
+                     stand.isValid() ? stand.toString("dd.MM.yyyy") : "nicht ermittelbar"));
+        };
+        path.setText(options.directory);
+        updateVersion();
+        connect(&path,&QLineEdit::editingFinished,this,updateVersion);
+        connect(&browse,&QPushButton::clicked,this,updateVersion);
+        connect(&load,&QPushButton::clicked,this,updateVersion);
         for (auto *edit : {&prefix,&user,&password})
             connect(edit,&QLineEdit::textChanged,this,[this]{ reset(); });
         connect(&host,&QComboBox::currentTextChanged,this,[this]{ reset(); });
@@ -38,9 +105,24 @@ public:
         connect(&host,&QComboBox::activated,this,[this](int index){ selectProfile(index); });
         connect(&port,&QSpinBox::valueChanged,this,[this]{ reset(); });
         connect(&secure,&QCheckBox::toggled,this,[this](bool on){reset(); port.setValue(on ? 44381 : 8181);});
-        connect(&simulate,&QPushButton::clicked,this,[this]{ beginSimulation(); });
-        connect(&load,&QPushButton::clicked,this,[this]{ beginConnection(); });
         connect(&apply,&QPushButton::clicked,this,[this]{ if (review()) save(); });
+        if (simulationMode) {
+            setWindowTitle("HeizkalenderInstallationQT – Simulation");
+            for (int i=0;i<5;++i) form->setRowVisible(i,false);
+            load.setText("Simulation neu laden");
+            connect(&load,&QPushButton::clicked,this,[this] {
+                if (!confirmDiscard()) return;
+                if (!prefix.isEnabled()) reset();
+                else beginSimulation();
+            });
+            beginSimulation();
+            return;
+        }
+        connect(&load,&QPushButton::clicked,this,[this] {
+            if (connection) {
+                if (confirmDiscard()) reset();
+            } else beginConnection();
+        });
         profiles=loadProfiles();
         populateHosts();
         if (!profiles.isEmpty()) selectProfile(0);
@@ -81,19 +163,39 @@ private:
         if (!saveProfiles(profiles)) status.setText(status.text()+" · Verbindungsprofil konnte nicht gespeichert werden.");
         else if (!passwordSaved) status.setText(status.text()+" · Bitte das Passwort beim nächsten Start erneut eingeben.");
     }
+    void setConnected(bool active)
+    {
+        for (QWidget *widget : QList<QWidget *>{&host,&user,&password,&prefix,&secure,&port})
+            widget->setEnabled(!active);
+        load.setText(active ? (connection ? "Verbindung trennen" : "Simulation schließen")
+                            : (simulationMode ? "Simulation neu laden" : "Verbinden mit der CCU"));
+    }
     void reset()
     {
         if (connection) connection->deleteLater();
         connection = nullptr;
+        setConnected(false);
         localVars.clear();
         localPrograms.clear();
         closeInstallation();
         options.prefix=prefix.text();
         status.clear();
     }
+    bool selectDirectory()
+    {
+        QDir directory(path.text().trimmed());
+        const auto package=readScriptPackage(path.text());
+        if (!package.error.isEmpty()) {
+            QMessageBox::critical(this,"Skripte prüfen",package.error);
+            path.setFocus();
+            return false;
+        }
+        options.directory=directory.absolutePath();
+        return true;
+    }
     bool matches(const QString &name, bool program) const
     {
-        return !name.isEmpty() && name.startsWith(program ? options.prefix : options.prefix+"HK");
+        return program ? matchesProgram(name,options.prefix) : name.startsWith(options.prefix+"HK");
     }
     Snapshot scoped(const Snapshot &source,bool program) const
     {
@@ -105,6 +207,7 @@ private:
     void beginSimulation()
     {
         reset();
+        if (!selectDirectory()) return;
         QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"xMRi-Software","HeizkalenderInstallationQT");
         const auto stored = settings.value("Simulation/Snapshot").toByteArray();
         if (!stored.isEmpty()) {
@@ -117,13 +220,29 @@ private:
             }
         }
         openInstallation(scoped(localVars,false),scoped(localPrograms,true),true);
+        setConnected(true);
         status.setText("Simulation geöffnet");
     }
     void beginConnection()
     {
         reset();
+        if (!selectDirectory()) return;
         QUrl url;
         url.setScheme(secure.isChecked() ? "https" : "http");
+        const QString address=host.currentText().trimmed();
+        if (address.contains("://")) {
+            const QUrl input(address);
+            if (!input.isValid() || (input.scheme()!="http" && input.scheme()!="https")
+                || !input.userInfo().isEmpty() || input.hasQuery() || input.hasFragment()
+                || (!input.path().isEmpty() && input.path()!="/" && input.path()!="/rega.exe")) {
+                status.setText("Bitte CCU-Host oder HTTP(S)-Adresse mit optionalem Port angeben.");
+                return;
+            }
+            secure.setChecked(input.scheme()=="https");
+            if (input.port()>0) port.setValue(input.port());
+            host.setEditText(input.host());
+            url.setScheme(input.scheme());
+        }
         url.setHost(host.currentText().trimmed());
         url.setPort(port.value());
         url.setPath("/rega.exe");
@@ -141,7 +260,7 @@ private:
     }
     void readPage(int index)
     {
-        const QStringList files = {":/SysVars.rega",":/Programs.rega",":/Devices.rega"};
+        const QStringList files = {":/SysVars.hsc",":/Programs.hsc",":/Devices.hsc"};
         QFile file(files.at(index));
         if (!file.open(QIODevice::ReadOnly)) { failed(file.errorString()); return; }
         auto query = file.readAll();
@@ -156,6 +275,11 @@ private:
             for (const auto &line : data.split('\n')) {
                 if (line.isEmpty()) continue;
                 auto values = line.split('\t');
+                if (index==2 && values.size()==2 && (values[0]=="TEMPVAR" || values[0]=="SWITCHVAR")) {
+                    auto &names = values[0]=="TEMPVAR" ? temperatureVariables : switchVariables;
+                    names.append(QString::fromLatin1(values[1]));
+                    continue;
+                }
                 if (values.size() < (index==0 ? 8 : index==1 ? 5 : 6) || (index<2 && values[0].toInt()<=0)) {
                     failed("Unvollständiger Datensatz beim Einlesen der CCU.");
                     return;
@@ -183,7 +307,30 @@ private:
             openInstallation(localVars,localPrograms,false);
             status.setText(QString("CCU-Daten geladen · %1 Programme").arg(localPrograms.size()));
             rememberConnection();
+            setConnected(true);
+            if (exportPrograms) exportScripts();
         });
+    }
+    void exportScripts()
+    {
+        QTemporaryDir directory(QDir::tempPath()+"/HeizkalenderInstallationQT-XXXXXX");
+        if (!directory.isValid()) {
+            status.setText("Exportverzeichnis konnte nicht erstellt werden.");
+            return;
+        }
+        for (const auto &program : std::as_const(localPrograms)) {
+            if (program.value(4).isEmpty()) continue;
+            QString name=program.value(1);
+            name.replace(QRegularExpression(R"([\\/:*?"<>|\x00-\x1f])"),"_");
+            QFile file(directory.filePath("Program_"+program.value(0)+"_"+name.left(120)+".hsc"));
+            const auto data=program.value(4).toLatin1();
+            if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly) || file.write(data)!=data.size() || !file.flush()) {
+                status.setText("Programmexport fehlgeschlagen: "+file.errorString());
+                return;
+            }
+        }
+        directory.setAutoRemove(false);
+        status.setText(status.text()+" · Export: "+QDir::toNativeSeparators(directory.path()));
     }
     void failed(const QString &message)
     {
@@ -200,6 +347,8 @@ private:
                 setEnabled(true);
                 status.setText(error.isEmpty() ? "Aktualisierung abgeschlossen. Bitte CCU-Daten neu laden." :
                     "Aktualisierung unterbrochen. Bitte CCU-Daten neu laden. " + error);
+                if (error.isEmpty()) QMessageBox::information(this,"CCU aktualisiert",status.text());
+                else QMessageBox::critical(this,"CCU-Aktualisierung fehlgeschlagen",status.text());
             });
             return;
         }
@@ -227,18 +376,41 @@ private:
         status.setText("Simulation gespeichert");
     }
     Snapshot localVars, localPrograms;
-    ScriptEngine *connection=nullptr;
     QList<ConnectionProfile> profiles;
     QComboBox host;
     QLineEdit prefix, user, password;
     QCheckBox secure;
     QSpinBox port;
-    QPushButton load{"CCU-Daten laden"}, simulate{"Simulation öffnen"};
+    bool exportPrograms=false, simulationMode=false;
+    QPushButton load{"Verbinden mit der CCU"};
 };
 
 int main(int argc,char **argv)
 {
     QApplication app(argc,argv);
+    app.setApplicationVersion(HK_VERSION);
+    GermanButtons buttons;
+    app.installTranslator(&buttons);
+    QTranslator german;
+    if (german.load("qtbase_de",QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
+        app.installTranslator(&german);
+    app.setWindowIcon(QIcon(":/installer/HeizkalenderInstallation.ico"));
+    const auto package=readScriptPackage(startupDirectory());
+    if (!package.error.isEmpty()) {
+        QMessageBox::critical(nullptr,"Heizkalender – Skripte prüfen",package.error);
+        return EXIT_FAILURE;
+    }
+    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"xMRi-Software","HeizkalenderInstallationQT");
+    if (settings.value("General/ShowWarning",true).toBool()) {
+        QMessageBox notice(QMessageBox::Information,"Heizkalender-Installation",
+            "Dieses Programm wird als Freeware zur Verfügung gestellt. Die Nutzung erfolgt auf eigene Verantwortung. "
+            "Eine Gewährleistung sowie eine Haftung für direkte oder indirekte Schäden sind ausgeschlossen.\n\n"
+            "Bitte erstellen Sie vor Änderungen eine aktuelle Sicherung der CCU.",QMessageBox::Ok);
+        auto *hide=new QCheckBox("Warnung nicht erneut anzeigen");
+        notice.setCheckBox(hide);
+        notice.exec();
+        if (hide->isChecked()) settings.setValue("General/ShowWarning",false);
+    }
     InstallationWindow window;
     window.resize(1080,760);
     window.show();

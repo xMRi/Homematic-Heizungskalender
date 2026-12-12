@@ -1,12 +1,12 @@
 
-!// Ausgabe alle Programme: Id, Name, Beschreibung, Aktiv, Script
+!// Ausgabe der passenden Heizkalender-Programme und globalen Tools
 string vrp="";
 string sProgramId;
 foreach(sProgramId, dom.GetObject(ID_PROGRAMS).EnumUsedIDs()) {
   object oProgram = dom.GetObject(sProgramId);
   if (oProgram) {
     string sName = oProgram.Name();
-    if ((vrp!="") && (!sName.StartsWith(vrp))){
+    if ((!sName.StartsWith(vrp # "HK-")) && (!sName.StartsWith(vrp # "Tool-")) && (!sName.StartsWith("Tool-"))){
       continue;
     }
     string sDesc = oProgram.PrgInfo().Trim();

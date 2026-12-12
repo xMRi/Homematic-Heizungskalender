@@ -151,6 +151,21 @@ Die Argumente können auch unter **Projekteigenschaften → Debuggen → Befehls
 | `-noupdate`, `-keinupdate` | Überspringt Programmupdates. |
 | `-export` | Exportiert gelesene CCU-Programmskripte als HSC-Dateien in einen eigenen Unterordner im temporären Verzeichnis. Der Pfad erscheint in der Statuszeile. |
 
+## CCU-Protokolle
+
+Bei einer echten CCU-Verbindung schreibt der Installer automatisch vier Diagnoseprotokolle in das temporäre Verzeichnis von Qt. Unter Windows ist das üblicherweise `%TEMP%`, unter Linux `$TMPDIR` oder `/tmp`.
+
+| Datei | Inhalt |
+| --- | --- |
+| `HeizkalenderInstallationQT_SysVars.log` | Eingelesene Systemvariablen |
+| `HeizkalenderInstallationQT_Programs.log` | Eingelesene Programme |
+| `HeizkalenderInstallationQT_Devices.log` | Gerätedaten und mögliche Temperatur- und Schaltvariablen |
+| `HeizkalenderInstallationQT_Update.log` | Bestätigtes ReGa-Skript unmittelbar vor dem Senden |
+
+Jede erfolgreiche Abfrage ersetzt das zugehörige Leseprotokoll. Die Update-Datei bleibt bis zum nächsten Sendeversuch erhalten. Ob das Update erfolgreich war, zeigt der Installer an. Bei einem Schreibfehler erscheint eine Warnung und der Vorgang läuft weiter. Die Simulation lässt alle vier Dateien unverändert.
+
+**Die Protokolle können Kalenderzugangsdaten und API-Tokens im Klartext enthalten.** Vor der Weitergabe vertrauliche Daten entfernen und die Dateien nach der Diagnose löschen.
+
 ## Verbinden und speichern
 
 Beim Start prüft der Installer alle zehn Pflichtskripte im angegebenen Verzeichnis. Ein fehlender oder ungültiger Skriptsatz beendet den Start mit einer Dateiliste. Ein expliziter Pfad hat Vorrang vor dem EXE-Verzeichnis. Beim Verbinden und vor dem Speichern erfolgt die Prüfung erneut.

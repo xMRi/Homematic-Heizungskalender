@@ -20,6 +20,35 @@
 #include "ScriptEngine.h"
 #include "InstallationDialog.h"
 #include "ConnectionProfiles.h"
+#include <QSaveFile>
+
+// Wie in der MFC-Version je Abfrage den letzten Stand im temporären Verzeichnis aufbewahren.
+// Erst nach vollständigem Schreiben das bisherige Protokoll ersetzen.
+static bool writeCcuLog(QString const& path, QByteArray const& data)
+{
+	// In gemeinsam genutzten Temp-Verzeichnissen keinen fremden Verknüpfungen folgen.
+	if (QFileInfo(path).isSymLink())
+		return false;
+	QSaveFile file(path);
+	if (!file.open(QIODevice::WriteOnly))
+		return false;
+#ifdef Q_OS_UNIX
+	// Die Daten können Zugangsdaten des Kalenders enthalten.
+	if (!file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner))
+		return false;
+#endif
+	return file.write(data) == data.size() && file.commit();
+}
+
+// Ein Protokollfehler soll die laufende CCU-Abfrage oder Aktualisierung nicht abbrechen.
+static void logCcuData(QWidget* parent, QString const& name, QByteArray const& data)
+{
+	auto const path = QDir::temp().filePath("HeizkalenderInstallationQT_" + name + ".log");
+	if (!writeCcuLog(path, data))
+		QMessageBox::warning(parent, "CCU-Protokoll",
+							 "Protokoll konnte nicht geschrieben werden. Der Vorgang wird fortgesetzt.\n" +
+								 QDir::toNativeSeparators(path));
+}
 
 // Standarddialoge auch bei einem statischen Qt ohne Sprachpakete übersetzen.
 class GermanButtons final : public QTranslator
@@ -394,6 +423,8 @@ private:
 				failed(error);
 				return;
 			}
+			// Die vollständige ReGa-Ausgabe vor dem Aufteilen und Dekodieren sichern.
+			logCcuData(this, QStringList{"SysVars", "Programs", "Devices"}.at(index), data);
 			for (auto const& line : data.split('\n'))
 			{
 				if (line.isEmpty())
@@ -493,7 +524,10 @@ private:
 		if (connection)
 		{
 			setEnabled(false);
-			connection->execute(plan.script.toLatin1(), [this](QByteArray, QString error)
+			// Auch bei einem Verbindungsabbruch soll das gesendete Skript zur Prüfung vorliegen.
+			auto const script = plan.script.toLatin1();
+			logCcuData(this, "Update", script);
+			connection->execute(script, [this](QByteArray, QString error)
 			{
 				// Auch bei einem Fehler können bereits einzelne Befehle ausgeführt worden sein. Deshalb neu einlesen.
 				reset();

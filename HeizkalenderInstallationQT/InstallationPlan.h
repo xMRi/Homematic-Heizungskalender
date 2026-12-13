@@ -26,13 +26,20 @@
 // für die CCU und der erwartete Datenbestand für die Simulation.
 struct InstallationPlan
 {
-	QStringList changes;
+	struct Change
+	{
+		QString action;
+		QString variableName;
+	};
+	QList<Change> changes;
 	QString script;
 	CListPrograms programs;
 	CListSystemVariables variables;
 	QStringList newerPrograms;
 	bool programsSkipped = false;
-	bool programChanges = false;
+
+	void addChange(QString const& action, QString const& variableName = {});
+	QString details() const;
 };
 
 // Auswahl auf den Dialogseiten und vorgemerkte Namensänderungen für den nächsten Abgleich.

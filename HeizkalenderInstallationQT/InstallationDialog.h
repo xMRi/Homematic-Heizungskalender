@@ -29,6 +29,7 @@ class InstallationDialog : public QWidget
 {
 public:
 	InstallationDialog();
+	void restoreWindowGeometry(QByteArray const& geometry);
 
 protected:
 	void openInstallation(CListSystemVariables vars, CListPrograms progs, bool simulate);
@@ -42,6 +43,7 @@ protected:
 	QListWidget navigation;
 	QStackedWidget pages;
 	QVBoxLayout* connectionLayout;
+	void alignConnectionFields(QFormLayout* form, QVBoxLayout* column);
 	QTableWidget devices;
 	QPushButton apply{"Speichern"};
 	QLineEdit path;
@@ -51,6 +53,7 @@ protected:
 	QLabel status;
 
 private:
+	QScrollArea* settingsScroll;
 	void reload();
 	void refreshTables();
 	void refreshPrograms();
@@ -71,8 +74,6 @@ private:
 	CListSystemVariables variables, desired, initialValues;
 	CListPrograms programs;
 	bool simulation = false;
-	// Besuchte Seiten merken, damit review vor ungeprüften Änderungen warnen kann.
-	QSet<int> visited;
 	void warnDowngrade();
 	QWidget calendarForm;
 	QComboBox mode;

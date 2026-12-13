@@ -118,7 +118,7 @@ void CDataSystemVariable::InitNeuerRaum(QString const& strName, QString const& r
 	*this = CDataSystemVariable{};
 	m_strName = strName;
 	m_strContent = "0;H;IP;20;0;30;Heizgruppe: " + strName.mid(roomPrefix.size());
-	m_strDescription = "Raumbeschreibung für HK-Skript 2+3";
+	m_strDescription = "Raumbeschreibung für alle HK-Skripte";
 	m_dataType = DataType::ivtString;
 	m_dataSubType = DataSubType::istChar8859;
 	m_bNew = m_bProtocoll = m_bVisible = true;

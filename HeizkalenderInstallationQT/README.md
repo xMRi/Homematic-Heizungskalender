@@ -70,6 +70,8 @@ msbuild .\HeizkalenderInstallationQT.slnx /p:Configuration=ReleaseStatic /p:Plat
 
 Der Qt-Build liest Icon, Logo, Programmvorlagen und Variablen aus [res](res). Die auf der CCU zu installierenden Skripte kommen weiterhin aus `..\Skripte`. Der MFC-Projektordner wird nur für einen manuellen Abgleich benötigt.
 
+Fehlt im statischen Qt unter Windows der PNG-Decoder, bindet CMake [WindowsPng.cpp](WindowsPng.cpp) direkt in die EXE ein. Qt liest dann unter anderem das Logo und die Mauszeiger zum Ändern der Spaltenbreite über die Windows Imaging Component. Dafür ist kein neuer Build der Qt-Bibliotheken erforderlich.
+
 Die **Vorgaben der Systemvariablen** stehen in [res/SYSVARS-InitValues.txt](res/SYSVARS-InitValues.txt). Die Felder sind durch Tabulatoren getrennt. Leere Felder, insbesondere leere Anfangswerte, müssen erhalten bleiben. Die Datei in Latin-1 speichern. Die erste Spalte wird beim Einlesen zurückgesetzt. Die tatsächliche ID vergibt die CCU. Nach Änderungen den Installer neu bauen.
 
 [SyncResources.ps1](SyncResources.ps1) kopiert geänderte Dateien von MFC nach Qt. Zuerst im Qt-Projektverzeichnis die Vorschau aufrufen. Der zweite Befehl überschreibt abweichende Qt-Kopien einschließlich der Systemvariablen. Er löscht keine zusätzlichen Dateien und ändert die Qt-Version nicht.
@@ -168,6 +170,8 @@ Jede erfolgreiche Abfrage ersetzt das zugehörige Leseprotokoll. Die Update-Date
 
 ## Verbinden und speichern
 
+Beim ersten Start öffnet sich das Hauptfenster mittig auf dem Bildschirm. Beim Beenden merkt sich der Installer Größe, Position und Maximierung für den nächsten Start. Die Mindestgröße richtet sich nach dem Platzbedarf der Einstellungen. Ist der Bildschirm kleiner, lässt sich die Seite scrollen.
+
 Beim Start prüft der Installer alle zehn Pflichtskripte im angegebenen Verzeichnis. Ein fehlender oder ungültiger Skriptsatz beendet den Start mit einer Dateiliste. Ein expliziter Pfad hat Vorrang vor dem EXE-Verzeichnis. Beim Verbinden und vor dem Speichern erfolgt die Prüfung erneut.
 
 Sind installierte Programme neuer, werden Programmupdates für die gesamte Installation übersprungen. Nur **Programmupdate erzwingen** bzw. `-force` hebt diese Sperre auf. Ein erzwungener Downgrade wird vor der Übertragung ausdrücklich angezeigt. Änderungen an Systemvariablen bleiben unabhängig davon möglich. Prüfen Sie die betroffenen Seiten und erstellen Sie vor der Übertragung eine aktuelle CCU-Sicherung.
@@ -186,4 +190,6 @@ Das Skriptverzeichnis lässt sich unter dem Präfix auswählen. Nach erfolgreich
 
 Unter **Räume** öffnet ein Doppelklick den Raumdialog. **Test** liest je nach Modus Temperaturen und Schaltzustände von der CCU ab. In der Simulation ist der Test deaktiviert. Unter **Kalenderzuordnung** öffnet ein Doppelklick die Raumauswahl mit Kontrollkästchen.
 
-**Speichern** zeigt die geplanten Änderungen. Erst die Bestätigung überträgt sie an die CCU oder speichert die Simulation. Nach Erfolg schließt sich der Installer. Bei einem Übertragungsfehler können bereits Änderungen erfolgt sein. Der Entwurf bleibt zur Prüfung sichtbar. Vor dem nächsten Versuch die Verbindung trennen und die CCU neu einlesen. Beim **Abbrechen** bleiben ausstehende Änderungen erhalten, bis Sie das Verwerfen bestätigen. Die Verbindungshistorie wird bereits nach erfolgreichem Einlesen gespeichert.
+**Speichern** zeigt die geplanten Änderungen, ohne dass Sie zuvor alle Seiten öffnen müssen. Unter **Details** steht die vollständige Liste. Bei Programmen sehen Sie die Aktion und den Namen, bei neuen oder geänderten Variablen zusätzlich den neuen Inhalt. Dieser kann Zugangsdaten enthalten. Das ReGa-Skript finden Sie nach Bestätigung im Update-Protokoll der CCU-Verbindung.
+
+Erst die Bestätigung überträgt die Änderungen an die CCU oder speichert die Simulation. Nach Erfolg schließt sich der Installer. Bei einem Übertragungsfehler können bereits Änderungen erfolgt sein. Der Entwurf bleibt zur Prüfung sichtbar. Vor dem nächsten Versuch die Verbindung trennen und die CCU neu einlesen. Beim **Abbrechen** bleiben ausstehende Änderungen erhalten, bis Sie das Verwerfen bestätigen. Die Verbindungshistorie wird bereits nach erfolgreichem Einlesen gespeichert.

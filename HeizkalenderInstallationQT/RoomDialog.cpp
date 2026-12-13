@@ -96,6 +96,14 @@ namespace
 				type.addItem(code + " – Klassik-Thermostate", code);
 			type.addItem("SW – Sonstige", "SW");
 			form->addRow("Gerätetyp", &type);
+			// Wie in IDD_ROOM eine breite Spalte für Namen und Listen und eine schmale für Zahlen.
+			form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+			auto const spins = findChildren<QAbstractSpinBox*>();
+			int width = 0;
+			for (auto* spin : spins)
+				width = qMax(width, spin->sizeHint().width());
+			for (auto* spin : spins)
+				spin->setFixedWidth(width);
 			auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
 			auto* test = buttons->addButton("Test", QDialogButtonBox::ActionRole);
 			test->setEnabled(connection != nullptr);
@@ -379,7 +387,7 @@ void InstallationDialog::appendRoom(CDataSystemVariable const& variable, QString
 							 room.m_strMode,
 							 locale().toString(room.m_dblTemp, 'f', 1),
 							 locale().toString(room.m_dblTempG, 'f', 1),
-							 locale().toString(room.m_dblFaktor, 'f', 1),
+							 locale().toString(room.m_dblFaktor, 'f', 2),
 							 QString::number(room.m_iVBegin),
 							 QString::number(room.m_iVEnde),
 							 room.m_strAktor,
@@ -498,6 +506,9 @@ void InstallationDialog::editRoom(int row)
 	QString const encoded = changed.GetAsString(defaultBase);
 	if (create || encoded != room.GetAsString(defaultBase))
 		variable.SetContent(encoded);
+	// Bei einer manuellen Umbenennung schreibt das Original auch die Raumeinstellungen.
+	if (!create && newKey != key)
+		variable.m_bModified = true;
 	desired.insert(newKey, variable);
 	refreshTables();
 	for (int i = 0; i < roomList.rowCount(); ++i)

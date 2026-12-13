@@ -126,6 +126,8 @@ void UpdateSystemVariables(InstallationOptions const& options, CListSystemVariab
 		auto row = it.value();
 		row.m_strName = name;
 		row.m_bModifiedName = name != it.key();
+		if (row.m_bModifiedName)
+			row.m_bModified = true;
 		auto const definition = next.value(name);
 		if (!definition.m_strName.isEmpty())
 		{
@@ -135,8 +137,6 @@ void UpdateSystemVariables(InstallationOptions const& options, CListSystemVariab
 				row.m_id = it->m_id;
 				row.m_strContentOld = row.m_strContent = it->m_strContent;
 			}
-			else if (row.m_dataSubType != DataSubType::istAlarm)
-				row.m_strDescription = definition.m_strDescription;
 			if (!definition.m_bVisible && name.contains("-Log"))
 				row.m_bVisible = false;
 		}
@@ -449,6 +449,9 @@ QMap<QString, ProgramUpdate> UpdatePrograms(InstallationOptions const& options, 
 	return result;
 }
 
+// Trennung zwischen den einzelnen ReGa-Blöcken wie in UpdateCCU.
+static QString const separator = "\n!//##########################################################\n";
+
 // Für jedes zu ändernde Programm den externen Skripttext in die passende ReGa-Vorlage einsetzen.
 static QString planPrograms(InstallationOptions const& options, InstallationPlan& plan)
 {
@@ -457,24 +460,17 @@ static QString planPrograms(InstallationOptions const& options, InstallationPlan
 	if (!error.isEmpty())
 		return error;
 	plan.programsSkipped = !options.force && (options.skipPrograms || !plan.newerPrograms.isEmpty());
-	for (auto it = updates.cbegin(); it != updates.cend(); ++it)
+	for (auto const& [name, update] : updates.asKeyValueRange())
 	{
-		auto const& update = it.value();
 		if (!update.error.isEmpty())
 			return update.error;
 		if (update.action == ProgramUpdate::Ignore || update.action == ProgramUpdate::Keep)
 			continue;
-		QString const name = it.key();
 		QString const base = name.mid(options.prefix.size());
 		auto const existing = plan.programs.value(name);
 		QString code = update.code;
-		// Die mitgelieferten UTF-8-Skripte verwenden Gedankenstriche in Kommentarzeilen.
-		static QRegularExpression const commentLine(R"(^\s*!//)");
-		QStringList lines = code.split('\n');
-		for (auto& line : lines)
-			if (line.contains(QChar(0x2014)) && commentLine.match(line).hasMatch())
-				line.replace(QChar(0x2014), '-');
-		code = lines.join('\n');
+		// CStringA im deutschen MFC-Build kodiert den Gedankenstrich der Skriptkommentare als 0x97.
+		code.replace(QChar(0x2014), QChar(0x97));
 		code.replace("string vrp=\"\";", "string vrp=" + regaString(options.prefix) + ";");
 		// Zum Anlegen werden auch die Auslöser benötigt. Beim Update bleibt das vorhandene Programm erhalten.
 		bool const recreate = update.action != ProgramUpdate::Update;
@@ -482,6 +478,11 @@ static QString planPrograms(InstallationOptions const& options, InstallationPlan
 		if (!tmpl.open(QIODevice::ReadOnly))
 			return "Programmvorlage fehlt: " + tmpl.fileName();
 		QString statement = decoded(tmpl.readAll());
+		// In MFC ist die Updatevorlage ein C++-Rohstring mit LF, die Create-Vorlagen sind Dateien.
+		if (!recreate)
+			statement.replace("\r\n", "\n");
+		if (statement.isEmpty())
+			return "Programmvorlage fehlt: " + name;
 		int const id = existing.m_id;
 		if (!existing.m_strName.isEmpty() && id <= 0)
 			return "Ungültige Programm-ID: " + name;
@@ -490,12 +491,11 @@ static QString planPrograms(InstallationOptions const& options, InstallationPlan
 			statement.replace("%2%", regaString(options.prefix).sliced(1, regaString(options.prefix).size() - 2));
 		QString const literal = regaString(code);
 		statement.replace(recreate ? "%3%" : "%2%", literal.mid(1, literal.size() - 2));
-		plan.script += statement + '\n';
-		plan.programChanges = true;
-		plan.changes << (update.action == ProgramUpdate::Replace ? "Programm löschen und neu anlegen: "
+		plan.script += statement + separator;
+		plan.addChange((update.action == ProgramUpdate::Replace ? "Programm löschen und neu anlegen: "
 						 : recreate                              ? "Programm anlegen: "
 																 : "Programm aktualisieren: ") +
-							name;
+							name);
 		auto& program = plan.programs[name];
 		program.m_strName = name;
 		program.m_bNew = recreate;
@@ -580,6 +580,56 @@ QString ApplyResources(QString const& list, InstallationOptions& options, CListS
 	return {};
 }
 
+// Vorlagen aus UpdateCCU. Die Leerzeichen vor den Zeilenumbrüchen gehören zum MFC-Text.
+static QString const createVariable = QStringLiteral(
+	"\n"
+	"object oSV = dom.CreateObject(%1); \n"
+	"dom.GetObject(ID_SYSTEM_VARIABLES).Add(oSV.ID()); \n"
+	"oSV.Name(%2); \n"
+	"oSV.ValueType(%3); \n"
+	"oSV.ValueSubType(%4);\n"
+	"oSV.DPInfo(%5); \n"
+	"oSV.Visible(%6); \n"
+	"oSV.DPArchive(%7);\n"
+	"oSV.Internal(false);\n");
+
+static QString const deleteVariables = QStringLiteral(R"x(
+string sIds = "%1";
+object oSV;
+string sId;
+foreach(sId,sIds) {
+	oSV = dom.GetObject (ID_SYSTEM_VARIABLES).Get(sId);
+	if (oSV) {
+		dom.DeleteObject(sId);
+	}
+}
+)x");
+
+static QString const hideLog = QStringLiteral("\t" R"x(
+object oSV = dom.GetObject (ID_SYSTEM_VARIABLES).Get(%1);
+if (oSV) {
+  oSV.Visible(false);
+}
+!//--------------------
+)x");
+
+// Typprüfung aus UpdateCCU im MFC-Stand 9f923c2. Zahlen der Heizkalender-Vorgaben sind istGeneric.
+static bool supportedVariable(CDataSystemVariable const& e)
+{
+	return ((e.m_dataType == DataType::ivtFloat &&
+			(e.m_dataSubType == DataSubType::istGeneric || e.m_dataSubType == DataSubType::istInteger)) ||
+			(e.m_dataType == DataType::ivtString && e.m_dataSubType == DataSubType::istChar8859) ||
+			(e.m_dataType == DataType::ivtBinary && e.m_dataSubType == DataSubType::istBool) ||
+			(e.m_dataType == DataType::ivtBinary && e.m_dataSubType == DataSubType::istAlarm));
+}
+
+// Für den Zugriff auf eine bestehende Variable hat die Objekt-ID Vorrang vor dem Namen.
+static QString variableAccess(CDataSystemVariable const& variable)
+{
+	auto const key = variable.m_id ? QString::number(variable.m_id) : regaString(variable.m_strName);
+	return "\nobject oSV = dom.GetObject (ID_SYSTEM_VARIABLES).Get(" + key + ");\n";
+}
+
 // Den eingelesenen Bestand mit den gewünschten Werten vergleichen und alle Befehle sammeln.
 // Hier erfolgt noch kein Zugriff auf die CCU. Ein leerer Rückgabewert bedeutet, dass die Prüfung gelang.
 QString buildInstallationPlan(InstallationOptions const& options, CListPrograms const& programs,
@@ -603,7 +653,9 @@ QString buildInstallationPlan(InstallationOptions const& options, CListPrograms 
 	if (defaults.isEmpty())
 		return "Die Vorlagen für Systemvariablen fehlen.";
 	// Erst löschen, dann neu anlegen und zum Schluss vorhandene Variablen aktualisieren.
-	QString deletions, creations, updates;
+	QSet<int> deletions;
+	QSet<QString> renamedNames;
+	QString creations, updates;
 	auto const roomPrefix = options.prefix + "HKG-Raum-";
 	for (auto it = options.renamedVariables.cbegin(); it != options.renamedVariables.cend(); ++it)
 	{
@@ -613,9 +665,8 @@ QString buildInstallationPlan(InstallationOptions const& options, CListPrograms 
 			return "Ungültige Umbenennung: " + it.key();
 		if (!defaults.contains(it.value()))
 			continue;
-		updates +=
-			QString("dom.GetObject(ID_SYSTEM_VARIABLES).Get(%1).Name(").arg(id) + regaString(it.value()) + ");\n";
-		plan.changes << "Variable umbenennen: " + it.key() + " → " + it.value();
+		renamedNames.insert(it.value());
+		plan.addChange("Variable umbenennen: " + it.key() + " → " + it.value(), it.value());
 		row.m_strName = it.value();
 		plan.variables.remove(it.key());
 		plan.variables.insert(row.m_strName, row);
@@ -631,18 +682,16 @@ QString buildInstallationPlan(InstallationOptions const& options, CListPrograms 
 		auto const name = it.value();
 		if (name.isEmpty())
 		{
-			deletions +=
-				QString("if (dom.GetObject(ID_SYSTEM_VARIABLES).Get(%1)) { dom.DeleteObject(%1); }\n").arg(id);
-			plan.changes << "Raum löschen: " + it.key();
+			deletions.insert(id);
+			plan.addChange("Raum löschen: " + it.key());
 		}
 		else
 		{
 			bool const freed = options.roomChanges.contains(name) && options.roomChanges.value(name).isEmpty();
 			if (!name.startsWith(roomPrefix) || (variables.contains(name) && !freed) || desired.value(name).m_id != old.m_id)
 				return "Ungültiger neuer Raumname: " + name;
-			updates +=
-				QString("dom.GetObject(ID_SYSTEM_VARIABLES).Get(%1).Name(").arg(id) + regaString(name) + ");\n";
-			plan.changes << "Raum umbenennen: " + it.key() + " → " + name;
+			renamedNames.insert(name);
+			plan.addChange("Raum umbenennen: " + it.key() + " → " + name, name);
 			auto renamed = old;
 			renamed.m_strName = name;
 			plan.variables.insert(name, renamed);
@@ -663,69 +712,57 @@ QString buildInstallationPlan(InstallationOptions const& options, CListPrograms 
 		int const id = it.value().m_id;
 		if (id <= 0)
 			return "Ungültige Variablen-ID: " + it.key();
-		deletions += QString("if (dom.GetObject(ID_SYSTEM_VARIABLES).Get(%1)) { dom.DeleteObject(%1); }\n").arg(id);
-		plan.changes << "Variable der bisherigen Kalenderquelle löschen: " + it.key();
+		deletions.insert(id);
+		plan.addChange("Variable der bisherigen Kalenderquelle löschen: " + it.key());
 		plan.variables.remove(it.key());
 	}
 
-	// Nur bekannte Vorgaben und Raumvariablen bearbeiten. Ein Typwechsel erfordert eine Neuanlage.
-	for (auto it = desired.cbegin(); it != desired.cend(); ++it)
+	// Programme und Variablen folgen innerhalb jedes Update-Schritts der Namenssortierung von QMap.
+	for (auto const& [name, v] : desired.asKeyValueRange())
 	{
-		if (!matchesCalendarMode(it.key().mid(options.prefix.size()), options.mode))
+		bool const room = name.startsWith(roomPrefix);
+		if (!room && !defaults.contains(name))
 			continue;
-		auto const& v = it.value();
-		auto const old = plan.variables.value(it.key());
-		bool const room = it.key().startsWith(options.prefix + "HKG-Raum-");
-		if (!defaults.contains(it.key()) && !room)
-			continue;
+		auto const old = plan.variables.value(name);
 		bool const replace = !old.m_strName.isEmpty() && !old.SameType(v);
 		bool const fresh = old.m_strName.isEmpty() || replace;
-		auto value = v.m_strContent;
-		if (old == v)
+		bool const renamed = renamedNames.contains(name);
+		bool const alarm = v.m_dataSubType == DataSubType::istAlarm;
+		bool const changed = old.m_strContent != v.m_strContent || (renamed && v.m_bModified);
+		if (!fresh && !supportedVariable(v))
 			continue;
-		if (v.m_dataType == DataType::ivtString)
-			value = regaString(value);
-		else if (v.m_dataType == DataType::ivtBinary)
+
+		// Wie CStringA den Zahlentext unverändert einsetzen, einschließlich der Nachkommastellen.
+		auto value = v.m_strContent;
+		if (fresh || (changed && !alarm))
 		{
-			value = value.toLower();
-			if (value == "0")
-				value = "false";
-			if (value == "1")
-				value = "true";
-			if (value != "true" && value != "false")
-				return "Ungültiger Wahrheitswert: " + it.key();
+			if (v.m_dataType == DataType::ivtString)
+				value = regaString(value);
+			else if (v.m_dataType == DataType::ivtBinary)
+			{
+				if (value != "0" && value != "1" && value != "true" && value != "false")
+					return "Ungültiger Wahrheitswert: " + name;
+			}
+			else
+			{
+				bool ok;
+				double const number = value.toDouble(&ok);
+				if (!ok || !std::isfinite(number))
+					return "Ungültiger Zahlenwert: " + name;
+			}
 		}
-		else
-		{
-			bool ok;
-			double const n = value.toDouble(&ok);
-			if (!ok || !std::isfinite(n))
-				return "Ungültiger Zahlenwert: " + it.key();
-			value = QString::number(n, 'g', 15);
-		}
-		auto& commands = fresh ? creations : updates;
+
 		if (fresh)
 		{
 			if (replace)
 			{
-				int const id = old.m_id;
-				if (id <= 0)
-					return "Ungültige Variablen-ID: " + it.key();
-				deletions +=
-					QString("if (dom.GetObject(ID_SYSTEM_VARIABLES).Get(%1)) { dom.DeleteObject(%1); }\n").arg(id);
+				if (old.m_id <= 0)
+					return "Ungültige Variablen-ID: " + name;
+				deletions.insert(old.m_id);
 			}
-			commands += "object oSV = dom.CreateObject(" +
-						   QString(v.m_dataSubType == DataSubType::istAlarm ? "OT_ALARMDP" : "OT_VARDP") +
-						   ");\n"
-						   "dom.GetObject(ID_SYSTEM_VARIABLES).Add(oSV.ID());\n";
-			commands += "oSV.Name(" + regaString(v.m_strName) + ");\n";
-			commands +=
-				QString("oSV.ValueType(%1);\noSV.ValueSubType(%2);\n").arg(int(v.m_dataType)).arg(int(v.m_dataSubType));
-			commands += "oSV.DPInfo(" + regaString(v.m_strDescription) + ");\n";
-			commands += "oSV.Visible(" + BoolToString(v.m_bVisible) + ");\n";
-			commands += "oSV.DPArchive(" + BoolToString(v.m_bProtocoll) + ");\noSV.Internal(false);\n";
-
-			// Wie in UpdateCCU erst Einheit und Grenzen setzen, dann die beiden Zustandsnamen.
+			creations += createVariable.arg(alarm ? QString("OT_ALARMDP") : QString("OT_VARDP"),
+				regaString(name), QString::number(int(v.m_dataType)), QString::number(int(v.m_dataSubType)),
+				regaString(v.m_strDescription), BoolToString(v.m_bVisible), BoolToString(v.m_bProtocoll));
 			auto const attributes = v.GetAttributesAsMap();
 			for (auto const& key : QStringList{"unit", "min", "max", "false", "true"})
 			{
@@ -733,52 +770,103 @@ QString buildInstallationPlan(InstallationOptions const& options, CListPrograms 
 				if (val.isEmpty())
 					continue;
 				if (key == "unit")
-					commands += "oSV.ValueUnit(" + regaString(val) + ");\n";
+					creations += "oSV.ValueUnit(" + regaString(val) + ");\n";
 				else if (key == "min" || key == "max")
-					commands += QString("oSV.%1(%2);\n")
-									   .arg(key == "min" ? "ValueMin" : "ValueMax", QString::number(val.toDouble()));
+					creations += QString("oSV.%1(%2);\n").arg(key == "min" ? "ValueMin" : "ValueMax", val);
 				else
-					commands +=
-						QString("oSV.%1(%2);\n").arg(key == "false" ? "ValueName0" : "ValueName1", regaString(val));
+					creations += QString("oSV.%1(%2);\n").arg(key == "false" ? "ValueName0" : "ValueName1", regaString(val));
 			}
-			if (v.m_dataSubType == DataSubType::istAlarm)
-				commands += "oSV.AlSetBinaryCondition();\noSV.AlType(atSystem);\noSV.AlArm(true);\n";
+			if (v.m_dataType == DataType::ivtBinary && alarm)
+				creations += "oSV.AlSetBinaryCondition();\noSV.AlType(atSystem);\noSV.AlArm(true);\n";
+			creations += "oSV.State(" + value + ");\n";
 		}
 		else
 		{
-			int const id = old.m_id;
-			if (id <= 0)
-				return "Ungültige Variablen-ID: " + it.key();
-			commands += QString("object oSV = dom.GetObject(ID_SYSTEM_VARIABLES).Get(%1);\n").arg(id);
-			if (v.m_dataSubType != DataSubType::istAlarm && old.m_strDescription != v.m_strDescription)
-				commands += "oSV.DPInfo(" + regaString(v.m_strDescription) + ");\n";
-			if (old.m_bVisible && !v.m_bVisible)
-				commands += "oSV.Visible(false);\n";
-		}
-		if (fresh || (old.m_strContent != v.m_strContent && v.m_dataSubType != DataSubType::istAlarm))
-		{
-			if (!fresh && room)
+			// Erst den Namen, danach den Wert und zuletzt die Beschreibung setzen.
+			QString commands;
+			if (renamed)
+				commands += "oSV.Name(" + regaString(name) + ");\n";
+			if (changed && !alarm)
 			{
-				if (!v.m_strContent.contains(';'))
-					return "Ungültiger Raumwert: " + it.key();
-				// Den aktuellen Zustand erst auf der CCU lesen. Er kann sich seit dem Öffnen des Dialogs geändert haben.
-				commands += "string sRoomValue = oSV.State();\n";
-				value = "sRoomValue.StrValueByIndex(\";\",0) # " + regaString(";" + v.m_strContent.section(';', 1));
+				if (room && v.m_dataType == DataType::ivtString)
+				{
+					auto const separatorPos = v.m_strContent.indexOf(';');
+					if (separatorPos < 0)
+						return "Ungültiger Raumwert: " + name;
+					commands += "string sRoomValue = oSV.State();\n";
+					value = "sRoomValue.StrValueByIndex(\";\",0) # " + regaString(v.m_strContent.mid(separatorPos));
+				}
+				commands += "oSV.State(" + value + ");\n";
 			}
-			commands += "oSV.State(" + value + ");\n";
+			auto const* definition = defaults.Find(name);
+			if (definition && !alarm && definition->m_strDescription != v.m_strDescription)
+				commands += "oSV.DPInfo(" + regaString(v.m_strDescription) + ");\n";
+			if (!commands.isEmpty())
+				updates += variableAccess(old) + commands + '\n';
+			if (!changed || alarm)
+				continue;
 		}
-		plan.variables[it.key()] = v;
+		plan.variables[name] = v;
 		if (replace)
-			plan.variables[it.key()].m_id = 0;
-		plan.changes << (replace ? "Variable wegen Typwechsel löschen und neu anlegen: "
-						 : fresh ? "Variable anlegen: "
-								 : "Variable aktualisieren: ") +
-							it.key();
+			plan.variables[name].m_id = 0;
+		if (!renamed || fresh)
+			plan.addChange((replace ? "Variable wegen Typwechsel löschen und neu anlegen: "
+							 : fresh ? "Variable anlegen: "
+									 : "Variable aktualisieren: ") + name, name);
 	}
-	plan.script += deletions + creations + updates;
+
+	// Ein einziger Löschlauf für Raumlöschungen, Kalenderwechsel und Typwechsel.
+	QStringList ids;
+	for (auto const& variable : variables)
+	{
+		int const id = variable.m_id;
+		if (deletions.remove(id))
+			ids.append(QString::number(id));
+	}
+	if (!ids.isEmpty())
+		plan.script += deleteVariables.arg(ids.join("\\t"));
+
+	// Das Original blendet die fünf Protokollvariablen erst nach den übrigen Änderungen aus.
+	QString visibility;
+	for (auto const* base : {"HK-Log", "HK1-Log", "HK2-Log", "HK3-Log", "HK-LogHeizkurvenkontrolle"})
+	{
+		auto const name = options.prefix + base;
+		auto const* entry = plan.variables.Find(name);
+		if (entry && entry->m_bVisible)
+		{
+			visibility += hideLog.arg(regaString(name));
+			plan.variables[name].m_bVisible = false;
+			plan.addChange("Protokollvariable ausblenden: " + name);
+		}
+	}
 	if (!plan.changes.isEmpty())
-		plan.script += "dom.RTUpdate(0);\n";
+		plan.script += creations + updates + separator + visibility + separator + "\ndom.RTUpdate(0);\n";
 	if (QString::fromLatin1(plan.script.toLatin1()) != plan.script)
 		return "Das Update enthält Zeichen außerhalb des CCU-Zeichensatzes.";
 	return {};
+}
+
+// Den Zielnamen merken, damit bei einer Umbenennung auch spätere Wertänderungen sichtbar sind.
+void InstallationPlan::addChange(QString const& action, QString const& variableName)
+{
+	changes.append(Change{action, variableName});
+}
+
+// Nur die geplanten Aktionen und neuen Inhalte anzeigen. Das ReGa-Skript bleibt im Update-Protokoll.
+QString InstallationPlan::details() const
+{
+	QStringList lines;
+	for (auto const& change : changes)
+	{
+		lines << change.action;
+		if (change.variableName.isEmpty())
+			continue;
+		if (auto const* variable = variables.Find(change.variableName))
+		{
+			auto content = variable->m_strContent;
+			content.replace("\r\n", "\n").replace('\r', '\n').replace("\n", "\n    ");
+			lines << "    Neuer Inhalt: " + (content.isEmpty() ? QString("(leer)") : content);
+		}
+	}
+	return lines.join('\n');
 }

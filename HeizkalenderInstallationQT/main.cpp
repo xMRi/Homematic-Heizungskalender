@@ -114,7 +114,9 @@ public:
 		auto* connectionRow = new QHBoxLayout;
 		connectionLayout->insertLayout(0, connectionRow);
 		auto* form = new QFormLayout;
-		connectionRow->addLayout(form, 1);
+		auto* column = new QVBoxLayout;
+		connectionRow->addLayout(column, 1);
+		column->addLayout(form);
 		auto* logo = new QLabel;
 		logo->setPixmap(QPixmap(":/installer/logo.png"));
 		connectionRow->addWidget(logo, 0, Qt::AlignTop | Qt::AlignRight);
@@ -125,6 +127,7 @@ public:
 		form->addRow("CCU-Host", &host);
 		form->addRow("CloudMatic (HTTPS)", &secure);
 		port.setRange(1, 65535);
+		port.setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 		port.setValue(8181);
 		form->addRow("Port", &port);
 		form->addRow("Benutzer", &user);
@@ -142,6 +145,7 @@ public:
 				path.setText(dir);
 		});
 		form->addRow(&load);
+		alignConnectionFields(form, column);
 		options.directory = startupDirectory();
 		for (auto const& arg : QCoreApplication::arguments().mid(1))
 		{
@@ -538,7 +542,7 @@ private:
 			status.setText("Übertragung fehlgeschlagen. Bitte trennen und die CCU neu einlesen.");
 			QMessageBox message(QMessageBox::Critical, "CCU-Aktualisierung fehlgeschlagen",
 				status.text() + "\n" + error, QMessageBox::Ok, this);
-			message.setDetailedText(plan.changes.join("\n") + "\n\n" + plan.script);
+			message.setDetailedText(plan.details());
 			message.exec();
 		});
 	}
@@ -597,6 +601,10 @@ private:
 int main(int argc, char** argv)
 {
 	QApplication app(argc, argv);
+#ifdef Q_OS_WIN
+	// Fusion zeichnet die Pfeile von Zahlenfeldern und Auswahllisten ohne Windows-Symbolschrift.
+	QApplication::setStyle("Fusion");
+#endif
 	app.setApplicationVersion(HK_VERSION);
 	GermanButtons buttons;
 	app.installTranslator(&buttons);
@@ -626,7 +634,12 @@ int main(int argc, char** argv)
 		return EXIT_FAILURE;
 	}
 	InstallationWindow window;
-	window.resize(1080, 760);
+	window.restoreWindowGeometry(settings.value("General/WindowGeometry").toByteArray());
+	QObject::connect(&app, &QCoreApplication::aboutToQuit, &window, [&settings, &window]
+	{
+		settings.setValue("General/WindowGeometry", window.saveGeometry());
+		settings.sync();
+	});
 	window.show();
 	return app.exec();
 }

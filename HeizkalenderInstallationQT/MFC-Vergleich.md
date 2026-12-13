@@ -11,9 +11,10 @@ Auf `codex/qt-original-portierung` wurden die Befunde der Erstprüfung bearbeite
 | Verbinden | [Die Seitenfreigabe](InstallationDialog.cpp#L673) erfordert einen Modus und für die Raumseiten eine Ressourcenliste. Bei widersprüchlichen Kalenderzugängen erscheint eine Warnung. Die Variablenliste zeigt vorgemerkte Löschungen. |
 | Google und iCal | [Die lokale Listenbearbeitung](InstallationPlan.cpp#L544) prüft IDs und optionale Namen. Die Zuordnung erfolgt nach ID. Referenzierte fehlende Räume werden angelegt. |
 | ChurchTools und ChurchDesk | Automatische Räume, Übernahme bestehender Zuordnungen, Warnung bei leerem Ergebnis und Rückfrage zur Auswahl der ChurchTools-Ressourcentypen. |
-| Räume | Eingabefilter, eine Nachkommastelle in der Übersicht, Rückfall auf 16 °C und Wiederverwendung gelöschter Namen. [Jeder Kanal wird einzeln getestet](RoomDialog.cpp#L321). |
+| Räume | Eingabefilter, eine Nachkommastelle für Temperaturen und zwei für den Faktor in der Übersicht, Rückfall auf 16 °C und Wiederverwendung gelöschter Namen. [Jeder Kanal wird einzeln getestet](RoomDialog.cpp#L321). |
 | Daten | Sechs Nachkommastellen für CCU-Zahlen, gekürzte Raumwerte, Prüfung auf doppelte Namen, [Gerätezeilen](Data.cpp#L277) und natürliche Sortierung. Beim Vergleich von Listen werden ID und Raumgruppe gemeinsam betrachtet. |
 | Simulation | Auswahl zwischen Laden und Neubeginn. Der bisherige Qt-Bestand wird erst beim Speichern ersetzt. |
+| Speichern | Die gemeinsame Bestätigung ersetzt die Kontrolle der einzelnen Seiten. Die Details zeigen alle Aktionen und die neuen Variableninhalte ohne ReGa-Code. |
 | Diagnose | Die Variablenabfrage protokolliert alle CCU-Variablen. Der Programmexport schreibt Dateien für das gewählte Präfix ins temporäre Verzeichnis. Diese Dateien können Zugangsdaten enthalten. |
 | Update | [Löschungen vor Neuanlagen](InstallationPlan.cpp#L606), danach Änderungen vorhandener Variablen. Nach Erfolg schließt das Fenster. Bei Fehler bleibt der Entwurf gesperrt einsehbar, bis die Verbindung getrennt wird. |
 

@@ -187,7 +187,8 @@ static void TestInstallation(QString const& directory, QString const& mode, QStr
 	CHECK(corrected.value(temperature).m_bNew &&
 		  corrected.value(temperature).m_id == wrongType.value(temperature).m_id);
 	CHECK(buildInstallationPlan(options, programs, wrongType, corrected, plan).isEmpty());
-	CHECK(plan.script.contains(QString("dom.DeleteObject(%1)").arg(vars.value(temperature).m_id)));
+	CHECK(plan.script.contains(QString("string sIds = \"%1\";").arg(vars.value(temperature).m_id)));
+	CHECK(plan.script.contains("dom.DeleteObject(sId);"));
 	CHECK(plan.script.contains("oSV.ValueType(4);") && plan.variables.value(temperature).m_id == 0);
 	auto mixed = corrected;
 	mixed[name].SetContent("0;H;IP;22;0;30;Heizgruppe: Saal");
@@ -301,6 +302,8 @@ static void TestRoomDialog(QString const& directory)
 		if (candidate->columnCount() == 9)
 			table = candidate;
 	CHECK(table && table->rowCount() == 1);
+	CHECK(table->item(0, 4)->text() == dialog.locale().toString(1.0, 'f', 2));
+	CHECK(table->item(0, 2)->text() == dialog.locale().toString(20.0, 'f', 1));
 	table->setCurrentCell(0, 0);
 	bool ranges = false;
 	QString result;
@@ -325,6 +328,12 @@ static void TestRoomDialog(QString const& directory)
 				++minima;
 		}
 		ranges = temperatures == 2 && times == 2 && factors == 1 && minima == 1;
+		int const width = editor->findChild<QSpinBox*>()->width();
+		for (auto* spin : editor->findChildren<QAbstractSpinBox*>())
+			ranges &= spin->buttonSymbols() == QAbstractSpinBox::UpDownArrows &&
+					  spin->width() == width && spin->width() >= spin->sizeHint().width();
+		for (auto* combo : editor->findChildren<QComboBox*>())
+			ranges &= combo->width() == editor->findChild<QComboBox*>()->width() && combo->width() > width;
 		for (auto* button : editor->findChildren<QPushButton*>())
 			if (button->text() == "Test")
 			{
@@ -347,6 +356,70 @@ static void TestRoomDialog(QString const& directory)
 	CHECK(result.contains("Unvollständige Testantwort") && result.contains("Schaltzustand: Ein"));
 }
 
+// Direkt von „Verbinden“ aus alle Änderungen prüfen und die Übertragung ablehnen.
+static void TestReview(QString const& directory)
+{
+	struct Dialog : InstallationDialog
+	{
+		using InstallationDialog::navigation;
+		using InstallationDialog::openInstallation;
+		using InstallationDialog::options;
+		using InstallationDialog::review;
+	};
+	Dialog dialog;
+	dialog.options.directory = directory;
+	dialog.options.mode = "ChurchTools";
+	auto const defaults = variableDefaults(dialog.options);
+	CListSystemVariables vars;
+	for (auto const* key : {"HK1-CT-Gemeindename", "HK1-CT-Token"})
+		vars.insert(key, defaults.value(key));
+	dialog.openInstallation(vars, {}, true);
+	QString title, summary, details;
+	QTimer::singleShot(0, &dialog, [&]
+	{
+		if (auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+		{
+			title = message->windowTitle();
+			summary = message->informativeText();
+			details = message->detailedText();
+			message->reject();
+		}
+	});
+	CHECK(!dialog.review());
+	CHECK(dialog.navigation.currentRow() == 0 && title == "Änderungen bestätigen");
+	CHECK(summary.contains("weitere Änderungen") && !summary.contains("Neuer Inhalt"));
+	CHECK(details.contains("Programm anlegen: HK-Skript 1\nProgramm"));
+	CHECK(details.contains("Variable anlegen: HK2-Grundtemperatur\n    Neuer Inhalt: " +
+						   defaults.value("HK2-Grundtemperatur").m_strContent));
+	CHECK(details.contains("Neuer Inhalt: (leer)"));
+	CHECK(!details.contains("dom.") && !details.contains("oSV."));
+}
+
+// Ohne Eintrag mittig öffnen, danach die zuletzt gewählte Größe und Position übernehmen.
+static void TestWindowGeometry()
+{
+	InstallationDialog first;
+	first.restoreWindowGeometry({});
+	auto const area = first.screen()->availableGeometry();
+	CHECK((first.frameGeometry().center() - area.center()).manhattanLength() <= 2);
+	auto const minimum = first.minimumSize();
+	first.resize(1, 1);
+	CHECK(first.size() == minimum);
+	if (area.width() > minimum.width() + 160 && area.height() > minimum.height() + 160)
+	{
+		first.resize(minimum + QSize(60, 40));
+		first.move(area.topLeft() + QPoint(40, 50));
+		InstallationDialog next;
+		next.restoreWindowGeometry(first.saveGeometry());
+		CHECK(next.size() == first.size());
+		CHECK((next.pos() - first.pos()).manhattanLength() <= 2);
+	}
+	first.setWindowState(Qt::WindowMaximized);
+	InstallationDialog maximized;
+	maximized.restoreWindowGeometry(first.saveGeometry());
+	CHECK(maximized.isMaximized());
+}
+
 // Den echten Dialog einschließlich der Spinbuttons ohne Verbindung zur CCU prüfen.
 static void TestSettings(QString const& directory)
 {
@@ -358,6 +431,7 @@ static void TestSettings(QString const& directory)
 	};
 	Dialog dialog;
 	dialog.options.directory = directory;
+	dialog.restoreWindowGeometry({});
 	QTimer::singleShot(0, &dialog, []
 	{
 		if (auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
@@ -370,6 +444,30 @@ static void TestSettings(QString const& directory)
 	auto vars = variableDefaults(dialog.options);
 	dialog.openInstallation(vars, {}, true);
 	CHECK(dialog.navigation.item(2)->flags().testFlag(Qt::ItemIsEnabled));
+	dialog.navigation.setCurrentRow(2);
+	dialog.resize(dialog.minimumSize());
+	// Auch bei der kleinsten erlaubten Größe müssen alle Gruppen vollständig hineinpassen.
+	CHECK(!dialog.grab().isNull());
+	auto* scroll = dialog.findChild<QScrollArea*>();
+	CHECK(scroll);
+	auto const available = dialog.screen()->availableGeometry().marginsRemoved(dialog.windowHandle()->frameMargins());
+	if (dialog.width() < available.width() && dialog.height() < available.height())
+	{
+		CHECK(scroll->viewport()->width() >= scroll->widget()->sizeHint().width());
+		CHECK(scroll->viewport()->height() >= scroll->widget()->sizeHint().height());
+	}
+#ifdef Q_OS_WIN
+	// Auch bei sichtbarer Überschrift kann der Rahmen fehlen. Die linke Kante aller Gruppen prüfen.
+	auto const groups = dialog.findChildren<QGroupBox*>();
+	CHECK(groups.size() == 5);
+	for (auto* group : groups)
+	{
+		auto const image = group->grab().toImage();
+		int const y = image.height() / 2;
+		CHECK(image.pixelColor(0, y) != image.pixelColor(qRound(4 * image.devicePixelRatio()), y));
+	}
+#endif
+	int const width = dialog.findChild<QSpinBox*>("HK2-Kurve-0")->width();
 	CHECK(!dialog.navigation.item(3)->flags().testFlag(Qt::ItemIsEnabled));
 	CHECK(!dialog.navigation.item(4)->flags().testFlag(Qt::ItemIsEnabled));
 	auto check = [&](QString name, double low, double high, double step, int decimals)
@@ -378,6 +476,7 @@ static void TestSettings(QString const& directory)
 		CHECK(spin && spin->minimum() == low && spin->maximum() == high);
 		CHECK(spin->decimals() == decimals && spin->singleStep() == step);
 		CHECK(spin->buttonSymbols() == QAbstractSpinBox::UpDownArrows);
+		CHECK(spin->width() == width && width >= spin->sizeHint().width());
 		spin->setValue(low);
 		spin->stepDown();
 		CHECK(spin->value() == low);
@@ -403,6 +502,7 @@ static void TestSettings(QString const& directory)
 		auto* spin = dialog.findChild<QSpinBox*>("HK2-Kurve-" + QString::number(i));
 		CHECK(spin && spin->minimum() == 0 && spin->maximum() == 1440 && spin->singleStep() == 1);
 		CHECK(spin->buttonSymbols() == QAbstractSpinBox::UpDownArrows);
+		CHECK(spin->width() == width && width >= spin->sizeHint().width());
 	}
 	CHECK(CheckSettings(vars, {}).isEmpty());
 	for (auto const& key : {"HK2-Grundtemperatur", "HK2-A.Temp.Grenze"})
@@ -476,13 +576,148 @@ static void TestComparison(QString const& directory)
 	CHECK(newer.isEmpty());
 }
 
+// Referenz aus CHeizkalenderInstallationApp::UpdateCCU (Work, 9f923c2).
+// Bewusst den gesamten Text samt Leerzeichen, Tabulatoren und Trennzeilen vergleichen.
+static void TestUpdateCCU(QString const& directory)
+{
+	InstallationOptions options;
+	options.directory = directory;
+	options.prefix = "A-";
+	options.mode = "ChurchTools";
+	options.skipPrograms = true;
+	auto vars = variableDefaults(options);
+	int id = 100;
+	for (auto& v : vars)
+	{
+		v.m_id = id++;
+		v.m_bNew = false;
+	}
+	QString const temperature = "A-HK2-Grundtemperatur";
+	QString const factor = "A-HK2-Kurvenanpassung";
+	QString const oldSource = "A-HK1-ICS-Url";
+	QString const log = "A-HK1-Log";
+	vars[temperature].m_id = 71;
+	vars[factor].m_id = 31;
+	vars[log].m_bVisible = true;
+	auto desired = vars;
+	desired[temperature].m_strDescription = "Test";
+	desired[factor].SetContent("0,7");
+	vars[temperature].m_dataType = DataType::ivtString;
+	vars[oldSource] = CDataSystemVariable({"98", oldSource, "", "", "20", "11", "false", "true"});
+	InstallationPlan plan;
+	CHECK(buildInstallationPlan(options, {}, vars, desired, plan).isEmpty());
+	QString const expected =
+		"\n"
+		"string sIds = \"98\\t71\";\n"
+		"object oSV;\n"
+		"string sId;\n"
+		"foreach(sId,sIds) {\n"
+		"\toSV = dom.GetObject (ID_SYSTEM_VARIABLES).Get(sId);\n"
+		"\tif (oSV) {\n"
+		"\t\tdom.DeleteObject(sId);\n"
+		"\t}\n"
+		"}\n"
+		"\n"
+		"object oSV = dom.CreateObject(OT_VARDP); \n"
+		"dom.GetObject(ID_SYSTEM_VARIABLES).Add(oSV.ID()); \n"
+		"oSV.Name(\"A-HK2-Grundtemperatur\"); \n"
+		"oSV.ValueType(4); \n"
+		"oSV.ValueSubType(0);\n"
+		"oSV.DPInfo(\"Test\"); \n"
+		"oSV.Visible(true); \n"
+		"oSV.DPArchive(true);\n"
+		"oSV.Internal(false);\n"
+		"oSV.ValueUnit(\"°C\");\n"
+		"oSV.ValueMin(-5);\n"
+		"oSV.ValueMax(30);\n"
+		"oSV.State(16.0);\n"
+		"\n"
+		"object oSV = dom.GetObject (ID_SYSTEM_VARIABLES).Get(31);\n"
+		"oSV.State(0.700000);\n"
+		"\n"
+		"\n"
+		"!//##########################################################\n"
+		"\t\n"
+		"object oSV = dom.GetObject (ID_SYSTEM_VARIABLES).Get(\"A-HK1-Log\");\n"
+		"if (oSV) {\n"
+		"  oSV.Visible(false);\n"
+		"}\n"
+		"!//--------------------\n"
+		"\n"
+		"!//##########################################################\n"
+		"\n"
+		"dom.RTUpdate(0);\n";
+	CHECK(plan.script == expected);
+	CHECK(!plan.variables.value(log).m_bVisible && !plan.variables.contains(oldSource));
+
+	// Der alte Filter übersprang istGeneric. Beide Untertypen müssen denselben State-Aufruf liefern.
+	vars = variableDefaults(options);
+	vars[temperature].m_id = 25;
+	for (auto subtype : {DataSubType::istGeneric, DataSubType::istInteger})
+	{
+		vars[temperature].m_dataSubType = subtype;
+		desired = vars;
+		desired[temperature].SetContent("19.5");
+		CHECK(buildInstallationPlan(options, {}, vars, desired, plan).isEmpty());
+		CHECK(plan.script.startsWith("\nobject oSV = dom.GetObject (ID_SYSTEM_VARIABLES).Get(25);\n"
+									"oSV.State(19.500000);\n\n"));
+		CHECK(!plan.script.contains("dom.DeleteObject"));
+	}
+	vars[temperature].m_id = 0;
+	desired = vars;
+	desired[temperature].SetContent("18");
+	CHECK(buildInstallationPlan(options, {}, vars, desired, plan).isEmpty());
+	CHECK(plan.script.contains("Get(\"A-HK2-Grundtemperatur\");\noSV.State(18.000000);"));
+	CHECK(plan.details().contains("Variable aktualisieren: A-HK2-Grundtemperatur\n    Neuer Inhalt: 18.000000"));
+
+	// Renamen und Ändern gehören in denselben Block. Den Status erst auf der CCU lesen.
+	QString const oldRoom = "A-HKG-Raum-Alt", newRoom = "A-HKG-Raum-Neu";
+	vars[oldRoom].InitNeuerRaum(oldRoom, "A-HKG-Raum-");
+	vars[oldRoom].m_id = 12;
+	desired = vars;
+	auto room = desired.take(oldRoom);
+	room.m_strName = newRoom;
+	room.SetContent("0;H;IP;21;0;30;Saal");
+	desired.insert(newRoom, room);
+	options.roomChanges.insert(oldRoom, newRoom);
+	CHECK(buildInstallationPlan(options, {}, vars, desired, plan).isEmpty());
+	CHECK(plan.details().contains("Raum umbenennen: A-HKG-Raum-Alt → A-HKG-Raum-Neu\n    Neuer Inhalt: 0;H;IP;21;0;30;Saal"));
+	CHECK(plan.script.startsWith("\nobject oSV = dom.GetObject (ID_SYSTEM_VARIABLES).Get(12);\n"
+								 "oSV.Name(\"A-HKG-Raum-Neu\");\n"
+								 "string sRoomValue = oSV.State();\n"
+								 "oSV.State(sRoomValue.StrValueByIndex(\";\",0) # \";H;IP;21;0;30;Saal\");\n\n"));
+}
+
 int main(int argc, char** argv)
 {
 	QApplication app(argc, argv);
 	try
 	{
+#ifdef Q_OS_WIN
+		CHECK(QApplication::setStyle("Fusion"));
+		CHECK(!QPixmap(":/installer/logo.png").isNull());
+#if defined(QT_NO_IMAGEFORMAT_PNG) && QT_FEATURE_imageformat_png == 1
+		// Beim Ziehen der Spaltengrenze erzeugt Qt aus diesen Bildern eine Windows-Cursormaske.
+		for (auto const* name : {"splithcursor", "splitvcursor"})
+			for (int size : {32, 48, 64})
+			{
+				QPixmap const cursor(QString(":/qt-project.org/windows/cursors/images/%1_%2.png").arg(name).arg(size));
+				CHECK(!cursor.isNull() && !cursor.mask().isNull());
+			}
+#endif
+		// Die Umwandlung in native Windows-Mauszeiger ohne sichtbares Testfenster auslösen.
+		{
+			QWindow window;
+			window.create();
+			window.setCursor(Qt::SplitHCursor);
+			window.setCursor(Qt::SplitVCursor);
+		}
+#endif
 		TestData();
+		TestUpdateCCU(app.arguments().value(1));
+		TestWindowGeometry();
 		TestSettings(app.arguments().value(1));
+		TestReview(app.arguments().value(1));
 		TestRoomDialog(app.arguments().value(1));
 		TestComparison(app.arguments().value(1));
 		TestScriptOrder();

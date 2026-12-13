@@ -178,12 +178,19 @@ InstallationDialog::InstallationDialog()
 	connect(&force, &QCheckBox::clicked, this, &InstallationDialog::refreshPrograms);
 	connect(&skip, &QCheckBox::clicked, this, &InstallationDialog::refreshPrograms);
 	auto* settingsPage = page("Einstellungen");
-	auto* scroll = new QScrollArea;
-	scroll->setWidgetResizable(true);
-	scroll->setFrameShape(QFrame::NoFrame);
-	settingsPage->addWidget(scroll);
+	settingsScroll = new QScrollArea;
+	settingsScroll->setWidgetResizable(true);
+	settingsScroll->setFrameShape(QFrame::NoFrame);
+	settingsPage->addWidget(settingsScroll);
 	auto* panel = new QWidget;
-	scroll->setWidget(panel);
+	settingsScroll->setWidget(panel);
+#ifdef Q_OS_WIN
+	// Den Gruppenrahmen unabhängig von den Bildressourcen des Fusion-Stils zeichnen.
+	panel->setStyleSheet(
+		"QGroupBox { border: 1px solid palette(mid); border-radius: 4px; margin-top: 0.7em; }"
+		"QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left;"
+		" left: 8px; padding: 0 4px; background-color: palette(window); }");
+#endif
 	auto* groups = new QVBoxLayout(panel);
 	// Zusammengehörige Einstellungen wie im MFC-Dialog in einer Gruppe anordnen.
 	auto group = [groups](QString const& title)
@@ -207,7 +214,8 @@ InstallationDialog::InstallationDialog()
 		flag(QString("HK%1-Logging").arg(i), QString("Protokollierung für Skript %1").arg(i));
 	flag("HK-LoggingHeizkurvenkontrolle", "Protokollierung der Heizkurvenkontrolle");
 	// Dieselben Grenzen werden auch beim Erzeugen des ReGa-Skripts geprüft.
-	auto number = [this, &settings](QString name, QString label, SettingRange range)
+	QList<QWidget*> labels;
+	auto number = [this, &settings, &labels](QString name, QString label, SettingRange range)
 	{
 		auto* spin = new DecimalSpinBox;
 		spin->setObjectName(name);
@@ -223,6 +231,7 @@ InstallationDialog::InstallationDialog()
 		});
 		numbers.insert(name, spin);
 		settings->addRow(label, spin);
+		labels.append(settings->labelForField(spin));
 		connect(spin, &QDoubleSpinBox::valueChanged, this, [this, name](double value)
 		{
 			desired[options.prefix + name].SetContent(QString::number(value));
@@ -236,14 +245,16 @@ InstallationDialog::InstallationDialog()
 	settings = group("Temperatureinstellungen");
 	number("HK2-Grundtemperatur", "Grundtemperatur (°C)", temperatureRange);
 	number("HK2-A.Temp.Grenze", "Außentemperaturgrenze (°C)", temperatureRange);
-	settings = group("Heizkurve und Vorlaufzeiten nach Außentemperatur");
+	settings = group("Heizkurve und Vorlaufzeiten (min) nach Außentemperatur");
 	number("HK2-Kurvenanpassung", "Kurvenanpassung", adjustmentRange);
 	auto* points = new QHBoxLayout;
 	for (QString temp : {"−10", "−5", "0", "8", "10", "12", "15", "17,5"})
 	{
 		auto* column = new QVBoxLayout;
 		points->addLayout(column);
-		column->addWidget(new QLabel(temp + " °C"));
+		auto* caption = new QLabel(temp + " °C");
+		caption->setAlignment(Qt::AlignCenter);
+		column->addWidget(caption);
 		auto* edit = new QSpinBox;
 		edit->setObjectName("HK2-Kurve-" + QString::number(curve.size()));
 		edit->setRange(int(curveRange.minimum), int(curveRange.maximum));
@@ -261,7 +272,22 @@ InstallationDialog::InstallationDialog()
 		connect(edit, &QSpinBox::valueChanged, this, updateCurve);
 		connect(edit, &QSpinBox::editingFinished, this, updateCurve);
 	}
-	settings->addRow("Heizkurve (Vorlauf in min)", points);
+	points->addStretch();
+	settings->addRow(points);
+	// Die vier Einzelwerte stehen gruppenübergreifend in derselben Spalte.
+	// Alle acht Stützstellen der Heizkurve erhalten dieselbe Breite wie die Einzelwerte.
+	int labelWidth = 0;
+	for (auto* label : labels)
+		labelWidth = qMax(labelWidth, label->sizeHint().width());
+	for (auto* label : labels)
+		label->setMinimumWidth(labelWidth);
+	int numberWidth = curve.first()->sizeHint().width();
+	for (auto* spin : std::as_const(numbers))
+		numberWidth = qMax(numberWidth, spin->sizeHint().width());
+	for (auto* spin : std::as_const(numbers))
+		spin->setFixedWidth(numberWidth);
+	for (auto* spin : std::as_const(curve))
+		spin->setFixedWidth(numberWidth);
 	groups->addStretch();
 	auto* assignmentPage = page("Kalenderzuordnung");
 	columns(assignments, {"Id", "Name", "Zugeordnete Räume"}, {95, 245, 380});
@@ -365,7 +391,6 @@ InstallationDialog::InstallationDialog()
 					desired[key].ClearContent();
 		}
 		++resourceRequest;
-		visited.clear();
 		reload();
 		warnDowngrade();
 	});
@@ -373,10 +398,7 @@ InstallationDialog::InstallationDialog()
 	connect(&pages, &QStackedWidget::currentChanged, this, [this]
 	{
 		if (calendarForm.isEnabled())
-		{
-			visited.insert(pages.currentIndex());
 			reload();
-		}
 	});
 	closeInstallation();
 }
@@ -391,6 +413,65 @@ void InstallationDialog::lockAfterFailedUpdate()
 		pages.widget(i)->setEnabled(false);
 }
 
+// Erst nach dem Aufbau aller Seiten messen. Die Scrollfläche allein meldet als
+// Mindestgröße nur den Platz für ihre Bildlaufleisten, nicht für die fünf Gruppen.
+void InstallationDialog::restoreWindowGeometry(QByteArray const& geometry)
+{
+	ensurePolished();
+	bool const restored = restoreGeometry(geometry);
+	create();
+	settingsScroll->setMinimumSize(settingsScroll->widget()->sizeHint());
+	layout()->activate();
+	auto const required = minimumSizeHint();
+	settingsScroll->setMinimumSize(0, 0);
+
+	// Bei kleinen Bildschirmen müssen Titelleiste und Schaltflächen erreichbar bleiben.
+	// In diesem Fall darf die Einstellungsseite weiterhin scrollen.
+	auto adjustMinimum = [this, required](QScreen* screen)
+	{
+		if (!screen)
+			return;
+		auto const available = screen->availableGeometry().marginsRemoved(windowHandle()->frameMargins());
+		setMinimumSize(required.boundedTo(available.size()));
+	};
+	connect(windowHandle(), &QWindow::screenChanged, this, adjustMinimum);
+	adjustMinimum(screen());
+	if (!isMaximized() && !isFullScreen())
+	{
+		auto const area = screen()->availableGeometry();
+		auto const available = area.marginsRemoved(windowHandle()->frameMargins()).size();
+		resize((restored ? size() : QSize(1080, 760)).expandedTo(minimumSize()).boundedTo(available));
+		if (!restored || !area.contains(frameGeometry()))
+			move(pos() + area.center() - frameGeometry().center());
+	}
+}
+
+// CCU und Kalender teilen sich wie in IDD_PAGE_CONNECT die Spalte links vom Logo.
+// Auch ausgeblendete Beschriftungen berücksichtigen, damit beim Moduswechsel nichts springt.
+void InstallationDialog::alignConnectionFields(QFormLayout* form, QVBoxLayout* column)
+{
+	connectionLayout->removeWidget(&calendarForm);
+	column->addWidget(&calendarForm);
+	credentials->setContentsMargins(0, 0, 0, 0);
+	QList<QWidget*> labels;
+	int width = 0;
+	for (auto* layout : {form, credentials})
+	{
+		layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+		for (int row = 0; row < layout->rowCount(); ++row)
+		{
+			auto* item = layout->itemAt(row, QFormLayout::LabelRole);
+			if (item && item->widget())
+			{
+				labels.append(item->widget());
+				width = qMax(width, item->widget()->sizeHint().width());
+			}
+		}
+	}
+	for (auto* label : labels)
+		label->setMinimumWidth(width);
+}
+
 // Die Sitzung aufräumen und bis zur nächsten Verbindung nur die erste Seite freigeben.
 void InstallationDialog::closeInstallation()
 {
@@ -398,7 +479,6 @@ void InstallationDialog::closeInstallation()
 	m_lstDevices = CListDevices{};
 	options.roomChanges.clear();
 	options.renamedVariables.clear();
-	visited.clear();
 	path.setEnabled(true);
 	browse.setEnabled(true);
 	variables.clear();
@@ -421,7 +501,6 @@ void InstallationDialog::openInstallation(CListSystemVariables vars, CListProgra
 	variables = std::move(vars);
 	programs = std::move(progs);
 	simulation = simulate;
-	visited.clear();
 	desired.clear();
 	auto const detected = AnalyseLoadedData(options, variables, programs);
 	if (!detected.isEmpty())
@@ -807,11 +886,9 @@ void InstallationDialog::readResources()
 		calendar.readChurchDesk(org, token, done);
 }
 
-// Das Ergebnis des Einlesens melden und die Prüfung geänderter Seiten erneut verlangen.
+// Die eingelesenen Räume anzeigen und das Ergebnis melden.
 void InstallationDialog::showResourceResult(CListSystemVariables const& before, int created)
 {
-	visited.remove(3);
-	visited.remove(5);
 	refreshTables();
 	status.setText((desired == before ? QString("Raumliste unverändert.") : QString("Raumliste aktualisiert.")) +
 				   QString(" Neue Räume: %1.").arg(created));
@@ -830,8 +907,6 @@ void InstallationDialog::saveAssignments()
 		entry.m_lstRaeume = assignments.item(row, 2)->data(Qt::UserRole).toString().split('+', Qt::SkipEmptyParts);
 	}
 	SaveRoomMapToSysVars(rooms, desired, options.prefix);
-	if (pages.currentIndex() != 3)
-		visited.remove(3);
 	refreshTables();
 	for (int row = 0; row < assignments.rowCount(); ++row)
 		if (assignments.item(row, 0)->text() == selectedId)
@@ -955,7 +1030,7 @@ void InstallationDialog::closeEvent(QCloseEvent* event)
 		event->ignore();
 }
 
-// Den Plan neu berechnen, auf Konflikte und noch ungeprüfte Seiten hinweisen und die Änderungen bestätigen lassen.
+// Den Plan neu berechnen, auf Konflikte hinweisen und die Änderungen bestätigen lassen.
 bool InstallationDialog::review()
 {
 	options.skipPrograms = skip.isChecked();
@@ -990,28 +1065,6 @@ bool InstallationDialog::review()
 		return false;
 	}
 
-	// Wurde die Seite noch nicht besucht, dorthin wechseln und den Speichervorgang unterbrechen.
-	auto checkPage = [this](int index, QString const& message)
-	{
-		if (visited.contains(index) || (index == 3 && !navigation.item(3)->flags().testFlag(Qt::ItemIsEnabled)))
-			return true;
-		QMessageBox::warning(this, "Änderungen prüfen",
-							 message + " Bitte prüfen Sie die Seite „" + navigation.item(index)->text() +
-								 "“ vor dem Speichern.");
-		navigation.setCurrentRow(index);
-		return false;
-	};
-	for (QString suffix : {"HK1-R-Liste", "HK2-HKG-Liste"})
-	{
-		auto const key = options.prefix + suffix;
-		if (plan.variables.value(key).m_strContent != variables.value(key).m_strContent &&
-			!checkPage(3, "Die Kalenderzuordnung wird geändert."))
-			return false;
-	}
-	if (plan.programChanges && !checkPage(1, "Programme werden geändert."))
-		return false;
-	if (plan.variables != variables && !checkPage(5, "Systemvariablen werden geändert."))
-		return false;
 	QMessageBox confirm(QMessageBox::Warning, "Änderungen bestätigen", {}, QMessageBox::Yes | QMessageBox::No, this);
 	confirm.setTextFormat(Qt::PlainText);
 	confirm.setText(
@@ -1019,13 +1072,19 @@ bool InstallationDialog::review()
 		(simulation
 			 ? "Änderungen der Simulation lokal speichern?"
 			 : "Änderungen jetzt an die CCU übertragen?\nDiese Änderungen können nur durch Einspielen einer aktuellen Sicherung rückgängig gemacht werden."));
-	QStringList summary = plan.changes.mid(0, 12);
+	QStringList summary;
+	for (auto const& change : std::as_const(plan.changes))
+	{
+		if (summary.size() == 12)
+			break;
+		summary << change.action;
+	}
 	if (summary.size() < plan.changes.size())
 		summary << QString("… und %1 weitere Änderungen. Vollständige Liste unter Details.")
 					   .arg(plan.changes.size() - summary.size());
 	confirm.setInformativeText(summary.join("\n"));
 	confirm.setDefaultButton(QMessageBox::No);
 	confirm.setEscapeButton(QMessageBox::No);
-	confirm.setDetailedText(plan.changes.join("\n") + "\n\n" + plan.script);
+	confirm.setDetailedText(plan.details());
 	return confirm.exec() == QMessageBox::Yes;
 }

@@ -181,7 +181,7 @@ ctest --test-dir out/vs-static/local-build -C Debug --output-on-failure
 Für diese Tests eine lokale Simulation mit einem eigenen Testpräfix verwenden. Vorhandene Simulationsdaten bleiben beim Schließen ohne Speichern unverändert.
 
 1. Einen leeren Testordner mit `"-skripte:C:\Test\Leer"` angeben. Der Installer muss die zehn fehlenden Skripte melden, auch wenn neben der EXE ein vollständiger Satz vorhanden ist.
-2. Mit dem vollständigen Paket und `-simulation` eine Testinstallation anlegen. Den Kalendermodus auswählen und **Speichern** aufrufen. Bei ausstehenden Änderungen führt der Installer zur jeweils noch ungeprüften Seite. Am Ende muss die Bestätigung nur die lokale Simulation betreffen.
+2. Mit dem vollständigen Paket und `-simulation` eine Testinstallation anlegen. Den Kalendermodus auswählen und direkt auf **Verbinden** den Button **Speichern** drücken. Die Bestätigung muss nur die lokale Simulation betreffen. Unter **Details** alle geplanten Aktionen und die neuen Variableninhalte prüfen. Es darf kein ReGa-Skript erscheinen. **Nein** muss den Entwurf auf derselben Seite erhalten.
 3. Die Skripte in einen eigenen Testordner kopieren. In der dortigen Variante von Skript 1 das Datum hinter `Stand:` zurücksetzen. Die gespeicherte Simulation mit diesem Skriptordner neu laden. Unter **Programme** müssen alle Programmupdates gesperrt sein, auch wenn ein anderes Paket-Skript neuer ist.
 4. Nur in der Simulation **Programmupdate erzwingen** aktivieren. Vor dem Speichern muss der Installer die betroffenen Programme nennen. **Nein** wählen und beim Schließen prüfen, dass das Verwerfen der Änderungen eine eigene Bestätigung erfordert.
 

@@ -4,6 +4,7 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="InstallationDialog.cpp" />
     <ClCompile Include="RoomDialog.cpp" />
+    <ClCompile Include="WindowsPng.cpp" />
     <ClCompile Include="Data.cpp" />
     <ClCompile Include="InstallationPlan.cpp" />
     <ClCompile Include="ConnectionProfiles.cpp" />
@@ -24,28 +25,11 @@
     <None Include="static\CMakeLists.txt" />
     <None Include="CMakePresets.json" />
     <None Include="vcpkg.json" />
+    <None Include="WindowsPng.json" />
     <None Include="VisualStudio.cmd" />
     <None Include="SetupQt.cmd" />
     <None Include="SetupQt.cmake" />
     <None Include="SyncResources.ps1" />
-    <None Include="res\Create_HK-Außentemperatur-Open-Meteo.hsc">
-      <Filter>Resources</Filter>
-    </None>
-    <None Include="res\Create_HK-Heizkurvenkontrolle.hsc">
-      <Filter>Resources</Filter>
-    </None>
-    <None Include="res\Create_HK-Skript 1.hsc">
-      <Filter>Resources</Filter>
-    </None>
-    <None Include="res\Create_HK-Skript 2.hsc">
-      <Filter>Resources</Filter>
-    </None>
-    <None Include="res\Create_HK-Skript 3.hsc">
-      <Filter>Resources</Filter>
-    </None>
-    <None Include="res\Create_HK-Systemprotokoll sichern.hsc">
-      <Filter>Resources</Filter>
-    </None>
     <None Include="res\HeizkalenderInstallation.ico">
       <Filter>Resources</Filter>
     </None>
@@ -69,6 +53,24 @@
       <Filter>HSC-Skripte</Filter>
     </None>
     <None Include="SysVars.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="res\Create_HK-Außentemperatur-Open-Meteo.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="res\Create_HK-Heizkurvenkontrolle.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="res\Create_HK-Skript 1.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="res\Create_HK-Skript 2.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="res\Create_HK-Skript 3.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="res\Create_HK-Systemprotokoll sichern.hsc">
       <Filter>HSC-Skripte</Filter>
     </None>
   </ItemGroup>

@@ -51,6 +51,7 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="InstallationDialog.cpp" />
     <ClCompile Include="RoomDialog.cpp" />
+    <ClCompile Include="WindowsPng.cpp" />
     <ClCompile Include="Data.cpp" />
     <ClCompile Include="InstallationPlan.cpp" />
     <ClCompile Include="ConnectionProfiles.cpp" />
@@ -83,6 +84,7 @@
     <None Include="static\CMakeLists.txt" />
     <None Include="CMakePresets.json" />
     <None Include="vcpkg.json" />
+    <None Include="WindowsPng.json" />
     <None Include="VisualStudio.cmd" />
     <None Include="SetupQt.cmd" />
     <None Include="SetupQt.cmake" />

@@ -1898,10 +1898,11 @@ e.m_bProtocoll ? "true" : "false"
 	// schließt Namensänderungen ein und auch Änderungen der Beschreibung ein. 
 	for (auto const& e : m_lstSysVars)
 	{
-		// Typ wir nicht kennen. Intern kennen wir nur boolean, integer und string. Alle anderen Typen ignorieren wir.
+		// Die Heizkalender-Zahlen haben den Untertyp istGeneric. Auch istInteger bleibt zulässig.
 		if (!e.m_bNew && !e.m_bDeleted &&		// Neue und gelöschte wurden behandelt. Hier geht es nur um Updates
 			IsMatchingSysVar(e.m_strName) &&
-			((e.m_dataType==DataType::ivtFloat && e.m_dataSubType==DataSubType::istInteger) || 
+			((e.m_dataType==DataType::ivtFloat &&
+				(e.m_dataSubType==DataSubType::istGeneric || e.m_dataSubType==DataSubType::istInteger)) ||
 				(e.m_dataType==DataType::ivtString && e.m_dataSubType==DataSubType::istChar8859) ||
 				(e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istBool) ||
 				(e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istAlarm)))

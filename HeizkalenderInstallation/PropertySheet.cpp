@@ -143,6 +143,7 @@ END_MESSAGE_MAP()
 BOOL CInstallationsWizard::OnInitDialog()
 {
 	BOOL bResult = CMFCPropertySheet::OnInitDialog();
+	SetDlgItemText(IDOK, CStringRes(IDS_SAVE));
 
 	return bResult;
 }
@@ -914,9 +915,13 @@ void CPagePrograms::DoDataExchange(CDataExchange* pDX)
 	if (!pDX->m_bSaveAndValidate && m_lcData.GetSafeHwnd())
 	{
 		m_lcData.DeleteAllItems();
-		auto& lst = theApp.m_lstPrograms;
-		for (auto const& p : lst)
+		const CString hkPrefix = theApp.AddPrefix(_T("HK-"));
+		const CString toolPrefix = theApp.AddPrefix(_T("Tool-"));
+		for (auto const& p : theApp.m_lstPrograms)
 		{
+			if (p.m_strName.Find(hkPrefix) != 0 && p.m_strName.Find(toolPrefix) != 0 && p.m_strName.Find(_T("Tool-")) != 0)
+				continue;
+
 			int n = m_lcData.InsertItem(m_lcData.GetItemCount(), p.m_strName);
 			if (n>=0)
 			{
@@ -1130,7 +1135,7 @@ void CPageRooms::DoDataExchange(CDataExchange* pDX)
 				m_lcData.SetItemText(n, COL_SH, raum.m_strMode);
 				m_lcData.SetItemText(n, COL_TEMP, DoubleToString(raum.m_dblTemp, 1));
 				m_lcData.SetItemText(n, COL_TEMP_BASE, DoubleToString(raum.m_dblTempG, 1));
-				m_lcData.SetItemText(n, COL_FAKTOR, DoubleToString(raum.m_dblFaktor, 1));
+				m_lcData.SetItemText(n, COL_FAKTOR, DoubleToString(raum.m_dblFaktor, 2));
 				m_lcData.SetItemText(n, COL_EIN, DoubleToString(raum.m_iVBegin, 0));
 				m_lcData.SetItemText(n, COL_AUS, DoubleToString(raum.m_iVEnde, 0));
 				// 6 Einträge überspringen

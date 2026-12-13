@@ -13,6 +13,15 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-13] 
+
+- HeizkalenderInstallation: Beim Aktualisieren bestehender numerischer Systemvariablen wurde bisher
+nur der Untertyp `istInteger` berücksichtigt. Die vom Heizkalender
+verwendeten numerischen Systemvariablen besitzen jedoch den Untertyp
+`istGeneric`.
+- HeizkalenderInstallation: Die Beschreibung (`DPInfo`) im Dialog für Systemvariablen anzeigen.
+- HeizkalenderInstallation: Version 5.4.3
+
 ## [2026-12-11] 
 
 ### Behoben

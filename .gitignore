@@ -20,3 +20,5 @@ __pycache__/
 *.pyc
 *.pyo
 .gitleaks.toml
+/HeizkalenderInstallationQT/.vs
+/HeizkalenderInstallationQT/out

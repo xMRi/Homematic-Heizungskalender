@@ -103,7 +103,9 @@
 #define IDP_AKTOREN_FUER_HEIZENSCHALTEN_LEER 176
 #define IDP_PROGRAMME_NICHT_AKTUALISIERT 177
 #define IDP_TEST_AKTOR_SCHALTEN2        178
-#define IDP_HS_TEMPERATURQUELLE_DOPPELT     179
+#define IDS_NEW_ROOM_INFO               178
+#define IDP_HS_TEMPERATURQUELLE_DOPPELT 179
+#define IDS_SAVE                        180
 #define IDC_TEST                        1000
 #define IDC_BT_CONNECT                  1000
 #define IDC_ED_USERNAME                 1002
@@ -192,6 +194,7 @@
 #define IDC_COMBO1                      1054
 #define IDC_CB_HOST                     1054
 #define IDC_ST_TITLE                    1055
+#define IDC_ED_DESCRIPTION              1056
 
 // Next default values for new objects
 // 
@@ -199,7 +202,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        144
 #define _APS_NEXT_COMMAND_VALUE         32771
-#define _APS_NEXT_CONTROL_VALUE         1056
+#define _APS_NEXT_CONTROL_VALUE         1057
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

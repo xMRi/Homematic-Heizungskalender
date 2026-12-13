@@ -118,10 +118,31 @@ Der vollständige Lauf ruft `Addon\build.sh` über Git Bash auf und verschiebt d
 | --- | --- | --- |
 | Start, Argumente und Verbindung | `HeizkalenderInstallation.cpp`, `PropertySheet.cpp` | `main.cpp`, `ConnectionProfiles.cpp` |
 | Seiten und Dialoge | `PropertySheet.cpp`, `RaumDlg.cpp`, `SysVarDlg.cpp` | `InstallationDialog.cpp`, `RoomDialog.cpp` |
-| Daten und geplante Änderungen | `Data.cpp`, `HeizkalenderInstallation.cpp` | `InstallationPlan.cpp` |
+| Daten und geplante Änderungen | `Data.cpp`, `HeizkalenderInstallation.cpp` | `Data.cpp`, `InstallationPlan.cpp` |
 | Kommunikation mit CCU und Kalenderdiensten | `ScriptEngine.cpp`, `WGetEngine.cpp` | `ScriptEngine.cpp`, `WGetEngine.cpp` |
 
 Jedes Projekt besitzt einen eigenen Ordner `res` mit Symbol, Logo, Programmvorlagen und der Datei `SYSVARS-InitValues.txt`. Die Qt-internen ReGa-Abfragen liegen als HSC-Dateien im Qt-Projekt. Die auf der CCU zu installierenden Programme liegen unter `Skripte`. Zum Bauen der Qt-Anwendung reichen das Qt-Projekt, die Skripte und die vorbereiteten Buildwerkzeuge und Bibliotheken.
+
+### Vom Einlesen bis zum Speichern
+
+Im Qt-Projekt lässt sich der Ablauf am besten in dieser Reihenfolge nachvollziehen.
+
+1. In `main.cpp` startet `ConnectToCCU` die Abfragen. Nach jeder Antwort ruft `readPage` das passende `LoadFromString` aus `Data.cpp` auf. Die Abfragen folgen asynchron aufeinander. `ConnectToSimulation` lädt stattdessen die gespeicherten Listen.
+2. Wie bei MFC stehen die Datenklassen in `Data.h`. `CListSystemVariables` und `CListPrograms` verwenden den vollständigen Namen als Schlüssel. `CListDevices` enthält für einen Kanal gegebenenfalls mehrere Datenpunkte. `SRaumDaten` zerlegt den Inhalt einer Raumvariablen. Die Grundtemperatur wird explizit übergeben.
+3. `openInstallation` ruft `AnalyseLoadedData` in `InstallationPlan.cpp` auf. Die Funktion erkennt den Kalendermodus und merkt alte Variablennamen zur Umbenennung vor. `UpdateSystemVariables` gleicht den Bestand mit den Vorgaben ab. Die Seiten bearbeiten gemeinsam den Entwurf `desired`. `AnalyseRoomData` ermittelt fehlende Räume und Namenskorrekturen für die Vorschau.
+4. `LoadRoomMapFromSysVars` verbindet die Ressourcen aus `HK1-R-Liste` mit den zugehörigen Gruppen aus `HK2-HKG-Liste`. `SaveRoomMapToSysVars` schreibt beide Listen in derselben Reihenfolge in den Entwurf. Eine leere Gruppe zwischen zwei belegten Gruppen muss erhalten bleiben.
+5. `UpdatePrograms` ermittelt die Programmaktionen einschließlich des Moduswechsels bei Skript 1. `buildInstallationPlan` erstellt die Änderungsliste und das ReGa-Skript. Erst nach der Bestätigung in `review` ruft das Fenster `UpdateCCU` oder `UpdateSimulation` auf.
+
+### Unterschiede zur MFC-Version
+
+| Bereich | Verhalten der Qt-Version |
+| --- | --- |
+| Datenhaltung | Die Qt-Listen für Variablen und Programme verwenden eine nach Namen geordnete Map. MFC durchsucht eine Liste. Für den Vergleich der Update-Skripte kann dadurch die Reihenfolge der Objekte abweichen. |
+| Kalendermodus | Qt wertet zuerst die Überschrift von Skript 1 aus. MFC prüft zuerst die vorhandenen Kalender-Variablen. Bei widersprüchlichen Daten den erkannten Modus vor dem Speichern kontrollieren. |
+| Raumkorrekturen | Nur Variablen mit dem Raumpräfix der Installation werden umbenannt. Eine Zuordnung zu einem fremden Namen führt zu einem Verweis auf eine lokale Raumvariable. |
+| Programmstand | Alle eingelesenen Programme mit dem gewählten Präfix werden gegen das Paketdatum geprüft, auch ohne lokale Datei. Bei Skript 1 gelten zusätzlich die Datumsstände der installierten und der neu gewählten Variante. |
+| Simulation | Qt behält das bisherige Format unter `Simulation/Snapshot` bei. Das MFC-Programm verwaltet eigene Registry-Einträge. |
+| Skriptvergleich | Unter Windows öffnen **Änderungen** und der Doppelklick auf ein vergleichbares Programm WinMerge. Links steht der neue Stand mit Präfix, rechts das eingelesene Skript. Beide Dateien bleiben im temporären Verzeichnis. |
 
 ### Vorgaben für Systemvariablen und manueller Abgleich
 
@@ -139,6 +160,21 @@ Der Abgleich ist freiwillig und läuft nur von MFC nach Qt. Er vergleicht die Da
 1. Die Version je Installer getrennt pflegen. Für MFC gilt `HeizkalenderInstallation\HeizkalenderInstallation.rc`, für Qt `HeizkalenderInstallationQT\app.rc`. In der jeweiligen Datei die numerischen Felder `FILEVERSION` und `PRODUCTVERSION` sowie die Texte `FileVersion` und `ProductVersion` gemeinsam aktualisieren. CMake liest die lokale Qt-`FILEVERSION` für die Anzeige auf der Startseite.
 2. Im Kopf geänderter Heizkalender-Skripte den Eintrag `Stand: TT.MM.JJJJ` aktualisieren. Der Softwarestand auf der Startseite ist das jüngste Datum der fünf Varianten von Skript 1, der Skripte 2 und 3, des Open-Meteo-Skripts, der Heizkurvenkontrolle und der Systemprotokollsicherung. Dateizeitstempel spielen dabei keine Rolle.
 3. Beide Varianten bauen. Unter **Eigenschaften → Details** der EXE die vierteilige Dateiversion prüfen. Auf **Verbinden** erscheinen die ersten drei Teile und das Skriptdatum. Bei fehlenden oder ungültigen Pflichtdateien meldet der Qt-Installer den Pfad und die betroffenen Dateien und beendet den Start. Er prüft die erste Zeile, das Datum und außer bei der Systemprotokollsicherung die Deklaration `string vrp="";`.
+
+## Automatische Tests ohne CCU
+
+Die Tests öffnen kurz Qt-Dialoge und bedienen sie automatisch. Das Testprogramm ersetzt die CCU-Kommunikation des Raumdialogs durch lokale Antworten. Es prüft die Grenzen und Schrittweiten der Spinbuttons, die Heizkurve, die Seitenfreigabe, manuelle Ressourcen und die getrennte Behandlung von Kanalfehlern. Unter Linux läuft CTest mit der Qt-Plattform `offscreen`.
+
+Nach dem Einrichten der statischen Bibliotheken in der Developer PowerShell aus dem Qt-Projektverzeichnis ausführen. Die Tests verwenden die externen Skripte aus dem benachbarten Ordner `Skripte`. Der normale Anwendungsbuild überspringt das Testprogramm.
+
+```powershell
+if (!$env:VCPKG_ROOT) { $env:VCPKG_ROOT = Join-Path $env:VSINSTALLDIR 'VC\vcpkg' }
+cmake --preset vs-static
+cmake --build out/vs-static/local-build --config Debug --target InstallerTests
+ctest --test-dir out/vs-static/local-build -C Debug --output-on-failure
+```
+
+`tests/InstallerTests.cpp` prüft das Einlesen von Beispieldaten, das bisherige Qt-Simulationsformat, die Geräteauswahl und die Raumkodierung. Für jeden der fünf Kalendermodi läuft die Planung mit leerem Präfix und mit `A-`. Die Tests prüfen unter anderem eine Neuinstallation, einen unveränderten Bestand, Raumkorrekturen, Typwechsel und Downgrades. Sie führen das erzeugte ReGa-Skript nicht aus. Für den direkten Vergleich beider Installer auf einer Test-CCU die jeweiligen Ausgangsdaten sichern und vor jedem Lauf wiederherstellen.
 
 ## Update-Schutz der Qt-Version prüfen
 

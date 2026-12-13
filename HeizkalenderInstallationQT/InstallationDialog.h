@@ -31,8 +31,9 @@ public:
 	InstallationDialog();
 
 protected:
-	void openInstallation(Snapshot vars, Snapshot progs, bool simulate);
+	void openInstallation(CListSystemVariables vars, CListPrograms progs, bool simulate);
 	void closeInstallation();
+	void lockAfterFailedUpdate();
 	bool review();
 	bool confirmDiscard();
 	void closeEvent(QCloseEvent* event) override;
@@ -46,18 +47,19 @@ protected:
 	QLineEdit path;
 	QPushButton browse{"Ordner wählen …"};
 	ScriptEngine* connection = nullptr;
-	QStringList temperatureVariables, switchVariables;
+	CListDevices m_lstDevices;
 	QLabel status;
 
 private:
 	void reload();
 	void refreshTables();
 	void refreshPrograms();
+	void OnBnClickedBtWinmerge();
 	void showVariable(int row);
 	void editRoom(int row);
 	void removeRoom();
 	void changeRoomReferences(QString const& oldKey, QString const& newKey);
-	void appendRoom(QStringList const& variable, QString const& info);
+	void appendRoom(CDataSystemVariable const& variable, QString const& info);
 	void assignRooms();
 	void addResource();
 	QPushButton* addResourceButton;
@@ -66,7 +68,8 @@ private:
 	void readResources();
 	// variables und programs sind der eingelesene Bestand. Die Seiten bearbeiten gemeinsam desired.
 	// initialValues hält die Ausgangswerte für die Rückfrage beim Abbrechen fest.
-	Snapshot variables, programs, desired, initialValues;
+	CListSystemVariables variables, desired, initialValues;
+	CListPrograms programs;
 	bool simulation = false;
 	// Besuchte Seiten merken, damit review vor ungeprüften Änderungen warnen kann.
 	QSet<int> visited;
@@ -77,9 +80,11 @@ private:
 	QFormLayout* credentials;
 	QMap<QString, QLineEdit*> fields;
 	QMap<QString, QCheckBox*> flags;
-	QList<QLineEdit*> curve;
+	QMap<QString, QDoubleSpinBox*> numbers;
+	QList<QSpinBox*> curve;
+	void updateNavigation();
+	void showResourceResult(CListSystemVariables const& before, int created);
 	WGetEngine calendar;
-	QCheckBox allTypes{"Alle ChurchTools-Ressourcentypen"};
 	QPushButton fetch{"Ressourcen laden"};
 	// Die laufende Nummer verhindert, dass eine verspätete Antwort die neue Kalenderauswahl verändert.
 	int resourceRequest = 0;

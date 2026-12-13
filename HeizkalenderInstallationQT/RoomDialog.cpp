@@ -21,52 +21,6 @@
 
 namespace
 {
-	// Eine Raumvariable enthält alle Einstellungen als Text. Für Liste und Dialog in einzelne Felder zerlegen.
-	struct Room
-	{
-		QString state, mode, type, actors;
-		double temperature, base, factor;
-		int start, end, minimum;
-
-		// Ältere Räume können den Modus V enthalten. Fehlende Zusatzwerte durch die üblichen Vorgaben ergänzen.
-		Room(QString const& value, double defaultBase)
-		{
-			auto const parts = value.split(';');
-			state = parts.value(0);
-			mode = parts.value(1);
-			if (mode == "V")
-				mode = "S";
-			type = parts.value(2);
-			// Ab dem siebten Feld gehört der gesamte Rest zum Aktor, auch bei mehreren Kanälen.
-			actors = value.section(';', 6);
-			auto const temperatures = parts.value(3).split('/');
-			auto const times = parts.value(4).split('*');
-			temperature = temperatures.value(0).toDouble();
-			base = temperatures.value(1).isEmpty() ? defaultBase : temperatures[1].toDouble();
-			start = times.value(0).toInt();
-			factor = times.value(1).isEmpty() ? 1.0 : times[1].toDouble();
-			minimum = times.value(2).isEmpty() ? 15 : times[2].toInt();
-			end = parts.value(5).toInt();
-		}
-
-		// Den Raumwert für die Heizkalender-Skripte zusammensetzen. Standardwerte dürfen entfallen.
-		QString encode(double defaultBase) const
-		{
-			QString temperatures = QString::number(temperature);
-			if (base != defaultBase)
-				temperatures += "/" + QString::number(base);
-			QString times = QString::number(start);
-			// Bei abweichender Mindestzeit den Platz für den Faktor auch dann freihalten, wenn er 1 ist.
-			if (factor != 1 || minimum != 15)
-				times += "*";
-			if (factor != 1)
-				times += QString::number(factor);
-			if (minimum != 15)
-				times += "*" + QString::number(minimum);
-			return QStringList{state, mode, type, temperatures, times, QString::number(end), actors}.join(';');
-		}
-	};
-
 	QMap<QString, QString> const targets{
 		{"IP", "SET_POINT_TEMPERATURE"}, {"RT", "SET_TEMPERATURE"}, {"IT", "SET_TEMPERATURE"}, {"TC", "SETPOINT"}};
 
@@ -85,28 +39,29 @@ namespace
 	{
 	public:
 		// Eingabefelder aus dem Raumwert belegen und die Aktoren je nach Betriebsart auf die Felder verteilen.
-		RoomDialog(QString const& initialName, Room const& room, ScriptEngine* engine, QWidget* parent)
+		RoomDialog(QString const& initialName, SRaumDaten const& room, ScriptEngine* engine, QWidget* parent)
 			: QDialog(parent), connection(engine)
 		{
 			setWindowTitle("Raum: " + initialName);
 			auto* form = new QFormLayout(this);
 			name.setMaxLength(64);
+			name.setValidator(new QRegularExpressionValidator(QRegularExpression(R"([^ ;+='"#.:]*)"), &name));
 			name.setText(initialName);
 			form->addRow("Name des Raumes", &name);
 			mode.addItem("Heizen", "H");
 			mode.addItem("Schalten", "S");
 			mode.addItem("Heizen + Schalten", "HS");
-			mode.setCurrentIndex(mode.findData(room.mode));
+			mode.setCurrentIndex(mode.findData(room.m_strMode));
 			form->addRow("Modus", &mode);
 			for (auto* spin : {&temperature, &base})
 			{
 				spin->setRange(0, 30);
 				spin->setDecimals(1);
-				spin->setSingleStep(0.1);
+				spin->setSingleStep(1);
 				spin->setSuffix(" °C");
 			}
-			temperature.setValue(room.temperature);
-			base.setValue(room.base);
+			temperature.setValue(room.m_dblTemp);
+			base.setValue(room.m_dblTempG);
 			form->addRow("Wohlfühltemperatur", &temperature);
 			form->addRow("Abweichende Grundtemperatur", &base);
 			for (auto* spin : {&start, &end, &minimum})
@@ -115,14 +70,14 @@ namespace
 				spin->setSingleStep(5);
 				spin->setSuffix(" min");
 			}
-			start.setValue(room.start);
-			end.setValue(room.end);
+			start.setValue(room.m_iVBegin);
+			end.setValue(room.m_iVEnde);
 			minimum.setRange(0, 120);
-			minimum.setValue(room.minimum);
+			minimum.setValue(room.m_iVMininum);
 			factor.setRange(0.25, 5.0);
 			factor.setDecimals(2);
 			factor.setSingleStep(0.1);
-			factor.setValue(room.factor);
+			factor.setValue(room.m_dblFaktor);
 			form->addRow("Vorzeitiger Heiz-/Schaltbeginn", &start);
 			form->addRow("Vorzeitiges Heiz-/Schaltende", &end);
 			form->addRow("Faktor Heizkurve", &factor);
@@ -151,16 +106,16 @@ namespace
 			form->addRow(buttons);
 			connect(&heater, &QComboBox::currentTextChanged, this, &RoomDialog::detectType);
 			connect(&mode, &QComboBox::currentIndexChanged, this, &RoomDialog::updateMode);
-			if (room.mode == "H")
-				heater.setEditText(room.actors);
-			if (room.mode == "S")
-				switches.setEditText(room.actors);
-			if (room.mode == "HS")
+			if (room.m_strMode == "H")
+				heater.setEditText(room.m_strAktor);
+			if (room.m_strMode == "S")
+				switches.setEditText(room.m_strAktor);
+			if (room.m_strMode == "HS")
 			{
-				heater.setEditText(room.actors.section(';', 0, 0));
-				switches.setEditText(room.actors.section(';', 1));
+				heater.setEditText(room.m_strAktor.section(';', 0, 0));
+				switches.setEditText(room.m_strAktor.section(';', 1));
 			}
-			type.setCurrentIndex(type.findData(room.type));
+			type.setCurrentIndex(type.findData(room.m_strDevTyp));
 			connect(buttons, &QDialogButtonBox::accepted, this, [this]
 			{
 				if (validateActors())
@@ -169,16 +124,15 @@ namespace
 		}
 
 		// Aus Datenpunkten und Systemvariablen die Auswahl für Thermostate, Temperaturquellen und Schalter aufbauen.
-		void loadChoices(QTableWidget const& devices, QStringList sensors, QStringList outputs)
+		void loadChoices(CListDevices const& devices, QStringList sensors, QStringList outputs)
 		{
-			for (int i = 0; i < devices.rowCount(); ++i)
+			for (auto const& device : devices)
 			{
-				QString const channel = devices.item(i, 2)->text();
-				int const kind = devices.item(i, 3)->text().toInt();
-				QString const dp = devices.item(i, 4)->text().section('.', -1);
-				if (kind == 17 || kind == 22)
+				auto const& channel = device.m_strName;
+				auto const dp = device.GetDataPointName();
+				if (device.ChannelTypeHeizung())
 				{
-					if (dp == "ACTUAL_TEMPERATURE" || dp == "TEMPERATURE")
+					if (device.IsActualTemperature())
 						sensors << channel;
 					if (dp == "SET_POINT_TEMPERATURE")
 						heaters[channel] = "IP";
@@ -187,7 +141,7 @@ namespace
 					if (dp == "SETPOINT")
 						heaters[channel] = "TC";
 				}
-				else if (dp == "STATE" && (devices.item(i, 5)->text().toInt() & 2))
+				else if (device.IsState() && device.CanWrite())
 				{
 					outputs << channel;
 				}
@@ -208,7 +162,7 @@ namespace
 		void accept() override
 		{
 			auto const text = name.text().trimmed();
-			if (text.isEmpty() || (text != originalName && text.contains(QRegularExpression(R"([\s;+='".#:\\])"))))
+			if (text.isEmpty() || (text != originalName && CleanupNameForRoom(text) != text))
 			{
 				QMessageBox::warning(this, "Raum", "Bitte einen Namen ohne Leerzeichen und Trennzeichen eingeben.");
 				return;
@@ -227,19 +181,19 @@ namespace
 		}
 
 		// Die Eingaben in eine Kopie des Raums übernehmen. Bei HS steht die Temperaturquelle vor den Schaltobjekten.
-		Room edited(Room room) const
+		SRaumDaten edited(SRaumDaten room) const
 		{
-			room.mode = mode.currentData().toString();
-			room.type = type.currentData().toString();
-			room.temperature = temperature.value();
-			room.base = base.value();
-			room.start = start.value();
-			room.end = end.value();
-			room.minimum = minimum.value();
-			room.factor = factor.value();
-			room.actors = room.mode == "S" ? switches.currentText() : heater.currentText();
-			if (room.mode == "HS" && !switches.currentText().isEmpty())
-				room.actors += ";" + switches.currentText();
+			room.m_strMode = mode.currentData().toString();
+			room.m_strDevTyp = type.currentData().toString();
+			room.m_dblTemp = temperature.value();
+			room.m_dblTempG = base.value();
+			room.m_iVBegin = start.value();
+			room.m_iVEnde = end.value();
+			room.m_iVMininum = minimum.value();
+			room.m_dblFaktor = factor.value();
+			room.m_strAktor = room.m_strMode == "S" ? switches.currentText() : heater.currentText();
+			if (room.m_strMode == "HS" && !switches.currentText().isEmpty())
+				room.m_strAktor += ";" + switches.currentText();
 			return room;
 		}
 
@@ -309,6 +263,14 @@ namespace
 		}
 
 		void testActors();
+		struct ChannelTest
+		{
+			QString channel, query;
+			bool heating;
+		};
+		QList<ChannelTest> pending;
+		QStringList results;
+		void testNext();
 		ScriptEngine* connection;
 		QComboBox mode, type, heater, switches;
 		QLabel sourceLabel;
@@ -331,7 +293,8 @@ namespace
 			QMessageBox::information(this, "Test", "Bitte einen Kanal oder eine Variable auswählen.");
 			return;
 		}
-		QString query;
+		pending.clear();
+		results.clear();
 		// Für jeden Kanal eine Kopie der Testvorlage mit Betriebsart und passendem Datenpunkt ergänzen.
 		auto appendTests = [&](QStringList const& names, QString const& resource)
 		{
@@ -342,7 +305,7 @@ namespace
 			code.replace("%MODE%", selectedMode);
 			code.replace("%TARGET%", selectedMode == "H" ? targets.value(type.currentData().toString()) : QString());
 			for (auto const& channel : names)
-				query += QString(code).replace("%CHANNEL%", regaString(channel)) + "\n";
+				pending.append(ChannelTest{channel, QString(code).replace("%CHANNEL%", regaString(channel)), resource == ":/TestHeating.hsc"});
 			return true;
 		};
 		if (!appendTests(heat, ":/TestHeating.hsc") || !appendTests(outputs, ":/TestSwitch.hsc"))
@@ -350,71 +313,76 @@ namespace
 			QMessageBox::warning(this, "Test", "Testskript konnte nicht geladen werden.");
 			return;
 		}
-		if (query != QString::fromLatin1(query.toLatin1()))
+		setEnabled(false);
+		testNext();
+	}
+
+	// Jeden Kanal einzeln abfragen, damit eine fehlende Antwort die übrigen Ergebnisse nicht verdeckt.
+	void RoomDialog::testNext()
+	{
+		while (!pending.isEmpty() && pending.first().query != QString::fromLatin1(pending.first().query.toLatin1()))
+			results << pending.takeFirst().channel + "\nUngültiger CCU-Zeichensatz.";
+		if (pending.isEmpty())
 		{
-			QMessageBox::warning(this, "Test", "Ein Kanalname enthält Zeichen außerhalb des CCU-Zeichensatzes.");
+			setEnabled(true);
+			QMessageBox message(QMessageBox::Information, "Raum testen", {}, QMessageBox::Ok, this);
+			message.setTextFormat(Qt::PlainText);
+			message.setText(results.join("\n\n").replace("Fehler#", "Fehler"));
+			message.exec();
 			return;
 		}
-		setEnabled(false);
-		connection->execute(query.toLatin1(), [dialog = QPointer<RoomDialog>(this), heat, outputs,
-											   selectedMode](QByteArray data, QString error)
+		auto const test = pending.takeFirst();
+		connection->execute(test.query.toLatin1(), [dialog = QPointer<RoomDialog>(this), test](QByteArray data, QString error)
 		{
 			if (!dialog)
 				return;
-			dialog->setEnabled(true);
 			auto lines = QString::fromLatin1(data).split('\n');
 			if (lines.last().isEmpty())
 				lines.removeLast();
-			if (!error.isEmpty() || lines.size() != heat.size() * 2 + outputs.size())
+			QString message = test.channel;
+			if (!error.isEmpty())
+				message += "\n" + error;
+			else if (lines.size() != (test.heating ? 2 : 1))
+				message += "\nUnvollständige Testantwort der CCU.";
+			else if (test.heating)
 			{
-				QMessageBox::warning(dialog, "Test", error.isEmpty() ? "Unvollständige Testantwort der CCU." : error);
-				return;
+				if (dialog->mode.currentData() == "H")
+					message += "\nZieltemperatur: " + lines.first();
+				else if (!lines.first().isEmpty())
+					message += "\n" + lines.first();
+				if (!lines.last().isEmpty())
+					message += "\nIsttemperatur: " + lines.last();
 			}
-			QStringList results;
-			int line = 0;
-			for (auto const& channel : heat)
+			else
 			{
-				auto const target = lines.at(line++);
-				auto const actual = lines.at(line++);
-				QString message = channel;
-				if (selectedMode == "H")
-					message += "\nZieltemperatur: " + target;
-				else if (!target.isEmpty())
-					message += "\n" + target;
-				if (!actual.isEmpty())
-					message += "\nIsttemperatur: " + actual;
-				results << message;
-			}
-			for (auto const& channel : outputs)
-			{
-				auto state = lines.at(line++);
+				auto state = lines.first();
 				if (state == "true" || state == "1")
 					state = "Ein";
 				else if (state == "false" || state == "0")
 					state = "Aus";
-				results << channel + "\nSchaltzustand: " + state;
+				message += "\nSchaltzustand: " + state;
 			}
-			QMessageBox message(QMessageBox::Information, "Raum testen", {}, QMessageBox::Ok, dialog);
-			message.setTextFormat(Qt::PlainText);
-			message.setText(results.join("\n\n").replace("Fehler#", "Fehler"));
-			message.exec();
+			dialog->results << message;
+			dialog->testNext();
 		});
 	}
 } // namespace
 
 // Die Raumvariable für die Übersicht aufschlüsseln und die Zahlen im lokalen Format darstellen.
-void InstallationDialog::appendRoom(QStringList const& variable, QString const& info)
+void InstallationDialog::appendRoom(CDataSystemVariable const& variable, QString const& info)
 {
-	Room const room(variable[2], desired.value(options.prefix + "HK2-Grundtemperatur").value(2).toDouble());
-	QString const name = variable[1].mid((options.prefix + "HKG-Raum-").size());
+	SRaumDaten room;
+	room.LoadFromString(variable.m_strName, variable.m_strContent,
+						GetGrundTemperatur(desired, options.prefix));
+	QString const name = variable.m_strName.mid((options.prefix + "HKG-Raum-").size());
 	QStringList const values{name,
-							 room.mode,
-							 locale().toString(room.temperature, 'f', 1),
-							 locale().toString(room.base, 'f', 1),
-							 locale().toString(room.factor, 'f', 2),
-							 QString::number(room.start),
-							 QString::number(room.end),
-							 room.actors,
+							 room.m_strMode,
+							 locale().toString(room.m_dblTemp, 'f', 1),
+							 locale().toString(room.m_dblTempG, 'f', 1),
+							 locale().toString(room.m_dblFaktor, 'f', 1),
+							 QString::number(room.m_iVBegin),
+							 QString::number(room.m_iVEnde),
+							 room.m_strAktor,
 							 info};
 	int const row = roomList.rowCount();
 	roomList.insertRow(row);
@@ -439,20 +407,20 @@ void InstallationDialog::changeRoomReferences(QString const& oldKey, QString con
 		else
 			options.roomChanges[original] = newKey;
 	}
-	auto& list = desired[options.prefix + "HK2-HKG-Liste"][2];
-	auto groups = list.split(';');
-	for (auto& group : groups)
+	auto rooms = LoadRoomMapFromSysVars(desired, options.prefix);
+	bool changed = false;
+	for (auto& pair : rooms)
 	{
-		auto keys = group.split('+');
-		if (newKey.isEmpty())
-			keys.removeAll(oldKey);
-		else
-			for (auto& key : keys)
-				if (key == oldKey)
-					key = newKey;
-		group = keys.join('+');
+		auto& keys = pair.second.m_lstRaeume;
+		if (!keys.contains(oldKey))
+			continue;
+		changed = true;
+		keys.removeAll(oldKey);
+		if (!newKey.isEmpty())
+			keys.append(newKey);
 	}
-	list = groups.join(';');
+	if (changed)
+		SaveRoomMapToSysVars(rooms, desired, options.prefix);
 	desired.remove(oldKey);
 }
 
@@ -478,56 +446,58 @@ void InstallationDialog::editRoom(int row)
 	QString initialName = create ? "NeuerRaum" : roomList.item(row, 0)->text();
 	if (create)
 	{
-		for (int n = 1; desired.contains(prefix + initialName) || variables.contains(prefix + initialName); ++n)
+		for (int n = 1; desired.contains(prefix + initialName) || !options.roomChanges.value(prefix + initialName).isEmpty(); ++n)
 			initialName = "NeuerRaum_" + QString::number(n);
 	}
 	auto const key = prefix + initialName;
 	auto variable = desired.value(key);
 	if (create)
-		variable = {"0",
-					key,
-					"0;H;IP;20;0;30;Heizgruppe: " + initialName,
-					"Raumbeschreibung für HK-Skript 2+3",
-					"20",
-					"11",
-					"true",
-					"true"};
-	double const defaultBase = desired.value(options.prefix + "HK2-Grundtemperatur").value(2).toDouble();
-	Room const room(variable.value(2), defaultBase);
+		variable.InitNeuerRaum(key, prefix);
+	double const defaultBase = GetGrundTemperatur(desired, options.prefix);
+	SRaumDaten room;
+	room.LoadFromString(key, variable.m_strContent, defaultBase);
 	RoomDialog dialog(initialName, room, connection, this);
 	dialog.originalName = initialName;
 	auto const originalKey = options.roomChanges.key(key, key);
-	QStringList sensors = temperatureVariables;
-	QStringList outputs = switchVariables;
+	QStringList sensors = m_lstDevices.temperatureVariables;
+	QStringList outputs = m_lstDevices.switchVariables;
 	auto const defaults = variableDefaults(options);
 	for (auto const& v : std::as_const(desired))
 	{
-		if (v[1].startsWith(prefix) && v[1] != key)
-			dialog.reserved.insert(v[1].mid(prefix.size()));
-		if (v[4] == "4" && v[5] == "0")
-			sensors << v[1];
-		if (v[4] == "2" && v[5] == "2" && !defaults.contains(v[1]))
-			outputs << v[1];
+		if (v.m_strName.startsWith(prefix) && v.m_strName != key)
+			dialog.reserved.insert(v.m_strName.mid(prefix.size()));
+		if (v.m_dataType == DataType::ivtFloat && v.m_dataSubType == DataSubType::istGeneric)
+			sensors << v.m_strName;
+		if (v.m_dataType == DataType::ivtBinary && v.m_dataSubType == DataSubType::istBool &&
+			!defaults.contains(v.m_strName))
+			outputs << v.m_strName;
 	}
 	for (auto it = options.roomChanges.cbegin(); it != options.roomChanges.cend(); ++it)
-		if (it.key() != originalKey)
+		if (it.key() != originalKey && !it.value().isEmpty())
 			dialog.reserved.insert(it.key().mid(prefix.size()));
 	outputs.removeIf([&](QString const& name) { return defaults.contains(name); });
-	dialog.loadChoices(devices, sensors, outputs);
+	dialog.loadChoices(m_lstDevices, sensors, outputs);
 	if (dialog.exec() != QDialog::Accepted)
 		return;
 	auto const name = dialog.name.text().trimmed();
 	auto const newKey = prefix + name;
 	auto changed = dialog.edited(room);
-	if (create && changed.actors == "Heizgruppe: " + initialName)
-		changed.actors = "Heizgruppe: " + name;
+	// Ein vor dem Speichern erneut angelegter Raum kann seine ursprüngliche ID behalten.
+	if (create && options.roomChanges.contains(newKey) && options.roomChanges.value(newKey).isEmpty())
+	{
+		options.roomChanges.remove(newKey);
+		variable = variables.value(newKey);
+		changed.m_strStatus = variable.m_strContent.section(';', 0, 0);
+	}
+	if (create && changed.m_strAktor == "Heizgruppe: " + initialName)
+		changed.m_strAktor = "Heizgruppe: " + name;
 	if (!create && newKey != key)
 		changeRoomReferences(key, newKey);
-	variable[1] = newKey;
+	variable.m_strName = newKey;
 	// Beide Fassungen gleich formatieren. Bei gleichen Einstellungen den ursprünglichen CCU-Text behalten.
-	QString const encoded = changed.encode(defaultBase);
-	if (create || encoded != room.encode(defaultBase))
-		variable[2] = encoded;
+	QString const encoded = changed.GetAsString(defaultBase);
+	if (create || encoded != room.GetAsString(defaultBase))
+		variable.SetContent(encoded);
 	desired.insert(newKey, variable);
 	refreshTables();
 	for (int i = 0; i < roomList.rowCount(); ++i)

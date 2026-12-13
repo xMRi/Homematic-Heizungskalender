@@ -51,11 +51,13 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="InstallationDialog.cpp" />
     <ClCompile Include="RoomDialog.cpp" />
+    <ClCompile Include="Data.cpp" />
     <ClCompile Include="InstallationPlan.cpp" />
     <ClCompile Include="ConnectionProfiles.cpp" />
     <ClCompile Include="ScriptEngine.cpp" />
     <ClCompile Include="WGetEngine.cpp" />
     <ClInclude Include="InstallationDialog.h" />
+    <ClInclude Include="Data.h" />
     <ClInclude Include="InstallationPlan.h" />
     <ClInclude Include="ConnectionProfiles.h" />
     <ClInclude Include="ScriptEngine.h" />

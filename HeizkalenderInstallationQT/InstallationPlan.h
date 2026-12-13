@@ -20,11 +20,7 @@
 #pragma once
 #include <QtCore>
 
-// Der vollständige Objektname ist der Schlüssel. Die Spalten entsprechen den ReGa-Abfragen.
-// SysVars.hsc   [0] ID, [1] Name, [2] Wert, [3] Beschreibung, [4] Typ, [5] Untertyp,
-//               [6] Protokollierung, [7] Sichtbarkeit. Die Vorlage kann [8] Attribute ergänzen.
-// Programs.hsc  [0] ID, [1] Name, [2] Beschreibung, [3] aktiv, [4] Skripttext.
-using Snapshot = QMap<QString, QStringList>;
+#include "Data.h"
 
 // Aus demselben Vergleich entstehen die Änderungsliste für den Benutzer, das ReGa-Skript
 // für die CCU und der erwartete Datenbestand für die Simulation.
@@ -32,8 +28,8 @@ struct InstallationPlan
 {
 	QStringList changes;
 	QString script;
-	Snapshot programs;
-	Snapshot variables;
+	CListPrograms programs;
+	CListSystemVariables variables;
 	QStringList newerPrograms;
 	bool programsSkipped = false;
 	bool programChanges = false;
@@ -51,13 +47,36 @@ struct InstallationOptions
 	QMap<QString, QString> renamedVariables;
 };
 
+// Gemeinsame Grenzen für die Eingabefelder und die Prüfung vor dem Schreiben.
+struct SettingRange
+{
+	double minimum, maximum, step;
+	int decimals;
+};
+inline constexpr SettingRange temperatureRange{0, 30, 0.1, 1};
+inline constexpr SettingRange adjustmentRange{0.3, 1, 0.1, 1};
+inline constexpr SettingRange horizonRange{0, 1380, 30, 0};
+inline constexpr SettingRange curveRange{0, 1440, 1, 0};
+
+QString CheckSettings(CListSystemVariables const& vars, QString const& prefix);
+QString CheckResources(QString const& list);
+QString ApplyResources(QString const& list, InstallationOptions& options, CListSystemVariables& desired);
+QStringList CalendarConflicts(CListSystemVariables const& vars, QString const& prefix, QString const& mode);
 QString regaString(QString text);
+QString installedMode(QString const& script, CListSystemVariables const& variables, QString const& prefix);
+QString AnalyseLoadedData(InstallationOptions& options, CListSystemVariables const& variables,
+						  CListPrograms const& programs);
+void UpdateSystemVariables(InstallationOptions const& options, CListSystemVariables const& variables,
+						   CListSystemVariables& desired);
+QStringList AnalyseRoomData(InstallationOptions& options, CListSystemVariables& desired);
+int ReadResources(QMap<int, QString> const& resources, InstallationOptions const& options,
+				  CListSystemVariables& desired);
 
 // Externe Pflichtskripte mit ihrem jüngsten Stand. Bei Lesefehlern enthält error die Diagnose.
 struct ScriptPackage
 {
 	QDate newest;
-	QMap<QString, QString> scripts;
+	QMap<QString, QString> scripts, tools;
 	QString error;
 };
 
@@ -82,10 +101,11 @@ struct ProgramUpdate
 	QString code, error;
 };
 
-QMap<QString, ProgramUpdate> programUpdates(InstallationOptions const& options, Snapshot const& programs,
+QMap<QString, ProgramUpdate> UpdatePrograms(InstallationOptions const& options, CListPrograms const& programs,
 											QStringList* newer = nullptr, QString* error = nullptr);
 bool matchesCalendarMode(QString const& name, QString const& mode);
 
-Snapshot variableDefaults(InstallationOptions const& options);
-QString buildInstallationPlan(InstallationOptions const& options, Snapshot const& programs, Snapshot const& variables,
-							  Snapshot const& desired, InstallationPlan& plan);
+CListSystemVariables variableDefaults(InstallationOptions const& options);
+QString buildInstallationPlan(InstallationOptions const& options, CListPrograms const& programs,
+							  CListSystemVariables const& variables, CListSystemVariables const& desired,
+							  InstallationPlan& plan);

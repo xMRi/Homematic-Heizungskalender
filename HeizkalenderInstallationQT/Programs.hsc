@@ -1,12 +1,12 @@
 
-!// Ausgabe der passenden Heizkalender-Programme und globalen Tools
+!// Programme des Präfixes und globale Tools
 string vrp="";
 string sProgramId;
 foreach(sProgramId, dom.GetObject(ID_PROGRAMS).EnumUsedIDs()) {
   object oProgram = dom.GetObject(sProgramId);
   if (oProgram) {
     string sName = oProgram.Name();
-    if ((!sName.StartsWith(vrp # "HK-")) && (!sName.StartsWith(vrp # "Tool-")) && (!sName.StartsWith("Tool-"))){
+    if ((vrp!="") && (!sName.StartsWith(vrp)) && (!sName.StartsWith("Tool-"))){
       continue;
     }
     string sDesc = oProgram.PrgInfo().Trim();

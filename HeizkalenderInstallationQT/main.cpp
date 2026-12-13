@@ -161,7 +161,23 @@ public:
 		auto font = version->font();
 		font.setBold(true);
 		version->setFont(font);
-		connectionLayout->addWidget(version);
+		auto* versionRow = new QHBoxLayout;
+		connectionLayout->addLayout(versionRow);
+		versionRow->addWidget(version, 1);
+		auto* about = new QPushButton("Info …");
+		versionRow->addWidget(about);
+		connect(about, &QPushButton::clicked, this, [this, version]
+		{
+			QMessageBox::about(
+				this, "Informationen zur Heizkalender Installation",
+				"<b>Heizkalender Installation<br>" + version->text().toHtmlEscaped() +
+					"<br>Copyright © 2026 Martin Richter (xMRi-Software)</b>"
+					"<p>Dieses Programm ist freie Software im Sinne der GNU General Public License (GPL) Version 3 oder neuer.</p>"
+					"<p>Sie dürfen dieses Programm verwenden, verändern und weiterverbreiten, sofern die Bedingungen der GPL eingehalten werden.</p>"
+					"<p>Dieses Programm wird OHNE JEGLICHE GEWÄHRLEISTUNG bereitgestellt. Die Nutzung erfolgt auf eigene Verantwortung.</p>"
+					"<a href=\"https://www.gnu.org/licenses/\">Lizenz</a> · "
+					"<a href=\"https://github.com/xMRi/Homematic-Heizungskalender\">Projekt auf GitHub</a>");
+		});
 		auto updateVersion = [this, version]
 		{
 			auto const stand = readScriptPackage(path.text()).newest;
@@ -203,9 +219,9 @@ public:
 				if (!prefix.isEnabled())
 					reset();
 				else
-					beginSimulation();
+					ConnectToSimulation();
 			});
-			beginSimulation();
+			ConnectToSimulation();
 			return;
 		}
 		connect(&load, &QPushButton::clicked, this, [this]
@@ -216,7 +232,7 @@ public:
 					reset();
 			}
 			else
-				beginConnection();
+				ConnectToCCU();
 		});
 		profiles = loadProfiles();
 		populateHosts();
@@ -291,8 +307,9 @@ private:
 			connection->deleteLater();
 		connection = nullptr;
 		setConnected(false);
-		localVars.clear();
-		localPrograms.clear();
+		navigation.setEnabled(true);
+		m_lstSysVars.clear();
+		m_lstPrograms.clear();
 		closeInstallation();
 		options.prefix = prefix.text();
 		status.clear();
@@ -320,9 +337,9 @@ private:
 	}
 
 	// Aus dem gemeinsamen Simulationsbestand die Daten für das gewählte Präfix herausfiltern.
-	Snapshot scoped(Snapshot const& source, bool program) const
+	template <class TList> TList scoped(TList const& source, bool program) const
 	{
-		Snapshot result;
+		TList result;
 		for (auto it = source.cbegin(); it != source.cend(); ++it)
 			if (matches(it.key(), program))
 				result.insert(it.key(), it.value());
@@ -330,7 +347,7 @@ private:
 	}
 
 	// Den lokal gespeicherten Stand laden und dieselben Dialogseiten wie bei einer CCU öffnen.
-	void beginSimulation()
+	void ConnectToSimulation()
 	{
 		reset();
 		if (!selectDirectory())
@@ -338,24 +355,34 @@ private:
 		QSettings settings(QSettings::defaultFormat(), QSettings::UserScope, "xMRi-Software",
 						   "HeizkalenderInstallationQT");
 		auto const stored = settings.value("Simulation/Snapshot").toByteArray();
-		if (!stored.isEmpty())
+		if (stored.isEmpty())
+			QMessageBox::information(this, "Simulation", "Die Simulation arbeitet lokal ohne Verbindung zur CCU.");
+		else
 		{
-			QDataStream reader(stored);
-			reader.setVersion(QDataStream::Qt_6_0);
-			reader >> localVars >> localPrograms;
-			if (reader.status() != QDataStream::Ok)
-			{
-				status.setText("Simulationsdaten können nicht gelesen werden.");
+			auto const choice = QMessageBox::question(this, "Simulation",
+				"Gespeicherte Simulation laden? Mit Nein beginnen Sie neu und ersetzen den bisherigen Stand erst beim Speichern.",
+				QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, QMessageBox::Yes);
+			if (choice == QMessageBox::Cancel)
 				return;
+			if (choice == QMessageBox::Yes)
+			{
+				QDataStream reader(stored);
+				reader.setVersion(QDataStream::Qt_6_0);
+				reader >> m_lstSysVars >> m_lstPrograms;
+				if (reader.status() != QDataStream::Ok)
+				{
+					status.setText("Simulationsdaten können nicht gelesen werden.");
+					return;
+				}
 			}
 		}
-		openInstallation(scoped(localVars, false), scoped(localPrograms, true), true);
+		openInstallation(scoped(m_lstSysVars, false), scoped(m_lstPrograms, true), true);
 		setConnected(true);
 		status.setText("Simulation geöffnet");
 	}
 
 	// Adresse, Port und Präfix prüfen und die erste ReGa-Abfrage anstoßen.
-	void beginConnection()
+	void ConnectToCCU()
 	{
 		reset();
 		if (!selectDirectory())
@@ -409,7 +436,7 @@ private:
 			return;
 		}
 		auto query = file.readAll();
-		if (index < 2)
+		if (index == 1)
 		{
 			auto filter = options.prefix.toLatin1();
 			filter.replace("\\", "\\\\").replace("\"", "\\\"").replace("\r", "\\r").replace("\n", "\\n");
@@ -425,56 +452,24 @@ private:
 			}
 			// Die vollständige ReGa-Ausgabe vor dem Aufteilen und Dekodieren sichern.
 			logCcuData(this, QStringList{"SysVars", "Programs", "Devices"}.at(index), data);
-			for (auto const& line : data.split('\n'))
+			bool const valid = index == 0   ? m_lstSysVars.LoadFromString(data)
+							   : index == 1 ? m_lstPrograms.LoadFromString(data)
+											: m_lstDevices.LoadFromString(data);
+			if (!valid)
 			{
-				if (line.isEmpty())
-					continue;
-				auto values = line.split('\t');
-				// Die Geräteabfrage liefert zusätzlich mögliche Temperaturquellen und Schaltvariablen für den Raumdialog.
-				if (index == 2 && values.size() == 2 && (values[0] == "TEMPVAR" || values[0] == "SWITCHVAR"))
-				{
-					auto& names = values[0] == "TEMPVAR" ? temperatureVariables : switchVariables;
-					names.append(QString::fromLatin1(values[1]));
-					continue;
-				}
-				if (values.size() < (index == 0 ? 8 : index == 1 ? 5 : 6) || (index < 2 && values[0].toInt() <= 0))
-				{
-					failed("Unvollständiger Datensatz beim Einlesen der CCU.");
-					return;
-				}
-				if (index < 2 && !matches(QString::fromLatin1(values.value(1)), index == 1))
-					continue;
-				if (index < 2)
-				{
-					// Erst nach dem Aufteilen in Zeilen und Spalten die maskierten Trennzeichen zurückwandeln.
-					auto decode = [](QByteArray& field)
-					{ field.replace("%0D", "\r").replace("%0A", "\n").replace("%09", "\t").replace("%25", "%"); };
-					decode(values[2]);
-					decode(values[index == 0 ? 3 : 4]);
-				}
-				QStringList row;
-				for (auto const& value : values)
-					row << QString::fromLatin1(value);
-				if (index < 2)
-				{
-					(index == 0 ? localVars : localPrograms).insert(row.value(1), row);
-				}
-				else
-				{
-					int r = devices.rowCount();
-					devices.insertRow(r);
-					for (int c = 0; c < devices.columnCount(); ++c)
-						devices.setItem(r, c, new QTableWidgetItem(row.value(c)));
-				}
+				failed("Unvollständiger Datensatz oder doppelter Name beim Einlesen der CCU.");
+				return;
 			}
+			if (index == 0)
+				m_lstSysVars.removeIf([this](auto it) { return !matches(it.key(), false); });
 			if (index < 2)
 			{
 				readPage(index + 1);
 				return;
 			}
 			setEnabled(true);
-			openInstallation(localVars, localPrograms, false);
-			status.setText(QString("CCU-Daten geladen · %1 Programme").arg(localPrograms.size()));
+			openInstallation(m_lstSysVars, m_lstPrograms, false);
+			status.setText(QString("CCU-Daten geladen · %1 Programme").arg(scoped(m_lstPrograms, true).size()));
 			rememberConnection();
 			setConnected(true);
 			if (exportPrograms)
@@ -482,32 +477,26 @@ private:
 		});
 	}
 
-	// Bei -export die eingelesenen Programmtexte zur Kontrolle in einem eigenen temporären Ordner ablegen.
+	// Bei -export die eingelesenen Programmtexte zur Kontrolle im temporären Verzeichnis ablegen.
 	void exportScripts()
 	{
-		QTemporaryDir directory(QDir::tempPath() + "/HeizkalenderInstallationQT-XXXXXX");
-		if (!directory.isValid())
+		QDir const directory = QDir::temp();
+		QSet<QString> exported;
+		for (auto const& program : std::as_const(m_lstPrograms))
 		{
-			status.setText("Exportverzeichnis konnte nicht erstellt werden.");
-			return;
-		}
-		for (auto const& program : std::as_const(localPrograms))
-		{
-			if (program.value(4).isEmpty())
+			if (!program.m_strName.startsWith(options.prefix))
 				continue;
-			QString name = program.value(1);
+			QString name = program.m_strName;
 			name.replace(QRegularExpression(R"([\\/:*?"<>|\x00-\x1f])"), "_");
-			QFile file(directory.filePath("Program_" + program.value(0) + "_" + name.left(120) + ".hsc"));
-			auto const data = program.value(4).toLatin1();
-			if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly) || file.write(data) != data.size() ||
-				!file.flush())
+			auto const path = directory.filePath("HeizkalenderInstallationQT_Program_" + name + ".hsc");
+			if (exported.contains(path.toCaseFolded()) || !writeCcuLog(path, program.m_strSkript.toLatin1()))
 			{
-				status.setText("Programmexport fehlgeschlagen: " + file.errorString());
+				status.setText("Programmexport fehlgeschlagen: " + path);
 				return;
 			}
+			exported.insert(path.toCaseFolded());
 		}
-		directory.setAutoRemove(false);
-		status.setText(status.text() + " · Export: " + QDir::toNativeSeparators(directory.path()));
+		status.setText(status.text() + " · Export: " + QDir::toNativeSeparators(directory.absolutePath()));
 	}
 
 	// Einen unvollständig gelesenen Bestand verwerfen und einen neuen Verbindungsversuch erlauben.
@@ -522,46 +511,63 @@ private:
 	void save()
 	{
 		if (connection)
+			UpdateCCU();
+		else
+			UpdateSimulation();
+	}
+
+	// Das bestätigte ReGa-Skript protokollieren und einmal an die CCU senden.
+	void UpdateCCU()
+	{
+		setEnabled(false);
+		// Auch bei einem Verbindungsabbruch soll das gesendete Skript zur Prüfung vorliegen.
+		auto const script = plan.script.toLatin1();
+		logCcuData(this, "Update", script);
+		connection->execute(script, [this](QByteArray, QString error)
 		{
-			setEnabled(false);
-			// Auch bei einem Verbindungsabbruch soll das gesendete Skript zur Prüfung vorliegen.
-			auto const script = plan.script.toLatin1();
-			logCcuData(this, "Update", script);
-			connection->execute(script, [this](QByteArray, QString error)
+			setEnabled(true);
+			if (error.isEmpty())
 			{
-				// Auch bei einem Fehler können bereits einzelne Befehle ausgeführt worden sein. Deshalb neu einlesen.
+				QMessageBox::information(this, "CCU aktualisiert", "Aktualisierung abgeschlossen.");
 				reset();
-				setEnabled(true);
-				status.setText(error.isEmpty() ? "Aktualisierung abgeschlossen. Bitte CCU-Daten neu laden."
-											   : "Aktualisierung unterbrochen. Bitte CCU-Daten neu laden. " + error);
-				if (error.isEmpty())
-					QMessageBox::information(this, "CCU aktualisiert", status.text());
-				else
-					QMessageBox::critical(this, "CCU-Aktualisierung fehlgeschlagen", status.text());
-			});
-			return;
-		}
+				close();
+				return;
+			}
+			// Nach einem Teilupdate keine zweite Übertragung mit veralteten Objekt-IDs zulassen.
+			lockAfterFailedUpdate();
+			status.setText("Übertragung fehlgeschlagen. Bitte trennen und die CCU neu einlesen.");
+			QMessageBox message(QMessageBox::Critical, "CCU-Aktualisierung fehlgeschlagen",
+				status.text() + "\n" + error, QMessageBox::Ok, this);
+			message.setDetailedText(plan.changes.join("\n") + "\n\n" + plan.script);
+			message.exec();
+		});
+	}
+
+	// Wie in der MFC-Simulation werden neu angelegten Objekten fortlaufende IDs zugeteilt.
+	void UpdateSimulation()
+	{
 		int id = 1;
-		for (auto const* snapshot : {&localVars, &localPrograms})
-			for (auto const& entry : *snapshot)
-				id = qMax(id, entry.value(0).toInt() + 1);
+		for (auto const& entry : std::as_const(m_lstSysVars))
+			id = qMax(id, entry.m_id + 1);
+		for (auto const& entry : std::as_const(m_lstPrograms))
+			id = qMax(id, entry.m_id + 1);
 		// Die übrigen Installationen behalten und für neu angelegte Objekte freie IDs vergeben.
-		auto merge = [&](Snapshot& all, Snapshot& changes, bool programs)
+		auto merge = [&](auto& all, auto& changes, bool programs)
 		{
 			all.removeIf([&](auto it) { return matches(it.key(), programs); });
 			for (auto it = changes.begin(); it != changes.end(); ++it)
 			{
-				if (it.value()[0] == "0")
-					it.value()[0] = QString::number(id++);
+				if (it->m_id == 0)
+					it->m_id = id++;
 				all.insert(it.key(), it.value());
 			}
 		};
-		merge(localVars, plan.variables, false);
-		merge(localPrograms, plan.programs, true);
+		merge(m_lstSysVars, plan.variables, false);
+		merge(m_lstPrograms, plan.programs, true);
 		QByteArray stored;
 		QDataStream writer(&stored, QIODevice::WriteOnly);
 		writer.setVersion(QDataStream::Qt_6_0);
-		writer << localVars << localPrograms;
+		writer << m_lstSysVars << m_lstPrograms;
 		QSettings settings(QSettings::defaultFormat(), QSettings::UserScope, "xMRi-Software",
 						   "HeizkalenderInstallationQT");
 		settings.setValue("Simulation/Snapshot", stored);
@@ -571,11 +577,13 @@ private:
 			status.setText("Speichern fehlgeschlagen");
 			return;
 		}
-		beginSimulation();
-		status.setText("Simulation gespeichert");
+		QMessageBox::information(this, "Simulation", "Simulation gespeichert.");
+		reset();
+		close();
 	}
 
-	Snapshot localVars, localPrograms;
+	CListSystemVariables m_lstSysVars;
+	CListPrograms m_lstPrograms;
 	QList<ConnectionProfile> profiles;
 	QComboBox host;
 	QLineEdit prefix, user, password;
@@ -596,12 +604,6 @@ int main(int argc, char** argv)
 	if (german.load("qtbase_de", QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
 		app.installTranslator(&german);
 	app.setWindowIcon(QIcon(":/installer/HeizkalenderInstallation.ico"));
-	auto const package = readScriptPackage(startupDirectory());
-	if (!package.error.isEmpty())
-	{
-		QMessageBox::critical(nullptr, "Heizkalender – Skripte prüfen", package.error);
-		return EXIT_FAILURE;
-	}
 	QSettings settings(QSettings::defaultFormat(), QSettings::UserScope, "xMRi-Software", "HeizkalenderInstallationQT");
 	if (settings.value("General/ShowWarning", true).toBool())
 	{
@@ -616,6 +618,12 @@ int main(int argc, char** argv)
 		notice.exec();
 		if (hide->isChecked())
 			settings.setValue("General/ShowWarning", false);
+	}
+	auto const package = readScriptPackage(startupDirectory());
+	if (!package.error.isEmpty())
+	{
+		QMessageBox::critical(nullptr, "Heizkalender – Skripte prüfen", package.error);
+		return EXIT_FAILURE;
 	}
 	InstallationWindow window;
 	window.resize(1080, 760);

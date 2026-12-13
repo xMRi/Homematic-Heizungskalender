@@ -146,10 +146,10 @@ Die Argumente können auch unter **Projekteigenschaften → Debuggen → Befehls
 | Argument | Funktion |
 |---|---|
 | `-scripts:<Pfad>`, `-skripte:<Pfad>` | Externes Skriptverzeichnis. Standard ist bei allen Builds das EXE-Verzeichnis. |
-| `-simulation` | Öffnet den lokalen Simulationsbestand. Nach einer Präfixänderung „Simulation neu laden“ wählen. |
+| `-simulation` | Fragt bei vorhandenen Daten, ob die Simulation geladen werden soll. „Nein“ beginnt leer. Erst das Speichern ersetzt den bisherigen Simulationsbestand einschließlich anderer Präfixe. |
 | `-force`, `-updateerzwingen` | Erzwingt Programmupdates und hat Vorrang vor `-noupdate`. |
 | `-noupdate`, `-keinupdate` | Überspringt Programmupdates. |
-| `-export` | Exportiert gelesene CCU-Programmskripte als HSC-Dateien in einen eigenen Unterordner im temporären Verzeichnis. Der Pfad erscheint in der Statuszeile. |
+| `-export` | Schreibt alle zum Präfix gehörenden Programme als `HeizkalenderInstallationQT_Program_<Name>.hsc` ins temporäre Verzeichnis. Ohne Präfix umfasst der Export alle Programme. |
 
 ## CCU-Protokolle
 
@@ -157,8 +157,8 @@ Bei einer echten CCU-Verbindung schreibt der Installer automatisch vier Diagnose
 
 | Datei | Inhalt |
 | --- | --- |
-| `HeizkalenderInstallationQT_SysVars.log` | Eingelesene Systemvariablen |
-| `HeizkalenderInstallationQT_Programs.log` | Eingelesene Programme |
+| `HeizkalenderInstallationQT_SysVars.log` | Alle Systemvariablen der CCU, auch außerhalb des Präfixes |
+| `HeizkalenderInstallationQT_Programs.log` | Programme des Präfixes und globale Tools, ohne Präfix alle Programme |
 | `HeizkalenderInstallationQT_Devices.log` | Gerätedaten und mögliche Temperatur- und Schaltvariablen |
 | `HeizkalenderInstallationQT_Update.log` | Bestätigtes ReGa-Skript unmittelbar vor dem Senden |
 
@@ -172,12 +172,18 @@ Beim Start prüft der Installer alle zehn Pflichtskripte im angegebenen Verzeich
 
 Sind installierte Programme neuer, werden Programmupdates für die gesamte Installation übersprungen. Nur **Programmupdate erzwingen** bzw. `-force` hebt diese Sperre auf. Ein erzwungener Downgrade wird vor der Übertragung ausdrücklich angezeigt. Änderungen an Systemvariablen bleiben unabhängig davon möglich. Prüfen Sie die betroffenen Seiten und erstellen Sie vor der Übertragung eine aktuelle CCU-Sicherung.
 
-Unter **Verbinden** eine gespeicherte CCU auswählen oder Host, CloudMatic, Port, Benutzer, Passwort und Präfix eingeben. Nach dem Einlesen werden die übrigen Seiten freigegeben. Der Installer merkt sich die letzten zehn erfolgreichen Verbindungen und lädt die letzte beim Start. Unter Windows übernimmt er beim ersten Start vorhandene Profile des ursprünglichen Installers. Qt speichert Passwörter mit dem Windows-Datenschutz des angemeldeten Benutzers.
+Unter **Verbinden** eine gespeicherte CCU auswählen oder Host, CloudMatic, Port, Benutzer, Passwort und Präfix eingeben. Nach der Verbindung und der Moduswahl werden Programme, Einstellungen und Systemvariablen freigegeben. Für Räume und Kalenderzuordnung ist zusätzlich eine Ressourcenliste erforderlich. Der Installer merkt sich die letzten zehn erfolgreichen Verbindungen und lädt die letzte beim Start. Unter Windows übernimmt er beim ersten Start vorhandene Profile des ursprünglichen Installers. Qt speichert Passwörter mit dem Windows-Datenschutz des angemeldeten Benutzers.
+
+Für **Google** und **iCal** unter **Verbinden → Ressourcenliste bearbeiten** eine ID je Zeile eingeben. Optional folgt der Name nach einem Gleichheitszeichen, etwa `12=Saal`. Die Zuordnung zu Räumen bleibt bei gleicher ID erhalten.
+
+Unter **Einstellungen** ändern die Pfeile den Zeithorizont um 30 Minuten, die Temperaturen und die Kurvenanpassung um 0,1. Die acht Vorlaufzeiten müssen von links nach rechts streng abnehmen. Die [Übersicht der Wertebereiche](MFC-Vergleich.md) enthält auch die Einstellungen des Raumdialogs.
 
 Mit dem Präfix `A-` zeigt **Programme** nur Namen an, die mit `A-HK-`, `A-Tool-` oder `Tool-` beginnen. Globale `Tool-` werden bei gesetztem Präfix nur angezeigt. Ohne Präfix sind ausschließlich `HK-` und `Tool-` sichtbar.
 
 Das Skriptverzeichnis lässt sich unter dem Präfix auswählen. Nach erfolgreicher Verbindung bleiben Pfad und Verbindungsdaten gesperrt. Mit **Verbindung trennen** oder **Simulation schließen** lassen sich die Angaben wieder bearbeiten. Bei ausstehenden Änderungen fragt das Programm vor dem Verwerfen nach.
 
+**Ressourcen laden** übernimmt die aktuelle Liste aus ChurchTools oder ChurchDesk. Bestehende Zuordnungen bleiben anhand der Ressourcen-ID erhalten. Für Ressourcen ohne Zuordnung sucht der Installer einen passenden Raum und legt ihn bei Bedarf im Entwurf an. So wird mit dem Präfix `A-` aus „Großer Saal“ die Variable `A-HKG-Raum-GroßerSaal`. Liefert der Dienst eine Ressource nicht mehr, entfällt ihre Zuordnung. Der Raum bleibt erhalten.
+
 Unter **Räume** öffnet ein Doppelklick den Raumdialog. **Test** liest je nach Modus Temperaturen und Schaltzustände von der CCU ab. In der Simulation ist der Test deaktiviert. Unter **Kalenderzuordnung** öffnet ein Doppelklick die Raumauswahl mit Kontrollkästchen.
 
-**Speichern** zeigt die geplanten Änderungen. Erst die Bestätigung überträgt sie an die CCU oder speichert die Simulation. Beim **Abbrechen** bleiben ausstehende Änderungen erhalten, bis Sie das Verwerfen bestätigen. Die Verbindungshistorie wird bereits nach erfolgreichem Einlesen gespeichert.
+**Speichern** zeigt die geplanten Änderungen. Erst die Bestätigung überträgt sie an die CCU oder speichert die Simulation. Nach Erfolg schließt sich der Installer. Bei einem Übertragungsfehler können bereits Änderungen erfolgt sein. Der Entwurf bleibt zur Prüfung sichtbar. Vor dem nächsten Versuch die Verbindung trennen und die CCU neu einlesen. Beim **Abbrechen** bleiben ausstehende Änderungen erhalten, bis Sie das Verwerfen bestätigen. Die Verbindungshistorie wird bereits nach erfolgreichem Einlesen gespeichert.

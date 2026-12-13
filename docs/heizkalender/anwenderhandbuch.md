@@ -851,6 +851,28 @@ So lässt sich das Heizverhalten eines einzelnen Termins individuell steuern. Di
 
 Diese Sonderbefehle können eine Heizung dauerhaft ein oder dauerhaft ausschalten (Urlaubsbetrieb). Es ist auch möglich einen Termin zu planen, also den Raum zu reservieren ohne die Heizung oder Schaltung zu aktivieren. (siehe unten)
 
+!!! warning "Sonderbefehle mit Bedacht verwenden"
+
+    Sonderbefehle greifen in die reguläre Heizungs- und Schaltsteuerung ein
+    und sollten daher nur in begründeten Ausnahmefällen verwendet werden.
+    Dies gilt insbesondere für individuelle Temperaturvorgaben sowie
+    Befehle zum dauerhaften Ein- und Ausschalten.
+
+    Bei überlappenden Heizphasen bestimmt der zuerst gestartete Heizvorgang
+    die Solltemperatur für die gesamte zusammenhängende Heizphase.
+    Nachfolgende Temperaturvorgaben werden nicht wirksam. Durch die
+    berechneten Vorheizzeiten können sich Heizphasen auch dann
+    überschneiden, wenn sich die Termine im Kalender nicht überschneiden.
+
+    Bei Raumgruppen gelten Sonderbefehle zudem für sämtliche zugeordneten
+    Räume.
+
+    Die Sonderbefehle `#NH#` und `#NS#` zur Unterdrückung der Heizung
+    bzw. Schaltung sind dagegen für die reguläre Terminplanung geeignet.
+
+    Beachte hierzu auch die Erläuterungen unter
+    [Temperaturvorgaben bei überlappenden Heizphasen](#temperaturvorgaben-bei-uberlappenden-heizphasen).
+
 !!! info "ChurchTools: Sonderbefehle optional sperren"
 
     Mit der optionalen Logik-Systemvariable

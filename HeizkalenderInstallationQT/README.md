@@ -13,61 +13,9 @@ Im **Visual Studio Installer** bei **Visual Studio 2026 → Ändern** die Arbeit
 
 Für **DebugStatic** und **ReleaseStatic** einmalig das folgende Setup ausführen. Für **Release** und **Debug** zusätzlich über den Qt-Installer ein Qt-SDK ab 6.5 für **MSVC 64-Bit** mit Qt Widgets, Qt Network und `windeployqt.exe` installieren. `QTDIR` vor dem Öffnen von Visual Studio setzen. MFC und die Erweiterung Qt VS Tools sind für dieses Projekt entbehrlich.
 
-## Linux bauen
+## Linux und GitHub Actions
 
-Auf Ubuntu 24.04 x86_64 im Verzeichnis `HeizkalenderInstallationQT` die Build-Werkzeuge und Qt installieren. Unter Linux genügt Qt 6.4 mit dem passenden QtKeychain für Qt 6.
-
-```bash
-sudo apt update
-sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-base-dev-tools \
-    qt6-qpa-plugins qt6-wayland qt6-translations-l10n qtkeychain-qt6-dev \
-    libsecret-1-0 libgl-dev libxkbcommon-dev libxcb-cursor0
-./Build-Linux.sh Debug
-./Build-Linux.sh Release
-./out/linux/Release/HeizkalenderInstallationQT -simulation
-```
-
-Das Skript baut Anwendung und Tests und führt CTest ohne CCU aus. Die HSC-Dateien liegen neben dem Programm. Der Dateiname `HK-SystemProtokoll sichern.hsc` entspricht dem Ordner `Skripte`. Der bestehende CCU-Programmname bleibt `HK-Systemprotokoll sichern`. Für den optionalen Skriptvergleich kann man Meld installieren.
-
-Für ein AppImage zusätzlich folgende Befehle ausführen.
-
-```bash
-sudo apt install curl file patchelf desktop-file-utils squashfs-tools perl
-./Build-Linux.sh Release --appimage
-```
-
-Beim ersten Paketbau lädt das Skript linuxdeploy und das Qt-Plugin nach `out/linux/tools` und verifiziert beide SHA-256-Prüfsummen. Das Archiv `out/linux/Release/HeizkalenderInstallationQT-Linux-x86_64.tar.gz` vollständig entpacken. Das AppImage und die externen HSC-Dateien im selben Verzeichnis belassen oder beim Start `"-skripte:/Pfad/zu/Skripte"` angeben. Ohne FUSE lässt sich das AppImage mit `--appimage-extract-and-run` starten.
-
-Qt speichert die letzten zehn Profile und die Fensterposition pro Benutzer. Unter Linux legt QtKeychain das CCU-Passwort im Schlüsselbund der Desktop-Sitzung ab, etwa GNOME Keyring oder KWallet. Im Profil steht nur der zugehörige Schlüssel. Ohne verfügbaren Schlüsselbund muss man das Passwort erneut eingeben. Die Hinweise zu Kalenderzugangsdaten in den Diagnoseprotokollen gelten auch hier.
-
-## GitHub Actions
-
-Der Workflow [Heizkalender-Installer](../.github/workflows/installer.yml) reagiert auf Änderungen an Installerquellen, Build-Dateien und HSC-Skripten bei Push und Pull Request. Sobald der Workflow im Standardbranch liegt, lässt er sich auch über **Actions → Heizkalender-Installer → Run workflow** für einen ausgewählten Branch starten.
-
-Unter **Artifacts** stehen nach erfolgreichen Jobs die Windows-Pakete für MFC Release x64, Qt ReleaseStatic und Qt DebugStatic sowie das Linux-Release-Archiv mit AppImage bereit. Linux Debug dient den Tests. Die Windows-Qt-Builds verwenden gemeinsam die von `SetupQt.cmd` vorbereiteten Bibliotheken. GitHub speichert sie abhängig von Manifest und Setup-Skript im Cache. Ein erster Lauf ohne Cache dauert länger.
-
-Linux testet die Profilverwaltung in einer eigenen D-Bus-Sitzung mit einem temporären GNOME-Schlüsselbund. Alle Qt-Jobs arbeiten ohne echte CCU und ohne persönliche Zugangsdaten.
-
-### Release als Entwurf vorbereiten
-
-1. Die Änderungen in `CHANGELOG.md` unter neuen Datumsüberschriften eintragen. Hinter dem neuesten Datum den gewünschten Release-Titel ergänzen und direkt darunter einen Absatz als Zusammenfassung schreiben. Ein Beispiel steht beim Eintrag vom 14. Dezember 2026. Das Release verwendet alle neuen Abschnitte bis zur ersten Datumsüberschrift, die schon beim vorherigen Datums-Tag enthalten war. Die Position der Überschrift `[Veröffentlicht]` spielt dabei keine Rolle.
-2. Den gewünschten Stand mit diesem Workflow committen und auf GitHub übertragen. Zum Beispiel nach dem Merge auf `main` den erfolgreichen Build prüfen.
-3. Auf dem geprüften Commit einen Tag nach dem Muster `vJJJJ-MM-TT` anlegen und einzeln pushen. Für den 14. Dezember 2026 wären das folgende Befehle.
-
-```bash
-git tag -a v2026-12-14 -m "Heizkalender 2026-12-14"
-git push origin v2026-12-14
-```
-
-GitHub baut und testet den markierten Stand erneut. Nach erfolgreicher Prüfung legt der Workflow unter **Releases** einen Entwurf mit Zusammenfassung, Changelog, Update-Hinweisen und drei Anhängen an.
-
-- `Heizkalender-MRi-2026-12-14.zip` enthält MFC Release und Qt ReleaseStatic für Windows x64.
-- `Heizkalender-MRi-Linux-2026-12-14.tar.gz` enthält das ausführbare AppImage für Linux x86_64.
-- `heizkalender-addon-<Version>.tar.gz` lässt sich einzeln herunterladen. Die Version stammt aus `Addon/src/VERSION`. Der Paketbau prüft Dateien, SHA-256-Prüfsummen und Ausführungsrechte sowie die Übereinstimmung mit den beiden eingebetteten Kopien.
-
-Beide Pakete enthalten die HSC-Dateien, die Liesmich-Datei, die Lizenz und das frisch gebaute Add-on. Die mitgelieferten EXE-Dateien und alten Add-on-Archive aus `Skripte` werden nicht verwendet. Ein vorhandener Entwurf oder Release zum selben Tag bleibt unverändert. Bei einem leeren Changelog bricht der Tag-Lauf ab.
-
-Den Entwurf prüfen und erst dann **Publish release** wählen. Branch-Builds, Pull Requests und manuell gestartete Builds prüfen die Pakete ohne einen Entwurf zu erzeugen.
+[Build und Release](../docs/build-release.md) beschreibt den [Linux-Build mit AppImage](../docs/build-release.md#linux-bauen), die automatischen Tests, Downloads und Release-Entwürfe.
 
 ## Statische Qt-Bibliotheken einmalig einrichten
 
@@ -155,9 +103,9 @@ Die feste Projektmappe ruft das Skript automatisch auf. Im Qt-Projektordner kann
 
 ## Lokaler Paketbuild
 
-Die optionale Batchdatei `Build-Heizkalender.bat` liegt auf dem Entwicklungsrechner neben dem Repository. Sie baut zusätzlich zu MFC und Addon die Konfiguration **ReleaseStatic | x64** und kopiert `HeizkalenderInstallationQT.exe` nach `Skripte`, bevor sie das ZIP erstellt. Die statischen Bibliotheken müssen bereits eingerichtet sein. Der Ressourcenabgleich bleibt manuell.
+Die optionale Batchdatei `Build-Heizkalender.bat` liegt im Stammverzeichnis des Repositorys. Sie baut zusätzlich zu MFC und Addon die Konfiguration **ReleaseStatic | x64** und kopiert `HeizkalenderInstallationQT.exe` nach `Skripte`, bevor sie das ZIP erstellt. Die statischen Bibliotheken müssen bereits eingerichtet sein. Der Ressourcenabgleich bleibt manuell.
 
-Im Qt-Projektordner mit `..\..\Build-Heizkalender.bat --qt-only` nur die Qt-EXE bauen und kopieren. Ohne `--qt-only` ersetzt der vollständige Lauf auch das Tages-ZIP. Die [Übersicht der Build-Skripte](../docs/heizkalender-installation/entwickler.md#build-skripte) beschreibt den Ablauf und die Voraussetzungen. Der reguläre Build über die Projektmappe funktioniert unabhängig von dieser externen Batchdatei.
+Im Qt-Projektordner mit `..\Build-Heizkalender.bat --qt-only` nur die Qt-EXE bauen und kopieren. Ohne `--qt-only` ersetzt der vollständige Lauf auch das Tages-ZIP. Die [Übersicht der Build-Skripte](../docs/build-release.md#build-skripte) beschreibt den Ablauf und die Voraussetzungen. Der reguläre Build über die Projektmappe funktioniert unabhängig von dieser Batchdatei.
 
 ## EXE mit statischem Qt und externen CCU-Skripten
 

@@ -71,6 +71,7 @@ nav:
   - Heizkalender-Installation:
     - Anwenderhandbuch: heizkalender-installation/readme.md
     - Entwickler: heizkalender-installation/entwickler.md
+  - Build und Release: build-release.md
   - Updates: heizkalender/updates.md
   - Tools:
     - Übersicht: tools/readme.md

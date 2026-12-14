@@ -25,6 +25,6 @@ Das Projekt bindet MFC statisch und kopiert die HSC-Dateien aus `..\Skripte` nac
 
 ## Gemeinsames Paket erstellen
 
-Für den MFC-Build allein genügt die Projektmappe. Für das Tagespaket aus diesem Verzeichnis `..\..\Build-Heizkalender.bat` aufrufen. Die lokale Batchdatei liegt neben dem Repository. Sie baut Add-on, MFC und Qt, aktualisiert `Skripte` und ersetzt das ZIP des aktuellen Tages.
+Für den MFC-Build allein genügt die Projektmappe. Für das Tagespaket aus diesem Verzeichnis `..\Build-Heizkalender.bat` aufrufen. Die Batchdatei liegt im Stammverzeichnis des Repositorys. Sie baut Add-on, MFC und Qt, aktualisiert `Skripte` und ersetzt das ZIP des aktuellen Tages.
 
-Die [Übersicht der Build-Skripte](../docs/heizkalender-installation/entwickler.md#build-skripte) erklärt die Voraussetzungen und den manuellen Ressourcenabgleich von MFC nach Qt.
+Die [Übersicht der Build-Skripte](../docs/build-release.md#build-skripte) erklärt die Voraussetzungen und den manuellen Ressourcenabgleich von MFC nach Qt.

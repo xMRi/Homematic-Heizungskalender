@@ -121,7 +121,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends ninja-build qt6-base-dev qt6-base-dev-tools \
             qt6-qpa-plugins qt6-wayland qt6-translations-l10n qtkeychain-qt6-dev libsecret-1-0 \
             dbus-x11 gnome-keyring libgl-dev libxkbcommon-dev libxcb-cursor0 file patchelf \
-            desktop-file-utils squashfs-tools icoutils xvfb xauth xdotool
+            desktop-file-utils squashfs-tools perl xvfb xauth xdotool
       - name: Bauen und in einer eigenen Schlüsselbund-Sitzung testen
         env:
           CONFIG: ${{ matrix.config }}

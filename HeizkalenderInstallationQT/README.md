@@ -32,7 +32,7 @@ Das Skript baut Anwendung und Tests und führt CTest ohne CCU aus. Die HSC-Datei
 Für ein AppImage zusätzlich folgende Befehle ausführen.
 
 ```bash
-sudo apt install curl file patchelf desktop-file-utils squashfs-tools icoutils
+sudo apt install curl file patchelf desktop-file-utils squashfs-tools perl
 ./Build-Linux.sh Release --appimage
 ```
 

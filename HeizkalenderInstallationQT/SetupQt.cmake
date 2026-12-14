@@ -65,6 +65,11 @@ elseif(action STREQUAL "" OR action STREQUAL "--update" OR action STREQUAL "--ca
     if(action STREQUAL "--cache-only")
         set(cache_option --only-binarycaching)
     endif()
+    if("$ENV{GITHUB_ACTIONS}" STREQUAL "true")
+        # Auf dem Runner bleibt nur das installierte Paket für den gemeinsamen Qt-Cache.
+        list(APPEND cache_option --clean-after-build)
+        set(ENV{VCPKG_BINARY_SOURCES} "clear")
+    endif()
     # A failed update must not leave the old installation marked ready.
     if(EXISTS "${root}/${marker}")
         file(WRITE "${root}/${marker}" "incomplete")

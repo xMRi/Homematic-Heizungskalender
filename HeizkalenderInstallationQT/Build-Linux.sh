@@ -38,8 +38,19 @@ export QMAKE
 QMAKE=$(command -v qmake6)
 export OUTPUT="$stage/$name-x86_64.AppImage"
 export EXTRA_QT_PLUGINS="tls"
-# Das 32-Bit-Programmsymbol aus der Originalressource verwenden.
-icotool --extract --width=48 --bit-depth=32 --output="$stage/$name.png" res/HeizkalenderInstallation.ico
+# Die ICO enthält mehrere PNGs. Das 256er-Symbol unverändert aus dem Verzeichnis der ICO lesen.
+perl -0777 -e '
+    my $ico = <>;
+    my $count = unpack("x4 v", $ico);
+    for my $i (0 .. $count - 1) {
+        my ($depth, $length, $offset) = unpack("x6 v V V", substr($ico, 6 + 16 * $i, 16));
+        my $png = substr($ico, $offset, $length);
+        next unless $depth == 32 && $png =~ /^\x89PNG/ && length($png) == $length;
+        my ($w, $h) = unpack("x16 N N", $png);
+        if ($w == 256 && $h == 256) { print $png; exit 0 }
+    }
+    die "Kein 256x256-PNG im Programmsymbol gefunden\n";
+' res/HeizkalenderInstallation.ico > "$stage/$name.png"
 linuxdeploy-x86_64.AppImage --appdir "$stage/AppDir" --executable "$out/$name" \
     --desktop-file "$name.desktop" --icon-file "$stage/$name.png" --plugin qt --output appimage
 chmod +x "$OUTPUT"

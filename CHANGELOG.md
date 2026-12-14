@@ -15,7 +15,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [2026-12-14] Heizkalender-Installer für Windows und Linux mit verbessertem CCU-Update
 
-Mit dem Qt-Installer 5.4.3 lässt sich der Heizkalender jetzt auch unter Linux einrichten. Unter Windows stehen der bisherige MFC-Installer und der Qt-Installer zur Wahl. Beide aktualisieren bestehende numerische Systemvariablen und erhalten beim Speichern den aktuellen Schaltzustand der Räume.
+Mit dem Qt-Installer 6.0.0 lässt sich der Heizkalender jetzt auch unter Linux einrichten. Unter Windows stehen der MFC-Installer und der Qt-Installer jeweils in Version 6.0.0 zur Wahl. Beide aktualisieren bestehende numerische Systemvariablen und erhalten beim Speichern den aktuellen Schaltzustand der Räume.
 
 ### Änderungen vor dem Speichern prüfen
 

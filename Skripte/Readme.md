@@ -31,9 +31,7 @@ berichten auch Sie über Ihre Erfahrungen mit dem Heizkalender.
 
 ## Inhalt des Releases
 
-Das Release umfasst alle Dateien aus dem Ordner `Skripte` sowie die jeweils bereitgestellten Tools,
-das Installations- und Updateprogramm `HeizkalenderInstallation.exe` und das Heizkalender-Addon. Das 
-Addon ist immer Teil des Releases.
+Beide Release-Pakete enthalten die Heizkalender-Skripte und das CCU-Addon. Das Addon steht auch einzeln zum Download bereit.
 
 ## Erste Schritte
 
@@ -42,18 +40,17 @@ Addon ist immer Teil des Releases.
 **Bestehende Installation:** Lesen Sie vor dem Einspielen dieses Releases die [Hinweise zu Updates](https://xmri.github.io/Homematic-Heizungskalender/heizkalender/updates/).
 
 Lesen Sie vor der Installation die Dokumentation des Installationsprogramms. Fertigen Sie vor Änderungen an
-der CCU-Konfiguration ein vollständiges Backup an. Nutzen Sie für die Installation nach Möglichkeit das
-Installationsprogramm `HeizkalenderInstallation.exe` und prüfen Sie die erstellten oder geänderten Skripte
+der CCU-Konfiguration ein vollständiges Backup an. Verwenden Sie den Installer für Ihr Betriebssystem und prüfen Sie die erstellten oder geänderten Skripte
 und Konfigurationen vor dem Einsatz in einem produktiven System.
 
-## Installationsprogramm `HeizkalenderInstallation.exe`
+## Installer für Windows und Linux
 
-Benutzen Sie nach Möglichkeit das Installationsprogramm `HeizkalenderInstallation.exe`, das sich zusammen
-mit den Skripten in diesem Verzeichnis befindet. Das Programm ist eine Windows-Anwendung und läuft auf
-aktuellen Windows-Systemen.
+Laden Sie das passende Paket unter [Releases](https://github.com/xMRi/Homematic-Heizungskalender/releases) herunter. Lassen Sie die `.hsc`-Dateien nach dem Entpacken neben dem Installer. Eine separate Qt-Installation ist nicht erforderlich.
 
-Dieses Programm unterstützt bei Neuinstallationen, Updates und Änderungen von Parametern in bestehenden
-Installationen.
+- **Windows x64** – Entpacken Sie das ZIP-Archiv. Starten Sie `HeizkalenderInstallation.exe` (MFC, Windows 10 oder 11) oder `HeizkalenderInstallationQT.exe` (Qt, Windows 10 ab Version 1809 oder Windows 11).
+- **Linux x86_64 mit grafischer Oberfläche** – Entpacken Sie das Linux-Archiv (`.tar.gz`) und starten Sie `./HeizkalenderInstallationQT-x86_64.AppImage`. Ohne FUSE verwenden Sie `./HeizkalenderInstallationQT-x86_64.AppImage --appimage-extract-and-run`.
+
+Die Installer verwenden dieselben Skripte und CCU-Daten. Sie können bei einer bestehenden Installation ohne Migration zwischen MFC und Qt wechseln.
 
 Die Dokumentation für das Installationsprogramm befindet sich hier:
 <https://xmri.github.io/Homematic-Heizungskalender/heizkalender-installation/readme/>
@@ -94,7 +91,7 @@ Heizkalender-Team wenden: <info@heizkalender.de>. Fehler können Sie im GitHub-I
 
 ## Lizenz
 
-Die `HeizkalenderInstallation.exe` ist freie Software.
+Die Heizkalender-Installer sind freie Software.
 
 - Copyright (C) 2026 Martin Richter (xMRi-Software)
 - Weitere Teile Copyright (C) 2026 Team Heizkalender:

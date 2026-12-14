@@ -1,7 +1,7 @@
 # Entwickler-Dokumentation
 
 Diese Seite richtet sich an Mitwirkende, die am Code des Heizkalenders arbeiten:
-an den HomeMatic-Skripten oder am Windows-Installationsprogramm.
+an den HomeMatic-Skripten oder an den Installern für Windows und Linux.
 
 ## Hilfreiche Tools zur Entwicklung
 
@@ -18,7 +18,7 @@ Die nachfolgenden Tools wurden eingesetzt für die Programmierung des Heizkalend
 Der Heizkalender besteht aus drei Teilen:
 
 1. **HomeMatic-Skripte** (`.hsc`-Dateien), die direkt auf der CCU laufen.
-2. **HeizkalenderInstallation**, eine Windows-MFC-Anwendung (C++/Win32) zum
+2. **Heizkalender-Installer** für Windows (MFC oder Qt) und Linux (Qt) zum
    Einrichten und Aktualisieren der Skripte und Systemvariablen auf der CCU.
 3. **Heizkalender Addon**, eine optionale Web-Oberfläche, die als CCU-Addon
    installiert wird und Statusanzeige, Log-Auswertung und Grundeinstellungen
@@ -26,8 +26,8 @@ Der Heizkalender besteht aus drei Teilen:
 
 ```mermaid
 flowchart TD
-    subgraph PC["Windows-PC"]
-        Installer["HeizkalenderInstallation.exe"]
+    subgraph PC["Windows oder Linux"]
+        Installer["Heizkalender-Installer"]
     end
 
     subgraph Extern["Externe Quellen"]
@@ -820,8 +820,7 @@ Das Installations-Projekt liegt in `HeizkalenderInstallation/`:
 - Zielplattform: Windows 10+, Win32/x64, MFC Unicode
 - Konfigurationen: Debug/Release × Win32/x64
 
-Es gibt keine Makefiles oder Build-Skripte für macOS/Linux; die `HeizkalenderInstallation.exe` ist
-rein Windows-seitig.
+Die MFC-Version ist auf Windows beschränkt. Für die Qt-Version unter Windows und Linux siehe [Build und Release](../build-release.md).
 
 Wichtige Klassen:
 

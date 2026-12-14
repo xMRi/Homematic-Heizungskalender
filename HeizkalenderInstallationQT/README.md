@@ -19,6 +19,8 @@ Für **DebugStatic** und **ReleaseStatic** einmalig das folgende Setup ausführe
 
 ## Statische Qt-Bibliotheken einmalig einrichten
 
+Qt-Werkzeuge und Installer verwenden gemeinsam `x64-windows-static`. Der Ordner `QtStaticTools` ist unabhängig von der bisherigen Installation in `QtDependencies`. Ältere Transferpakete mit getrennten Werkzeugen sind dafür ungeeignet.
+
 Im Projektordner `HeizkalenderInstallationQT` in PowerShell eine der folgenden Varianten wählen. Das [Setup-Skript](SetupQt.cmd) verwendet die CMake-Tools und vcpkg aus Visual Studio 2026. Alternativ lässt sich `VCPKG_ROOT` auf eine separate vcpkg-Installation setzen.
 
 ### Vorhandene Bibliotheken auf einen zweiten Rechner übertragen
@@ -29,7 +31,7 @@ Im Projektordner `HeizkalenderInstallationQT` in PowerShell eine der folgenden V
    .\SetupQt.cmd --export "E:\QtTransfer"
    ```
 
-2. Auf dem zweiten Windows-x64-Rechner die oben genannten VS-Komponenten installieren und das Repository mit derselben `vcpkg.json` auschecken. Nur Pakete aus vertrauenswürdiger Quelle verwenden. Das Ziel `%LOCALAPPDATA%\Heizkalender\QtDependencies` darf noch nicht existieren.
+2. Auf dem zweiten Windows-x64-Rechner die oben genannten VS-Komponenten installieren und das Repository mit derselben `vcpkg.json` auschecken. Nur Pakete aus vertrauenswürdiger Quelle verwenden. Das Ziel `%LOCALAPPDATA%\Heizkalender\QtStaticTools` darf noch nicht existieren.
 
    ```powershell
    .\SetupQt.cmd --from "E:\QtTransfer"
@@ -47,7 +49,7 @@ vcpkg nutzt verfügbare Binärpakete und baut fehlende Abhängigkeiten aus den Q
 
 ### Wartung
 
-- Die Installation liegt unter `%LOCALAPPDATA%\Heizkalender\QtDependencies`. Beide statischen Konfigurationen nutzen sie gemeinsam. Ein Branchwechsel oder das Bereinigen der Anwendung entfernt sie nicht.
+- Die Installation liegt unter `%LOCALAPPDATA%\Heizkalender\QtStaticTools`. Beide statischen Konfigurationen nutzen sie gemeinsam. Ein Branchwechsel oder das Bereinigen der Anwendung entfernt sie nicht.
 - F7 startet keine Installation von vcpkg-Paketen. Bei geändertem Manifest stoppt die Konfiguration mit einem Hinweis auf `.\SetupQt.cmd --update`. Dieses Kommando kann Pakete neu kompilieren. Vor einem Update alle laufenden Builds beenden.
 - Für eine Ersteinrichtung nur aus dem lokalen vcpkg-Binärspeicher dient `.\SetupQt.cmd --cache-only`. Ohne passenden Cache bricht es ab. Für einen anderen Rechner ist der Export zuverlässiger, da vcpkg auch die Versionen seiner Werkzeuge in die Paketkennung einbezieht.
 

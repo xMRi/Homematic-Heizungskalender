@@ -33,6 +33,10 @@ Entpacken Sie das Linux-Archiv und lassen Sie die HSC-Dateien neben dem AppImage
 
 GitHub Actions erstellt für Datums-Tags einen Release-Entwurf mit beiden Installationspaketen, dem separaten Add-on und den Änderungen seit dem letzten Release.
 
+### Geändert
+
+- Windows-Build: Qt-Werkzeuge und Installer verwenden dieselbe statische Qt-Installation.
+
 ## [2026-12-13] 
 
 - HeizkalenderInstallation: Beim Aktualisieren bestehender numerischer Systemvariablen wurde bisher

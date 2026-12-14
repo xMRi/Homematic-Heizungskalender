@@ -3,15 +3,16 @@ cmake_minimum_required(VERSION 3.24)
 if("$ENV{LOCALAPPDATA}" STREQUAL "")
     message(FATAL_ERROR "LOCALAPPDATA fehlt.")
 endif()
-file(TO_CMAKE_PATH "$ENV{LOCALAPPDATA}/Heizkalender/QtDependencies" root)
+file(TO_CMAKE_PATH "$ENV{LOCALAPPDATA}/Heizkalender/QtStaticTools" root)
 file(TO_CMAKE_PATH "$ENV{VCPKG_ROOT}/vcpkg.exe" vcpkg)
 file(READ "${CMAKE_CURRENT_LIST_DIR}/vcpkg.json" manifest)
 string(SHA256 fingerprint "${manifest}")
 set(marker "heizkalender-manifest.sha256")
 
 function(check_packages dir)
-    foreach(path IN ITEMS vcpkg/status x64-windows/tools/Qt6/bin/moc.exe
-            x64-windows/tools/Qt6/bin/rcc.exe x64-windows-static/share/Qt6/Qt6Config.cmake
+    foreach(path IN ITEMS vcpkg/status x64-windows-static/tools/Qt6/bin/moc.exe
+            x64-windows-static/tools/Qt6/bin/rcc.exe x64-windows-static/tools/Qt6/bin/uic.exe
+            x64-windows-static/share/Qt6/Qt6Config.cmake
             x64-windows-static/lib/Qt6Widgets.lib x64-windows-static/debug/lib/Qt6Widgetsd.lib
             x64-windows-static/lib/Qt6Network.lib x64-windows-static/debug/lib/Qt6Networkd.lib)
         if(NOT EXISTS "${dir}/${path}")
@@ -35,7 +36,7 @@ function(copy_packages source destination)
         message(FATAL_ERROR "Ziel muss ein neuer Ordner ausserhalb der Quelle sein: ${destination}")
     endif()
     message(STATUS "Kopiere Qt und Werkzeuge nach ${destination}")
-    file(COPY "${source}/x64-windows" "${source}/x64-windows-static" DESTINATION "${destination}")
+    file(COPY "${source}/x64-windows-static" DESTINATION "${destination}")
     file(COPY "${source}/vcpkg/status" "${source}/vcpkg/info" DESTINATION "${destination}/vcpkg")
     if(EXISTS "${source}/vcpkg/vcpkg-lock.json")
         file(COPY "${source}/vcpkg/vcpkg-lock.json" DESTINATION "${destination}/vcpkg")
@@ -75,7 +76,7 @@ elseif(action STREQUAL "" OR action STREQUAL "--update" OR action STREQUAL "--ca
         file(WRITE "${root}/${marker}" "incomplete")
     endif()
     set(ENV{ComSpec} "$ENV{SystemRoot}\\System32\\cmd.exe")
-    execute_process(COMMAND "${vcpkg}" install --triplet x64-windows-static --host-triplet x64-windows
+    execute_process(COMMAND "${vcpkg}" install --triplet x64-windows-static --host-triplet x64-windows-static
         "--x-manifest-root=${CMAKE_CURRENT_LIST_DIR}" "--x-install-root=${root}" ${cache_option}
         COMMAND_ERROR_IS_FATAL ANY)
     check_packages("${root}")

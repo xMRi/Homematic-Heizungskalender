@@ -114,12 +114,12 @@ jobs:
       - name: Pfade für vcpkg und Qt festlegen
         run: |
           "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
-          "QT_CACHE=$env:LOCALAPPDATA/Heizkalender/QtDependencies" >> $env:GITHUB_ENV
+          "QT_CACHE=$env:LOCALAPPDATA/Heizkalender/QtStaticTools" >> $env:GITHUB_ENV
       - uses: actions/cache/restore@v4
         id: qt-cache
         with:
           path: ${{ env.QT_CACHE }}
-          key: qt-v145-x64-v1-${{ hashFiles('HeizkalenderInstallationQT/vcpkg.json', 'HeizkalenderInstallationQT/SetupQt.cmake') }}
+          key: qt-v145-x64-static-tools-v1-${{ hashFiles('HeizkalenderInstallationQT/vcpkg.json', 'HeizkalenderInstallationQT/SetupQt.cmake') }}
       - name: Festgelegte vcpkg-Version im flachen Runner-Checkout nachladen
         if: steps.qt-cache.outputs.cache-hit != 'true'
         run: |
@@ -139,9 +139,9 @@ jobs:
           foreach ($config in 'Release', 'Debug') {
             & .\VisualStudio.cmd "${config}Static"
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            cmake --build out/vs-static/local-build --config $config --target InstallerTests
+            cmake --build out/vs-static/static-tools-build --config $config --target InstallerTests
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            ctest --test-dir out/vs-static/local-build -C $config --output-on-failure
+            ctest --test-dir out/vs-static/static-tools-build -C $config --output-on-failure
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
       - uses: actions/upload-artifact@v4

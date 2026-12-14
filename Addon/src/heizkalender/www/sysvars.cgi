@@ -603,6 +603,10 @@ proc render_room_table {varlist {gt_default ""}} {
         set vorzeitaus [lindex $fields 5]
         set thermostat  [lindex $fields 6]
         set schaltaktor [join [lrange $fields 7 end] ";"]
+        if {[string equal $modus "S"]} {
+            set thermostat ""
+            set schaltaktor [join [lrange $fields 6 end] ";"]
+        }
 
         # Wohlfühltemp / Grundtemp trennen
         set wtemp $tempfeld

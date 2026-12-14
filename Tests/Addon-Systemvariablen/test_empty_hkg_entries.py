@@ -48,5 +48,35 @@ class EmptyHkgEntriesTests(unittest.TestCase):
         self.assertIn("<td>&lt;Raum&gt;&amp;</td>", render(";<Raum>&"))
 
 
+class RoomTargetColumnsTests(unittest.TestCase):
+    def test_mode_specific_columns_in_both_pages(self):
+        cases = (
+            ("S", ["HK3-Weg-und-Gartenbeleuchtung"], "", "HK3-Weg-und-Gartenbeleuchtung"),
+            ("S", ["Aktor1", "Aktor2"], "", "Aktor1;Aktor2"),
+            ("S", [], "", ""),
+            ("H", ["Thermostat"], "Thermostat", ""),
+            ("HS", ["Sensor", "Aktor1", "Aktor2"], "Sensor", "Aktor1;Aktor2"),
+            ("HS", ["", "Aktor"], "", "Aktor"),
+        )
+        for page, fieldname, end_marker in (
+            ("sysvars.cgi", "fields", "\n        # Wohlfühltemp"),
+            ("hkconfig.cgi", "felder", "\n    set slashpos"),
+        ):
+            source = (ROOT / "Addon/src/heizkalender/www" / page).read_text()
+            start = source.index("set thermostat ")
+            block = source[start:source.index(end_marker, start)]
+            for mode, targets, thermostat, actuators in cases:
+                with self.subTest(page=page, mode=mode, targets=targets):
+                    value = ";".join(["0", mode, "0", "0", "30", "-30"] + targets)
+                    script = f'set {fieldname} [split "{value}" ";"]\nset modus "{mode}"\n'
+                    script += block + '\nputs "$thermostat|$schaltaktor"\n'
+                    result = subprocess.run(
+                        ["tclsh"], input=script, capture_output=True, text=True,
+                        cwd=ROOT, check=True,
+                    )
+                    self.assertEqual(result.stderr, "")
+                    self.assertEqual(result.stdout.strip(), f"{thermostat}|{actuators}")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

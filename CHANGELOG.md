@@ -13,8 +13,13 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Addon-Version für die korrigierte Schaltzielanzeige von 0.14.1 auf 0.14.2 erhöht.
+
 ### Behoben
 
+- Addon: In `sysvars.cgi` und `hkconfig.cgi` die Ziele von Räumen im Modus S unter Schaltaktor statt Thermostat / Sensor anzeigen. Die Darstellung von H- und HS-Räumen bleibt unverändert.
 - Heizgruppen-Tool: Internes CCU-Systemgerät vor der Gerätetypabfrage überspringen, damit beim Start keine XML-RPC-Warnung wegen einer leeren Schnittstellenadresse entsteht. Gruppenauswahl und Moduskorrektur bleiben unverändert.
 
 ## [2026-12-13]

@@ -303,6 +303,8 @@ Vier Grunddiagramme und ein optionaler Raumvergleich veranschaulichen die Berech
 
 Die Seite zeigt die wichtigsten Einstellungen des Heizkalenders in aufbereiteter Form: Logging-Flags, Kurveneinstellungen und eine Übersicht aller Raumkonfigurationen. Die Abschnitte entsprechen 1:1 den Seiten des Windows-Installers und dienen als Nachschlagewerk, wenn man gerade nicht am passenden PC sitzt oder remote auf die CCU zugreift. Die Seite ist rein lesend. Änderungen werden über den Installer vorgenommen.
 
+Im Modus **Schalten** stehen alle Schaltziele in der Spalte **Schaltaktor**; **Thermostat / Sensor** bleibt leer. Das gilt auch für die Raumkonfiguration auf der Seite **Systemvariablen**. Im Modus **Heizen+Schalten** bleibt das erste Ziel der Temperatursensor, die folgenden Ziele sind Schaltaktoren.
+
 ![Ansicht der Grundeinstellungen des Heizkalenders](images/grundeinstellungen.png "Heizkalender: Grundeinstellungen")
 
 ---

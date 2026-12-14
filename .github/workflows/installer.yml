@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/installer.yml'
       - '.github/scripts/release.py'
+      - '.github/scripts/test_release.py'
       - 'Addon/build.sh'
       - 'Addon/src/**'
       - 'HeizkalenderInstallation/**'
@@ -17,6 +18,7 @@ on:
     paths:
       - '.github/workflows/installer.yml'
       - '.github/scripts/release.py'
+      - '.github/scripts/test_release.py'
       - 'Addon/build.sh'
       - 'Addon/src/**'
       - 'HeizkalenderInstallation/**'
@@ -31,7 +33,53 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    name: Build-Umfang bestimmen und Release-Skript prüfen
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name != 'workflow_dispatch' && github.ref_type != 'tag'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "full=true" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$GITHUB_REF_TYPE" == tag ]]; then
+            exit 0
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # Nur auf einem erfolgreich geprüften PR-Stand aufbauen.
+            if [[ -z "$BEFORE" ]] || ! gh api "repos/$GITHUB_REPOSITORY/actions/workflows/installer.yml/runs?event=pull_request&head_sha=$BEFORE&per_page=1" \
+                --jq '.workflow_runs[0].conclusion' | grep -qx success; then
+              BEFORE=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+            fi
+          fi
+          # Bei neuen Branches oder fehlender Historie vollständig bauen.
+          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || exit 0
+          git diff --quiet "$BEFORE" "$HEAD_SHA" -- .github/workflows/installer.yml Addon/build.sh Addon/src \
+            HeizkalenderInstallation HeizkalenderInstallationQT ':(glob)Skripte/*.hsc' || exit 0
+          git diff --quiet "$BEFORE" "$HEAD_SHA" -- .github/scripts/release.py .github/scripts/test_release.py && exit 0
+          echo "full=false" >> "$GITHUB_OUTPUT"
+      - name: Paketierung und Release-Text mit Testdateien prüfen
+        if: steps.scope.outputs.full == 'false'
+        run: |
+          bash Addon/build.sh
+          python3 .github/scripts/test_release.py
+
   mfc:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     name: Windows MFC Release x64
     runs-on: windows-2025-vs2026
     steps:
@@ -51,6 +99,8 @@ jobs:
           if-no-files-found: error
 
   qt-windows:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     name: Windows Qt statisch x64
     runs-on: windows-2025-vs2026
     defaults:
@@ -110,6 +160,8 @@ jobs:
           if-no-files-found: error
 
   qt-linux:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     name: Linux Qt ${{ matrix.config }} x86_64
     runs-on: ubuntu-24.04
     strategy:

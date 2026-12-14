@@ -6,8 +6,8 @@ Für einen lokalen Test genügt der Build des gewünschten Installers. GitHub Ac
 
 | Ereignis | Installer bauen und Pakete prüfen | Release-Entwurf |
 | --- | --- | --- |
-| Push auf einen Branch, auch `main` | Bei Änderungen an den unten genannten Pfaden | Nein |
-| Pull Request geöffnet, aktualisiert oder wieder geöffnet | Bei Änderungen an denselben Pfaden | Nein |
+| Push oder Pull Request mit Änderungen am Installer, Add-on, Workflow oder an HSC-Dateien | Vollständiger Build | Nein |
+| Nur Release-Skript oder dessen Test geändert, gegebenenfalls zusammen mit Dokumentation | Paketierung und Release-Text mit Testdateien prüfen | Nein |
 | Manueller Start über **Actions → Heizkalender-Installer → Run workflow** | Ja, auch ohne Dateiänderung | Nein |
 | Push eines Datums-Tags wie `v2026-12-14` | Ja, unabhängig von den geänderten Dateien | Nach erfolgreicher Prüfung |
 
@@ -16,7 +16,10 @@ Der [Installer-Workflow](https://github.com/xMRi/HomeMatic-Heizungskalender/acti
 - `HeizkalenderInstallation/**` und `HeizkalenderInstallationQT/**` einschließlich der jeweiligen README
 - `Skripte/*.hsc` direkt im Skriptverzeichnis
 - `Addon/build.sh` und `Addon/src/**`
-- `.github/workflows/installer.yml` und `.github/scripts/release.py`
+- `.github/workflows/installer.yml`
+- `.github/scripts/release.py` und `.github/scripts/test_release.py`
+
+Für den kurzen Test baut GitHub das echte Add-on und verwendet Platzhalter für die Windows-Programme und das Linux-AppImage. Die Testpakete werden weder hochgeladen noch veröffentlicht. Bei einem aktualisierten Pull Request genügt der Vergleich mit dem vorherigen Stand, wenn dessen Prüfung erfolgreich war. Andernfalls zählt der gesamte Pull Request. Bei einem neuen Branch ohne Vergleichsstand läuft der vollständige Build.
 
 Änderungen allein an `docs/`, `mkdocs.yml` oder `CHANGELOG.md` lösen auf einem Branch keinen Installer-Build aus. Der separate Workflow **GitHub Pages** erstellt und veröffentlicht die Dokumentation bei jedem Push auf `main`.
 

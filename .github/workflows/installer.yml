@@ -57,12 +57,25 @@ jobs:
         run: |
           "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
           "QT_CACHE=$env:LOCALAPPDATA/Heizkalender/QtDependencies" >> $env:GITHUB_ENV
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: qt-cache
         with:
           path: ${{ env.QT_CACHE }}
           key: qt-v145-x64-v1-${{ hashFiles('HeizkalenderInstallationQT/vcpkg.json', 'HeizkalenderInstallationQT/SetupQt.cmake') }}
+      - name: Festgelegte vcpkg-Version im flachen Runner-Checkout nachladen
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        run: |
+          $baseline = (Get-Content -Raw vcpkg.json | ConvertFrom-Json).'builtin-baseline'
+          git -C $env:VCPKG_ROOT fetch --depth=1 https://github.com/microsoft/vcpkg.git $baseline
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git -C $env:VCPKG_ROOT checkout --detach $baseline
       - name: Qt einmal für beide Konfigurationen einrichten
         run: .\SetupQt.cmd
+      - uses: actions/cache/save@v4
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ env.QT_CACHE }}
+          key: ${{ steps.qt-cache.outputs.cache-primary-key }}
       - name: ReleaseStatic und DebugStatic bauen und testen
         run: |
           foreach ($config in 'Release', 'Debug') {
@@ -108,7 +121,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends ninja-build qt6-base-dev qt6-base-dev-tools \
             qt6-qpa-plugins qt6-wayland qt6-translations-l10n qtkeychain-qt6-dev libsecret-1-0 \
             dbus-x11 gnome-keyring libgl-dev libxkbcommon-dev libxcb-cursor0 file patchelf \
-            desktop-file-utils squashfs-tools
+            desktop-file-utils squashfs-tools icoutils xvfb xauth xdotool
       - name: Bauen und in einer eigenen Schlüsselbund-Sitzung testen
         env:
           CONFIG: ${{ matrix.config }}
@@ -121,6 +134,20 @@ jobs:
             args=("$CONFIG")
             if [[ "$CONFIG" == Release ]]; then args+=(--appimage); fi
             bash Build-Linux.sh "${args[@]}"
+          '
+      - name: AppImage mit externen Skripten bis zum Hauptfenster starten
+        if: matrix.config == 'Release'
+        run: |
+          mkdir -p "$RUNNER_TEMP/smoketest/config/xMRi-Software"
+          tar -xzf out/linux/Release/*.tar.gz -C "$RUNNER_TEMP/smoketest"
+          cd "$RUNNER_TEMP/smoketest"
+          export XDG_CONFIG_HOME="$PWD/config"
+          printf '[%%General]\nShowWarning=false\n' > config/xMRi-Software/HeizkalenderInstallationQT.conf
+          xvfb-run -a bash -eu -c '
+            ./HeizkalenderInstallationQT-x86_64.AppImage --appimage-extract-and-run &
+            pid=$!
+            trap "kill $pid 2>/dev/null || true" EXIT
+            timeout 30 xdotool search --sync --onlyvisible --name "^HeizkalenderInstallationQT$"
           '
       - uses: actions/upload-artifact@v4
         if: matrix.config == 'Release'

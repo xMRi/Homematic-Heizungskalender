@@ -38,7 +38,8 @@ export QMAKE
 QMAKE=$(command -v qmake6)
 export OUTPUT="$stage/$name-x86_64.AppImage"
 export EXTRA_QT_PLUGINS="tls"
-cp res/logo.png "$stage/$name.png"
+# Das 32-Bit-Programmsymbol aus der Originalressource verwenden.
+icotool --extract --width=48 --bit-depth=32 --output="$stage/$name.png" res/HeizkalenderInstallation.ico
 linuxdeploy-x86_64.AppImage --appdir "$stage/AppDir" --executable "$out/$name" \
     --desktop-file "$name.desktop" --icon-file "$stage/$name.png" --plugin qt --output appimage
 chmod +x "$OUTPUT"

@@ -497,6 +497,10 @@ foreach raum $raeume {
     set vorzaus  [lindex $felder 5]
     set thermostat [lindex $felder 6]
     set schaltaktor [join [lrange $felder 7 end] ";"]
+    if {[string equal $modus "S"]} {
+        set thermostat ""
+        set schaltaktor [join [lrange $felder 6 end] ";"]
+    }
     set slashpos [string first "/" $tempfeld]
     if {$slashpos >= 0} {
         set wtemp  [string range $tempfeld 0 [expr {$slashpos-1}]]

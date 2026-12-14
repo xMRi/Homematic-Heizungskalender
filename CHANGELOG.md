@@ -13,7 +13,20 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
-## [2026-12-14]
+## [2026-12-15]
+
+### Geändert
+
+- Addon-Version für die korrigierte Schaltzielanzeige von 0.14.1 auf 0.14.2 erhöht.
+
+### Behoben
+
+- Addon: In `sysvars.cgi` und `hkconfig.cgi` die Ziele von Räumen im Modus S unter Schaltaktor statt Thermostat / Sensor anzeigen. Die Darstellung von H- und HS-Räumen bleibt unverändert.
+- Heizgruppen-Tool: Internes CCU-Systemgerät vor der Gerätetypabfrage überspringen, damit beim Start keine XML-RPC-Warnung wegen einer leeren Schnittstellenadresse entsteht. Gruppenauswahl und Moduskorrektur bleiben unverändert.
+
+## [Veröffentlicht]
+
+## [2026-12-14] Release
 
 ### Hinzugefügt
 
@@ -37,7 +50,7 @@ verwendeten numerischen Systemvariablen besitzen jedoch den Untertyp
 - HeizkalenderInstallation: Die Beschreibung (`DPInfo`) im Dialog für Systemvariablen anzeigen.
 - HeizkalenderInstallation: Version 5.4.3
 
-## [2026-12-11] 
+## [2026-12-11]
 
 ### Behoben
 
@@ -46,8 +59,6 @@ verwendeten numerischen Systemvariablen besitzen jedoch den Untertyp
 ### Hinzugefügt
 
 - Die [Schnellstart-Anleitung](docs/heizkalender/schnellstart.md) zeigt am Beispiel eines Gemeindesaals die Zuordnung von ChurchTools-Ressource, Heizkalender-Raum und Heizgruppe. Ein Testtermin führt durch die Kontrolle von Heizbeginn und Absenkung.
-
-## [Veröffentlicht]
 
 ## [2026-12-09] Release
 

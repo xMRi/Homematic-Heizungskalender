@@ -55,6 +55,12 @@ führen nur vorhandene, aktive CCU-Programme aus.
 
 ### Heizgruppen konfigurieren
 
+Das interne CCU-Systemgerät mit der Adresse `System` wird vor der
+Gerätetypabfrage übersprungen. Es ist keine Heizgruppe und hat keine
+XML-RPC-Adresse; die Abfrage würde sonst eine Warnung zur leeren
+Schnittstellenadresse erzeugen. Gruppenauswahl und Moduskorrektur bleiben
+unverändert.
+
 Beim Tool `Tool-Heizgruppen Modus zurücksetzen` legt `RaumListe` die
 Gruppenauswahl und den gewünschten Modus je Gruppe fest. Ist die feste Vorgabe
 im Skript leer, wird die optionale Zeichenketten-Systemvariable

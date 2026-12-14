@@ -1,6 +1,6 @@
 !// Ausgewählte Heizgruppen auf Manuell oder Auto setzen
 !//================================================================================================
-!// Stand:    30.11.2026
+!// Stand:    09.12.2026
 !// Autor:    Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -16,6 +16,8 @@
 !//   https://github.com/jollyjinx/homematic/blob/master/ThermostatModeSwitch.hms
 !//   https://homematic-forum.de/forum/viewtopic.php?f=26&t=86909
 !//
+!// TT:  2026-12-09 Internes System-Scheingerät vor HssType-Abfragen überspringen,
+!//                 um die ReGa-Warnung für die leere Schnittstellen-URL zu vermeiden
 !// TT:  2026-11-30 Konfiguration für Auto und Manuell erhalten; Urlaubsmodus durch
 !//                 direkten Ist-/Zielmodusvergleich zuverlässig auf den
 !//                 konfigurierten Zielmodus korrigieren
@@ -87,6 +89,11 @@ string  deviceid;
 foreach(deviceid, dom.GetObject(ID_DEVICES).EnumUsedIDs())
 {
   var device  = dom.GetObject(deviceid);
+  if (device){
+    if (device.Address()=="System"){
+      continue;
+    }
+  }
   if(debug){WriteLine("Device:"#device#" HssType="#device.HssType()#" (id:"#deviceid#")");}
 
   !// Gewünschten Modus aus Vorgabe oder RaumListe bestimmen.

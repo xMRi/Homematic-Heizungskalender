@@ -86,13 +86,13 @@ Dafür stehen drei Betriebsmodi zur Verfügung:
 - **Heizen und Schalten**
   Dieser Modus dient ebenfalls der zeitgesteuerten Beheizung von Räumen. Wie im Modus *Heizen* berücksichtigt der Heizkalender die Außentemperatur, die aktuelle Raumtemperatur, die individuellen Vorheizzeiten und die eingestellte Heizkurve, um die gewünschte Wohlfühltemperatur zu den Nutzungszeiten zu erreichen.
 
-    Der Unterschied zum Modus *Heizen* liegt in der Art der Heizungssteuerung: Ein Thermostat dient ausschließlich zur Erfassung der aktuellen Raumtemperatur. Das Ein- und Ausschalten der Heizung erfolgt über separate Schaltaktoren.
+    Der Unterschied zum Modus *Heizen* liegt in der Art der Heizungssteuerung: Die aktuelle Raumtemperatur kommt von einem Homematic-Sensorkanal oder aus einer CCU-Systemvariable vom Typ **Zahl**. Ein externes Skript aktualisiert die Variable regelmäßig mit der gemessenen Raumtemperatur in °C. Separate Schaltobjekte schalten die Heizung ein und aus.
 
     Voraussetzung ist, dass die Heizung selbst über eine eigene Temperaturregelung verfügt. Dieser Modus eignet sich beispielsweise für Lüftungsheizungen.
 
     Typische Komponenten sind Thermostate zur Temperaturmessung und Schaltaktoren zur Steuerung der Heizung.
 
-    Der erste Eintrag ist die Temperaturquelle. Danach können Schaltaktoren und boolesche CCU-Systemvariablen in derselben Liste stehen. Beim Einschalten setzt der Heizkalender die Variablen auf `true`, beim Ausschalten auf `false`. Im Installer kannst du die Variablennamen für HS im Feld **Schaltobjekte** manuell eingeben oder direkt in der Raumvariable ab Feld 7 eintragen.
+    Der erste Eintrag ist die Temperaturquelle. Danach können Schaltaktoren und boolesche CCU-Systemvariablen in derselben Liste stehen. Beim Einschalten setzt der Heizkalender die Variablen auf `true`, beim Ausschalten auf `false`. Im Installer kannst du die Variablennamen für HS im Feld **Schaltobjekte** manuell eingeben oder direkt in der Raumvariable ab Feld 7 eintragen. Ein vollständiges Beispiel findest du unter [Anbindung fremder Systeme](#anbindung-fremder-systeme).
 
     !!! warning "HS: keine automatische Grundtemperaturhaltung"
 
@@ -125,6 +125,35 @@ Dafür stehen drei Betriebsmodi zur Verfügung:
 
     In der Aktorenliste können Schaltaktoren und CCU-Systemvariablen gemischt werden. Beim Einschalten wird eine boolesche Systemvariable auf `true` gesetzt und beim Ausschalten auf `false`. CCU-Programme können auf diese Zustandsänderung reagieren.
 
+## Anbindung fremder Systeme
+
+Im Modus **Heizen und Schalten (HS)** wählst du die Quelle für die gemessene Raumtemperatur und die Schaltobjekte für die Heizanforderung unabhängig voneinander.
+
+| Temperaturquelle | Schaltobjekt | So funktioniert die Anbindung |
+| --- | --- | --- |
+| Homematic-Sensorkanal | Homematic-Schaltaktor | Der Sensor misst die Raumtemperatur. Der Heizkalender schaltet den Aktor direkt ein und aus. |
+| Systemvariable (Zahl) | Homematic-Schaltaktor | Ein externes Skript schreibt die gemessene Raumtemperatur in die Variable. Der Heizkalender schaltet den Aktor direkt ein und aus. |
+| Homematic-Sensorkanal | Systemvariable (Logikwert) | Der Sensor misst die Raumtemperatur. Der Heizkalender setzt die Heizanforderung auf `true` oder `false`. Ein CCU-Skript kann den Wert auslesen und die Anlage entsprechend ansteuern. |
+| Systemvariable (Zahl) | Systemvariable (Logikwert) | Ein externes Skript schreibt die Raumtemperatur in die erste Variable. Der Heizkalender setzt die Heizanforderung in der zweiten Variable. Ein CCU-Skript kann den Wert auslesen und die Anlage entsprechend ansteuern. |
+
+Im Raumdialog des Installers gibst du die Temperaturquelle im ersten Feld **Thermostat-Aktor/Kanal** an (Feld 6 der Raumvariable). Eine Systemvariable muss die gemessene Raumtemperatur in °C enthalten. Im Feld **Schaltobjekte** kannst du Schaltaktoren und boolesche Systemvariablen gemeinsam eintragen (ab Feld 7 der Raumvariable). Verwende für die Temperaturquelle und die Schaltobjekte unterschiedliche Einträge.
+
+### Beispiel mit zwei Systemvariablen
+
+Diese Kombination eignet sich beispielsweise für eine Weishaupt-Anlage.
+
+Lege für den Raum zwei Systemvariablen auf der CCU an und ordne sie im Raumdialog des Installers zu. Die Namen in der Tabelle sind Beispiele.
+
+| Systemvariable | Typ in der CCU | Zuordnung im HS-Raum |
+| --- | --- | --- |
+| `Saal_Raumtemperatur` | Zahl, Einheit °C | Im ersten Feld **Thermostat-Aktor/Kanal** als Temperaturquelle auswählen (Feld 6 der Raumvariable). |
+| `Saal_Heizanforderung` | Logikwert | Im Feld **Schaltobjekte** eintragen (ab Feld 7 der Raumvariable). |
+
+1. **Raumtemperatur übertragen.** Ein externes Skript liest regelmäßig die gemessene Raumtemperatur aus der Anlage und schreibt sie in `Saal_Raumtemperatur`, beispielsweise 18,5 °C.
+2. **Schaltzeiten berechnen.** Skript 2 liest die Temperatur aus dieser Variable. Aus dem Kalendertermin, der Zieltemperatur, der Außentemperatur und der Heizkurve berechnet es unter Berücksichtigung der Raumeinstellungen den nötigen Vorlauf und trägt die Ein- und Ausschaltzeiten in die Schaltliste ein.
+3. **Heizanforderung setzen.** Zum berechneten Heizbeginn setzt Skript 3 die Variable `Saal_Heizanforderung` auf `true` (Ein). Zum berechneten Heizende setzt es sie auf `false` (Aus).
+4. **Anlage ansteuern.** Ein Skript auf der CCU, beispielsweise ein Tcl-Skript, kann die Anlage ansteuern. Ein CCU-Programm kann das Skript bei einer Änderung von `Saal_Heizanforderung` aufrufen. Das Skript übermittelt über die Schnittstelle der Anlage bei `true` die Heizanforderung und nimmt sie bei `false` zurück. Beim Start des Skripts und nach jeder Verbindungsunterbrechung liest es die aktuelle Heizanforderung erneut und gleicht die Anlage damit ab. So wird auch ein während der Unterbrechung verpasster Ein- oder Ausschaltbefehl nachgeholt. Liefert die Anlage eine Rückmeldung, kann das Skript die Ausführung prüfen.
+
 ## Wie der Heizkalender funktioniert
 
 Im Modus *Heizen* setzt der Heizkalender außerhalb der Nutzungszeiten die
@@ -154,7 +183,7 @@ flowchart TD
 
     Schaltliste --> Skript2["HK-Skript 2<br/>(alle 5 Minuten)"]
     ATVar --> Skript2
-    Raumtemp["Raumtemperatur<br/>(Thermostat-Sensor)"] --> Skript2
+    Raumtemp["Aktuelle Raumtemperatur<br/>Vom Sensor oder im Modus HS aus einer Systemvariable"] --> Skript2
     SysVar --> Skript2
     Skript2 -->|"schreibt berechnete Schaltzeiten"| Schaltliste2[("HK2-Schaltliste")]
     Schaltliste2 --> Skript3["HK-Skript 3<br/>(alle 5 Minuten)"]
@@ -816,12 +845,33 @@ Das abschließende Semikolon nach dem Modus gehört zu jedem Eintrag und trennt 
 
 ## Sonderbefehle in Terminen
 
-Um eine größere Flexibilität bei der Planung und Nutzung von Heizung/Schaltung zu ermöglichen können
-über Sonderbefehle im Termintext spezielle Vorgaben gemacht werden.
+Mit Sonderbefehlen lassen sich Heizung und Schaltung für einzelne Termine beeinflussen. In welches Feld Du den Befehl einträgst, hängt vom Kalender und der verwendeten Variante von Skript 1 ab.
 
 So lässt sich das Heizverhalten eines einzelnen Termins individuell steuern. Die entsprechenden Befehle werden in `#...#` eingeschlossen. Groß- und Kleinschreibung spielt keine Rolle.
 
 Diese Sonderbefehle können eine Heizung dauerhaft ein oder dauerhaft ausschalten (Urlaubsbetrieb). Es ist auch möglich einen Termin zu planen, also den Raum zu reservieren ohne die Heizung oder Schaltung zu aktivieren. (siehe unten)
+
+!!! warning "Sonderbefehle mit Bedacht verwenden"
+
+    Sonderbefehle greifen in die reguläre Heizungs- und Schaltsteuerung ein
+    und sollten daher nur in begründeten Ausnahmefällen verwendet werden.
+    Dies gilt insbesondere für individuelle Temperaturvorgaben sowie
+    Befehle zum dauerhaften Ein- und Ausschalten.
+
+    Bei überlappenden Heizphasen bestimmt der zuerst gestartete Heizvorgang
+    die Solltemperatur für die gesamte zusammenhängende Heizphase.
+    Nachfolgende Temperaturvorgaben werden nicht wirksam. Durch die
+    berechneten Vorheizzeiten können sich Heizphasen auch dann
+    überschneiden, wenn sich die Termine im Kalender nicht überschneiden.
+
+    Bei Raumgruppen gelten Sonderbefehle zudem für sämtliche zugeordneten
+    Räume.
+
+    Die Sonderbefehle `#NH#` und `#NS#` zur Unterdrückung der Heizung
+    bzw. Schaltung sind dagegen für die reguläre Terminplanung geeignet.
+
+    Beachte hierzu auch die Erläuterungen unter
+    [Temperaturvorgaben bei überlappenden Heizphasen](#temperaturvorgaben-bei-uberlappenden-heizphasen).
 
 !!! info "ChurchTools: Sonderbefehle optional sperren"
 
@@ -861,9 +911,7 @@ entscheidet `HK-Skript 1`, dass dieser Termin nicht in die Schaltliste kommt.
 
 - **ChurchDesk:** in den „Internen Notizen" des Termins (nicht in der öffentlichen
   Beschreibung, sonst wären sie für alle sichtbar).
-- **ChurchTools-API:** Titel, Untertitel und Beschreibung des Termins; die
-  optionale Sperrvariable muss fehlen oder Falsch sein, damit die Auswertung
-  erfolgt.
+- **ChurchTools-API:** Der Sonderbefehl kann wahlweise in den Titel, den Untertitel oder die Beschreibung des Termins eingetragen werden. Pro Termin kann nur einen Sonderbefehl benutzt werden. Die Auswertung erfolgt, wenn die optionale Sperrvariable fehlt oder auf „Falsch“ steht.
 - **iCal, Google:** Hier werden Sonderbefehle in der
   Terminbeschreibung bzw. im Titel ausgewertet, abhängig von der jeweiligen
   Skript-1-Variante.

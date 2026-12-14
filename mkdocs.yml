@@ -51,6 +51,7 @@ extra_javascript:
 
 nav:
   - Startseite: index.md
+  - Schnellstart: heizkalender/schnellstart.md
   - Heizkalender:
     - Anwenderhandbuch: heizkalender/anwenderhandbuch.md
     - Remote-Zugriff: heizkalender/remote-zugriff.md

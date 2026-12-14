@@ -37,6 +37,10 @@ Addon ist immer Teil des Releases.
 
 ## Erste Schritte
 
+**Neuinstallation:** Der [Schnellstart – den ersten Raum einrichten und testen](https://xmri.github.io/Homematic-Heizungskalender/heizkalender/schnellstart/) führt Sie am Beispiel eines Gemeindesaals von der ChurchTools-Buchung bis zur Kontrolle der Solltemperatur an der Heizgruppe.
+
+**Bestehende Installation:** Lesen Sie vor dem Einspielen dieses Releases die [Hinweise zu Updates](https://xmri.github.io/Homematic-Heizungskalender/heizkalender/updates/).
+
 Lesen Sie vor der Installation die Dokumentation des Installationsprogramms. Fertigen Sie vor Änderungen an
 der CCU-Konfiguration ein vollständiges Backup an. Nutzen Sie für die Installation nach Möglichkeit das
 Installationsprogramm `HeizkalenderInstallation.exe` und prüfen Sie die erstellten oder geänderten Skripte

@@ -177,7 +177,7 @@ void CDataSystemVariable::InitNeuerRaum(CString const& strName)
 	ASSERT(theApp.IsMatchingRoomPrefix(strName));
 	m_strName = strName;
 	m_strContent = RAUM_DEFAULT + theApp.RemoveRoomPrefix(strName);
-	m_strDescription = _T("Raumbeschreibung für HK-Skript 2+3");
+	m_strDescription = CString{MAKEINTRESOURCE(IDS_NEW_ROOM_INFO)};
 	m_dataType = DataType::ivtString;
 	m_dataSubType = DataSubType::istChar8859;
 	m_bNew = true;

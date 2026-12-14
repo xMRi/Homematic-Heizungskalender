@@ -4,6 +4,7 @@
 !// Copyright (C) 2026 by Team Heizkalender
 !// GNU General Public License Version 3 (GPLv3) oder neuer.
 !// Keine Garantie oder Haftung. Nutzung auf eigene Verantwortung.
+!// MRi: 2026-12-09 Frostschutzbedarf für HS-Räume auch mit dem Messwert einer CCU-Zahlvariable prüfen.
 !// TT:  2026-12-09 Bei aktivem Logging stille Läufe mit datierter Abschlussmeldung sichtbar machen, vorhandene Ereignisse und Diagnosen nicht überschreiben.
 !// TT:  2026-12-08 Temperaturquellen vor Datenpunktzugriff als Gerätekanal prüfen, ungültige Quellen ohne Ersatzwert diagnostizieren; nativen Frostalarm einheitlich als HK-Alarm-Frostschutz ansprechen.
 !// TT:  2026-12-07 Örtliche Frostschutzschwelle auf Empfehlung der Energieberatung von 5 auf 7 Grad erhöhen und im Skriptkopf einstellbar machen.
@@ -63,15 +64,18 @@ foreach(fsRaum,fsRaeume.Split(";")) {
   fsSensor=dom.GetObject(fsKanal);
   if (!fsSensor) {
     fsDiagnose="Temperaturquelle fehlt";
-  } elseif (!fsSensor.IsTypeOf(OT_CHANNEL)) {
-    fsDiagnose="Temperaturquelle ist kein Gerätekanal";
   } else {
-    !// Je nach Gerät heißt der Isttemperatur-Datenpunkt unterschiedlich.
-    fsDP=fsSensor.DPByHssDP("ACTUAL_TEMPERATURE");
-    if (!fsDP) { fsDP=fsSensor.DPByHssDP("TEMPERATURE"); }
-    if (!fsDP) {
-      fsDiagnose="Temperaturdatenpunkt fehlt";
+    if (fsSensor.IsTypeOf(OT_CHANNEL)) {
+      !// Je nach Gerät heißt der Isttemperatur-Datenpunkt unterschiedlich.
+      fsDP=fsSensor.DPByHssDP("ACTUAL_TEMPERATURE");
+      if (!fsDP) { fsDP=fsSensor.DPByHssDP("TEMPERATURE"); }
+      if (!fsDP) { fsDiagnose="Temperaturdatenpunkt fehlt"; }
+    } elseif (fsSensor.IsTypeOf(OT_VARDP) && (fsSensor.ValueType()==ivtFloat) && (fsSensor.ValueSubType()==istGeneric)) {
+      fsDP=fsSensor;
     } else {
+      fsDiagnose="Temperaturquelle ist weder Gerätekanal noch Systemvariable vom Typ Zahl";
+    }
+    if (fsDiagnose=="") {
       fsIst=fsDP.State().ToFloat();
       !// 0 gilt bewusst als ungültiger Messwert; negative Werte lösen dagegen Bedarf aus.
       !// Kein Ersatzwert und keine Sensoraltersprüfung. Ab fsGrenze entfällt der Bedarf.

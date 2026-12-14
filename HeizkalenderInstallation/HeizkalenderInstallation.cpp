@@ -497,6 +497,10 @@ bool CHeizkalenderInstallationApp::AnalyseLoadedData()
 
 	for (auto& p : m_lstPrograms)
 	{
+		// Tools ohne das gewählte Präfix dienen nur der Anzeige.
+		if (!IsMatchingPrefix(p.m_strName))
+			continue;
+
 		// Suche das gleiche Programm 
 		bool bProgramIsNewer = p.m_date.m_dt!=0 && p.m_date>m_dateMaxPrograms;
 		if (!bProgramIsNewer)
@@ -825,7 +829,7 @@ foreach(sProgramId, dom.GetObject(ID_PROGRAMS).EnumUsedIDs()) {
   object oProgram = dom.GetObject(sProgramId);
   if (oProgram) {
     string sName = oProgram.Name();
-    if ((vrp!="") && (!sName.StartsWith(vrp))){
+    if ((vrp!="") && (!sName.StartsWith(vrp)) && (!sName.StartsWith("Tool-"))){
       continue;
     }
     string sDesc = oProgram.PrgInfo().Trim();
@@ -1881,7 +1885,7 @@ e.m_bProtocoll ? "true" : "false"
 			}
 			else
 			{
-				strUpdate.AppendFormat("oSV.Variable(%s);\n",
+				strUpdate.AppendFormat("oSV.State(%s);\n",
 					CStringA{ e.m_dataType==DataType::ivtString ? QuoteString(e.m_strContent) : e.m_strContent }.GetString()
 				);
 			}
@@ -1894,10 +1898,11 @@ e.m_bProtocoll ? "true" : "false"
 	// schließt Namensänderungen ein und auch Änderungen der Beschreibung ein. 
 	for (auto const& e : m_lstSysVars)
 	{
-		// Typ wir nicht kennen. Intern kennen wir nur boolean, integer und string. Alle anderen Typen ignorieren wir.
+		// Die Heizkalender-Zahlen haben den Untertyp istGeneric. Auch istInteger bleibt zulässig.
 		if (!e.m_bNew && !e.m_bDeleted &&		// Neue und gelöschte wurden behandelt. Hier geht es nur um Updates
 			IsMatchingSysVar(e.m_strName) &&
-			((e.m_dataType==DataType::ivtFloat && e.m_dataSubType==DataSubType::istInteger) || 
+			((e.m_dataType==DataType::ivtFloat &&
+				(e.m_dataSubType==DataSubType::istGeneric || e.m_dataSubType==DataSubType::istInteger)) ||
 				(e.m_dataType==DataType::ivtString && e.m_dataSubType==DataSubType::istChar8859) ||
 				(e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istBool) ||
 				(e.m_dataType==DataType::ivtBinary && e.m_dataSubType==DataSubType::istAlarm)))
@@ -1930,9 +1935,25 @@ e.m_bProtocoll ? "true" : "false"
 			// Wert geändert? (Aber nicht für Alarm Variablen, die haben einen eigenen Typ)
 			if ((e.m_bNew || e.m_bModified || e.m_strContent!=e.m_strContentOld) && e.m_dataSubType!=DataSubType::istAlarm)
 			{
-				strUpdateVar.AppendFormat("oSV.Variable(%s);\n",
-					CStringA{ e.m_dataType==DataType::ivtString ? QuoteString(e.m_strContent) : e.m_strContent }.GetString()
-				);
+				if (e.m_dataType==DataType::ivtString && IsMatchingRoomPrefix(e.m_strName))
+				{
+					int const iSeparator = e.m_strContent.Find(_T(';'));
+					if (iSeparator>=0)
+					{
+						// Den Schaltstatus erst beim Update direkt auf der CCU lesen.
+						strUpdateVar.AppendFormat(
+							"string sRoomValue = oSV.State();\n"
+							"oSV.State(sRoomValue.StrValueByIndex(\";\",0) # %s);\n",
+							CStringA{ QuoteString(e.m_strContent.Mid(iSeparator)) }.GetString()
+						);
+					}
+				}
+				else
+				{
+					strUpdateVar.AppendFormat("oSV.State(%s);\n",
+						CStringA{ e.m_dataType==DataType::ivtString ? QuoteString(e.m_strContent) : e.m_strContent }.GetString()
+					);
+				}
 			}
 
 			// Prüfe ob sich die Beschreibung geändert hat. Aber nicht für Alarm Variablen.

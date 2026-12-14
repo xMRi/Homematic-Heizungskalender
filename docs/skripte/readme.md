@@ -350,12 +350,14 @@ bei einem Nicht-0-Wert unter 7 °C die Raumvariablennamen in `HK4-Frostschutz`
 zuvor 5 °C).
 Die Schwelle wird über `real fsGrenze=7.0;` im Skriptkopf eingestellt,
 nicht über eine CCU-Systemvariable.
-Die Temperaturquelle muss ein Gerätekanal sein. Fehlende Quellen und
-Nichtkanal-Objekte werden ohne Ersatzwert behandelt und bei aktiviertem
+Skript 4 liest die Temperatur aus dem Sensorkanal oder der CCU-Systemvariable vom Typ Zahl in Feld 6. Fehlende Quellen und
+Objekte mit ungeeignetem Typ werden ohne Ersatzwert behandelt und bei aktiviertem
 Logging oder DEBUG diagnostiziert.
 Bei erreichter Schwelle oder fehlendem gültigem Messwert wird ein bisheriger
 Eintrag entfernt. Das Skript schreibt nur seine Anforderungsliste, Alarm und
 eigenes Log; es steuert keine Aktoren und verändert keinen Raumstatus.
+
+Auch für die Nachtschaltung, Dauer-Ein, Dauer-Aus und das Rücksetzen nach einem entfernten Termin verwendet Skript 3 bei HS die Schaltobjekte ab Feld 7. Feld 6 ist die Temperaturquelle. Im Modus H liest die Nachtschaltung den am Thermostat eingestellten Sollwert zum Vergleich mit der geplanten Temperatur.
 
 Skript 3 berücksichtigt Kalenderbedarf oder gültigen Frostschutzbedarf und
 steuert allein die Aktoren. Frostschutzanforderungen bleiben auch während

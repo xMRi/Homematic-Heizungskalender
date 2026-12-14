@@ -370,24 +370,22 @@ Steuert einen Thermostat (z.B. HmIP-eTRV) über dessen Solltemperatur.
 
 ##### `HS` — Heizen + Schalten
 
-Kombiniert einen Thermostat als Temperatursensor (Feld 6) mit einem oder
-mehreren Schaltaktoren (Feld 7+). Typisch für Fußbodenheizungen mit
-separatem Stellantrieb.
+Kombiniert eine Temperaturquelle in Feld 6 mit einem oder mehreren Schaltobjekten ab Feld 7. Typisch für Fußbodenheizungen mit separatem Stellantrieb.
 
 | Eigenschaft | Verhalten |
 | :--- | :--- |
-| Aktor-Typ | Thermostat an Feld 6 (nur als Sensor), Schaltobjekte ab Feld 7 (Schaltaktoren oder Systemvariablen) |
-| Sensor (Feld 6) | CCU-Gerätekanal des Thermostats — wird für IST-Temperatur gelesen |
+| Aktor-Typ | Temperaturquelle in Feld 6, Schaltobjekte ab Feld 7 (Schaltaktoren oder Systemvariablen) |
+| Temperaturquelle (Feld 6) | Homematic-Sensorkanal oder CCU-Systemvariable vom Typ Zahl für die Isttemperatur |
 | Vorheizzeit | Wie `H`: Offset + Faktor × HK2-Kurve(AT), skaliert mit faktor2HeizBedarf (IST-Temperatur-Korrektur) |
 | AT-Schwelle | Wie `H`: Heizvorgang wird unterdrückt wenn AT ≥ Grenze |
-| Einschalten | Schaltet die Aktoren ab Feld 7 ein; der Thermostat an Feld 6 dient nur als Temperaturquelle |
+| Einschalten | Schaltet die Aktoren ab Feld 7 ein; Feld 6 liefert die Isttemperatur |
 | Ausschalten | Schaltet die Aktoren ab Feld 7 aus; keine Soll- oder Grundtemperaturänderung an der Temperaturquelle |
 | Grundtemperaturhaltung / Frostschutz | Keine geregelte Grundtemperatur. Das separat aktivierte Skript 4 meldet in der örtlichen Fassung bei einem Nicht-0-Messwert unter 7 °C Frostschutzbedarf; Skript 3 führt diesen Bedarf aus. |
 | Heizkurvenkontrolle | Aktiv |
 
 !!! warning "HS-Grundtemperatur ist keine geregelte Untergrenze"
 
-    Der Sensor an Feld 6 liefert die Isttemperatur für die Vorheizberechnung.
+    Die Temperaturquelle in Feld 6 liefert die Isttemperatur für die Vorheizberechnung.
     Skript 3 schaltet die Aktoren ab Feld 7 anhand der Schaltliste und der
     Dauerzustände, nicht aufgrund einer kalenderunabhängigen Temperaturregelung.
     Ohne aktive Heizphase werden die Schaltaktoren im normalen Zustand

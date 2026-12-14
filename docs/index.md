@@ -1,7 +1,9 @@
 # Homematic Heizungskalender
 
-Der HomeMatic-Heizungskalender dient zur Steuerung der HomeMatic über ChurchTool, ChurchDesk, iCal oder Google. Er steuert die Thermostate passend zur Raumnutzung.
+Der HomeMatic-Heizungskalender dient zur Steuerung der HomeMatic über ChurchTools, ChurchDesk, iCal oder Google. Er steuert die Thermostate passend zur Raumnutzung.
 Er bietet raumbezogene Vorheizzeiten, einen Windows-Installer, ein CCU-Add-on sowie eine Dokumentation und Werkzeuge. Er ist ideal für unregelmäßig genutzte Räume.
+
+**[Schnellstart – den ersten Raum einrichten und testen](heizkalender/schnellstart.md)**
 
 ## Allgemeines
 
@@ -42,7 +44,7 @@ flowchart TD
 
     Schaltliste --> Skript2["HK-Skript 2<br/>(alle 5 Minuten)"]
     ATVar --> Skript2
-    Raumtemp["Raumtemperatur<br/>(Thermostat-Sensor)"] --> Skript2
+    Raumtemp["Aktuelle Raumtemperatur<br/>Vom Sensor oder im Modus HS aus einer Systemvariable"] --> Skript2
     SysVar --> Skript2
     Skript2 -->|"schreibt berechnete Schaltzeiten"| Schaltliste2[("HK2-Schaltliste")]
     Schaltliste2 --> Skript3["HK-Skript 3<br/>(alle 5 Minuten)"]
@@ -63,7 +65,7 @@ Ablauf im Detail:
 
 ## Einstieg
 
-- Neu hier? Starte mit dem [Anwenderhandbuch](heizkalender/anwenderhandbuch.md)
+- [Anwenderhandbuch](heizkalender/anwenderhandbuch.md)
 - Einrichtung der CCU: [CCU einrichten](heizkalender/ccu-einrichten.md)
 - Kalender verbinden: [Kalender einrichten](heizkalender/kalender-einrichten.md)
 - Installationsprogramm: [Heizkalender-Installation](heizkalender-installation/readme.md)

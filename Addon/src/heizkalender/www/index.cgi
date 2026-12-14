@@ -135,6 +135,8 @@ set rega_script {
                         if (dpTemp) { result = result # name # "\tT\t" # dpTemp.State() # "\n"; }
                         var dpHum = ch.DPByHssDP("HUMIDITY");
                         if (dpHum) { result = result # name # "\tH\t" # dpHum.State() # "\n"; }
+                    } elseif ((hsFlag == "HS") && ch && (ch.IsTypeOf(OT_VARDP) && (ch.ValueType()==ivtFloat) && (ch.ValueSubType()==istGeneric))) {
+                        result = result # name # "\tT\t" # ch.State() # "\n";
                     }
                 }
             }

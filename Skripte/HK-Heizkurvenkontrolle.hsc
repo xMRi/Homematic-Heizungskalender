@@ -1,6 +1,6 @@
 !// Tool zur Kontrolle der Heizkurve
 !//================================================================================================
-!// Stand:    07.12.2026
+!// Stand:    09.12.2026
 !// Autoren:  Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
 !//------------------------------------------------------------------------------------------------
@@ -13,6 +13,7 @@
 !// Skript sollte alle 5min laufen ca. 30 Sekunden nach dem Schaltskript
 !//
 
+!// MRi: 2026-12-09 Im Modus HS auch die Raumtemperatur aus einer CCU-Zahlvariable für das Heizkurvenprotokoll lesen.
 !// MRi: 2026-12-07 Logging-Vergleich klammern, Reststring direkt lesen und Sensorobjekt vor der Typprüfung absichern.
 !// MRi: 2026-12-07 Heizkurvenkontrolle auf H und HS begrenzt.
 !// TT:  2026-11-25 Heizphasenstatus und Terminenden bei überlappenden Heizintervallen korrigiert; Checks erläutert.
@@ -455,6 +456,8 @@ while(SListe!=""){
     if (objDP){
       istTemperatur = objDP.State().ToFloat();
     }
+  }elseif ((HSFlag=="HS") && AktAktor && objAktor && (objAktor.IsTypeOf(OT_VARDP) && (objAktor.ValueType()==ivtFloat) && (objAktor.ValueSubType()==istGeneric))){
+    istTemperatur = objAktor.State().ToFloat();
   }else{
     !// Ohne Temperatur-Sensor (Feld 6 der Raumvariable) kann keine Heizkurve protokolliert
     !// werden. Wir unterscheiden "gar nicht konfiguriert" von "konfiguriert, aber nicht vorhanden".
@@ -465,8 +468,8 @@ while(SListe!=""){
         logObj.State        (RaumLogName # "Fehler: Kein Temperatur-Sensor konfiguriert (Feld 6 leer) - Heizkurvenkontrolle übersprungen.");
         if(DEBUG) {WriteLine(RaumLogName # "Fehler: Kein Temperatur-Sensor konfiguriert (Feld 6 leer) - Heizkurvenkontrolle übersprungen.");}
       }else{
-        logObj.State        (RaumLogName # "Fehler: Temperatur-Sensor " # AktAktor # " existiert nicht - Heizkurvenkontrolle übersprungen.");
-        if(DEBUG) {WriteLine(RaumLogName # "Fehler: Temperatur-Sensor " # AktAktor # " existiert nicht - Heizkurvenkontrolle übersprungen.");}
+        logObj.State        (RaumLogName # "Fehler: Temperaturquelle " # AktAktor # " fehlt oder hat einen ungueltigen Typ - Heizkurvenkontrolle übersprungen.");
+        if(DEBUG) {WriteLine(RaumLogName # "Fehler: Temperaturquelle " # AktAktor # " fehlt oder hat einen ungueltigen Typ - Heizkurvenkontrolle übersprungen.");}
       }
       !// setzt Bit 3 (kein Temperatur-Sensor vorhanden)
       status = status | 8;

@@ -17,6 +17,33 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 - Heizgruppen-Tool: Internes CCU-Systemgerät vor der Gerätetypabfrage überspringen, damit beim Start keine XML-RPC-Warnung wegen einer leeren Schnittstellenadresse entsteht. Gruppenauswahl und Moduskorrektur bleiben unverändert.
 
+## [2026-12-13]
+
+- HeizkalenderInstallation: Beim Aktualisieren bestehender numerischer Systemvariablen wurde bisher
+nur der Untertyp `istInteger` berücksichtigt. Die vom Heizkalender
+verwendeten numerischen Systemvariablen besitzen jedoch den Untertyp
+`istGeneric`.
+- HeizkalenderInstallation: Die Beschreibung (`DPInfo`) im Dialog für Systemvariablen anzeigen.
+- HeizkalenderInstallation: Version 5.4.3
+
+## [2026-12-11]
+
+### Behoben
+
+- HeizkalenderInstallation: Beim Speichern einer Raumkonfiguration erhält der Installer den aktuellen Schaltzustand der Raumvariablen. Dadurch bleiben auch Dauerbefehle erhalten, die nach dem Einlesen der Raumdaten gesetzt wurden.
+
+### Hinzugefügt
+
+- Die [Schnellstart-Anleitung](docs/heizkalender/schnellstart.md) zeigt am Beispiel eines Gemeindesaals die Zuordnung von ChurchTools-Ressource, Heizkalender-Raum und Heizgruppe. Ein Testtermin führt durch die Kontrolle von Heizbeginn und Absenkung.
+
+## [Veröffentlicht]
+
+## [2026-12-09] Release
+
+### Hinzugefügt
+
+- Im Modus HS kann eine extern aktualisierte CCU-Systemvariable vom Typ Zahl die Raumtemperatur für Vorheizzeit, Heizkurvenkontrolle und Frostschutz liefern. Der Installer unterstützt Auswahl und Test der Quelle. Raumübersicht und Vorheizrechner im Add-on zeigen ihren Wert an. Skript 2 protokolliert bei aktiviertem Logging den gelesenen Variablenwert und die Behandlung fehlender oder ungültiger Messwerte.
+
 ## [2026-12-08]
 
 ### Hinzugefügt
@@ -25,7 +52,6 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Eigenes `HK-Skript 4_Frostschutz.hsc` für temperaturgeführte HS-Frostschutzanforderungen. Bei einem Messwert unter 7 °C (örtliche Fassung `ccu/egn`) und ungleich 0 werden die betroffenen Räume in `HK4-Frostschutz` eingetragen; bei erreichter Schwelle oder fehlendem gültigem Messwert entfällt die Anforderung. Skript 4 schaltet keine Aktoren und verändert keinen Raumstatus.
 - Eigenes Skript-4-Init für `HK4-Frostschutz`, den nativen Alarm `HK4-Alarm-Frostschutz` sowie `HK4-Log` und `HK4-Logging`. Neue Anforderungen werden mit Raumnamen und Messwerten zusammengefasst alarmiert; das eigene Logging bleibt separat schaltbar. Vorhandene Objekte und aktive Alarme bleiben erhalten.
 - Tools: `Tool-Init-Variablen.hsc` legt die optionalen Zeichenketten `Tool-Reboot`, `Tool-Nach-dem-Reboot` und `Tool-Heizgruppen-Modus-Zurücksetzen` mit dem Standard-Init-Code an. Vorhandene Werte bleiben erhalten.
-
 
 ### Geändert
 
@@ -174,8 +200,6 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Heizgruppen-Tool: Den Istmodus direkt mit dem konfigurierten Zielmodus vergleichen, damit auch Urlaub auf Manuell zurückgesetzt wird. Auto-/Manuell-Vorgaben, Raumlisten, Wildcards und die optionale Systemvariable bleiben erhalten; bereits passende Gruppen erhalten keinen erneuten Modusbefehl.
 - Addon: Abschließendes CR in den Präfixmetadaten entfernen. Bei CRLF-Zeilenenden wurde es als Teil des Installationspräfixes übernommen, wodurch Raumnamen ihren ersten Buchstaben verloren und weitere Präfixauswertungen fehlschlugen.
 - Reboot-Tools: Ungenutzte Logging-Vorgaben entfernt und irreführende Kommentare sowie den Titel des Tools für Aktionen nach dem Neustart berichtigt. Das ausführbare Verhalten bleibt unverändert.
-
-## [Veröffentlicht]
 
 ## [2026-11-26] Release
 

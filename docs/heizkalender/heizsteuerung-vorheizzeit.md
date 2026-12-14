@@ -213,7 +213,7 @@ Systemprotokoll-Eintrag: _„Heizen abgebrochen Aussentemperatur 21,0 °C größ
 
 Die Raumtemperatur wird in der Formel nach oben auf die Wohlfühltemperatur begrenzt. Bei erreichter Zieltemperatur und unterschiedlicher Grund-/Zieltemperatur ist der Faktor 0. Es gibt hier keine Faktor-Untergrenze von 0,40 oder 0,20. Der Mindestvorlauf entsteht durch die anschließende Zeitbegrenzung: standardmäßig 15 Minuten oder der individuell konfigurierte Wert.
 
-### Fehlender Temperatursensor und Ersatzberechnung
+### Fehlende Temperaturquelle und Ersatzberechnung
 
 Fehlt eine nutzbare Temperaturquelle, verwendet Skript 2 als Schätzwert das Maximum aus effektiver Raumgrundtemperatur und Außentemperatur:
 
@@ -223,14 +223,13 @@ $$
 
 Bei Außentemperatur unterhalb der Grundtemperatur entspricht der Schätzwert der Grundtemperatur und der Heizbedarf-Faktor ist unter den normalen Formelbedingungen 1. Liegt die Außentemperatur darüber, kann der Faktor kleiner sein. Der Schätzwert ersetzt keine Messung und ist kein allgemein garantierter sicherster Zustand.
 
-Ein vorhandener Temperaturdatenpunkt mit Wert 0 wird getrennt behandelt: Ein alter Schaltlisteneintrag bleibt erhalten. Ohne alten Eintrag wartet das Skript während der ersten Kernelstunde; ab 3600 Sekunden rechnet es mit dem Maximum aus effektiver Raumgrundtemperatur und Außentemperatur und protokolliert eine Störung. Eine echte Nullmessung wird bewusst gleich behandelt. Das erste Ausgabefeld aus `/proc/uptime` wird direkt mit `ToFloat()` umgewandelt. Bei Abruffehler, leerem Feld oder nicht positivem Konvertierungsergebnis wird weiter gewartet; eine zusätzliche zeichenweise Zahlenprüfung erfolgt nicht. Diese Startphasenregel erkennt keinen alleinigen ReGa-Neustart.
+Liefert der Temperaturdatenpunkt oder die CCU-Systemvariable den Wert 0, gilt folgende Startphasenregel. Ein alter Schaltlisteneintrag bleibt erhalten. Ohne alten Eintrag wartet das Skript während der ersten Kernelstunde; ab 3600 Sekunden rechnet es mit dem Maximum aus effektiver Raumgrundtemperatur und Außentemperatur und protokolliert eine Störung. Eine echte Nullmessung wird bewusst gleich behandelt. Das erste Ausgabefeld aus `/proc/uptime` wird direkt mit `ToFloat()` umgewandelt. Bei Abruffehler, leerem Feld oder nicht positivem Konvertierungsergebnis wird weiter gewartet; eine zusätzliche zeichenweise Zahlenprüfung erfolgt nicht. Diese Startphasenregel erkennt keinen alleinigen ReGa-Neustart.
+
+Bei aktiviertem `HK2-Logging` steht in `HK2-Log` bei einer HS-Temperaturquelle vom Typ Systemvariable (Zahl) der Name der Quelle und die gelesene Temperatur. Bei fehlender Quelle, falschem Typ oder fehlendem Sensordatenpunkt nennt das Log auch den verwendeten Schätzwert. Bei 0 °C protokolliert Skript 2, wie es bei der Planung weiter verfährt.
 
 ### Übertemperatur im Raum
 
-Im Modus **HS** (erster Aktor = Thermostat als Temperatursensor, weitere Aktoren = Schaltrelais)
-liest das Skript die Raumtemperatur vom Thermostat, nutzt sie aber **ausschließlich** für
-die Vorheizzeit-Berechnung (Korrekturfaktor). Die Schaltrelais werden anschließend
-**hart ein- bzw. ausgeschaltet**, ohne Rücksicht auf die aktuelle Raumtemperatur.
+Im Modus **HS** verwendet Skript 2 den Messwert aus dem Sensorkanal oder der CCU-Systemvariable vom Typ Zahl für den Korrekturfaktor der Vorheizzeit. Die Schaltobjekte folgen dem daraus berechneten Zeitplan.
 
 Das Skript hat keine „Raum zu warm, Relais aus"-Logik. Sind zum Beispiel durch viele Gäste
 bereits 24 °C im Saal erreicht, schalten die Heizrelais trotzdem ein.

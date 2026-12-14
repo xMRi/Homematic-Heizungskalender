@@ -1,13 +1,14 @@
 !// MANUELLER TEMPERATURTEST: separate Testkopie von HK-Skript 4_Frostschutz.hsc
-!// Stand:    08.12.2026
+!// Stand:    09.12.2026
 !// Copyright (C) 2026 by Team Heizkalender
 !// GNU General Public License Version 3 (GPLv3) oder neuer.
 !// Keine Garantie oder Haftung. Nutzung auf eigene Verantwortung.
+!// MRi: 2026-12-09 Im manuellen Frostschutztest eine CCU-Zahlvariable als HS-Temperaturquelle unterstützen.
 !// TT:  2026-12-08 Nativen Frostalarm einheitlich als HK-Alarm-Frostschutz ansprechen; Gerätekanalprüfung der produktiven Quelle nachführen.
 !// TT:  2026-12-05 Vollständige Skript-4-Logik testen, nur für UG-Raum 1 intern 2,4 Grad simulieren.
 !// Voraussetzungen: HK4-Init ausgeführt, Programm 4 deaktiviert, Skript 3 aktiv.
 !// Zielraum normal Aus, ohne Kalender-Heizphase; für Neualarm noch nicht in HK4-Frostschutz.
-!// Nur mit gültig konfiguriertem Sensor und Temperaturdatenpunkt wird intern simuliert.
+!// Die Simulation setzt eine lesbare Temperaturquelle voraus (Sensorkanal oder CCU-Zahlvariable).
 !// Keine Sensor- oder Raumstatus-Schreibzugriffe. HK4-Anforderung, Log und Alarm sind echt.
 !// Der nächste reguläre Skript-3-Lauf kann echte Aktoren und die Heizung einschalten.
 !// Andere HS-Räume werden mit ihren echten Messwerten vollständig weiter geprüft.
@@ -28,6 +29,7 @@ object fsLog=dom.GetObject(vrp # "HK4-Log");
 object fsLogging=dom.GetObject(vrp # "HK4-Logging");
 object fsAlarm=dom.GetObject(vrp # "HK-Alarm-Frostschutz");
 boolean fsLogAn=false;
+boolean fsLogGeschrieben=false;
 if (fsLog && fsLogging) {
   fsLogAn=((fsLog.ValueType()==ivtString) && (fsLogging.State()!=0));
 }
@@ -65,15 +67,18 @@ foreach(fsRaum,fsRaeume.Split(";")) {
   fsSensor=dom.GetObject(fsKanal);
   if (!fsSensor) {
     fsDiagnose="Temperaturquelle fehlt";
-  } elseif (!fsSensor.IsTypeOf(OT_CHANNEL)) {
-    fsDiagnose="Temperaturquelle ist kein Gerätekanal";
   } else {
-    !// Je nach Gerät heißt der Isttemperatur-Datenpunkt unterschiedlich.
-    fsDP=fsSensor.DPByHssDP("ACTUAL_TEMPERATURE");
-    if (!fsDP) { fsDP=fsSensor.DPByHssDP("TEMPERATURE"); }
-    if (!fsDP) {
-      fsDiagnose="Temperaturdatenpunkt fehlt";
+    if (fsSensor.IsTypeOf(OT_CHANNEL)) {
+      !// Je nach Gerät heißt der Isttemperatur-Datenpunkt unterschiedlich.
+      fsDP=fsSensor.DPByHssDP("ACTUAL_TEMPERATURE");
+      if (!fsDP) { fsDP=fsSensor.DPByHssDP("TEMPERATURE"); }
+      if (!fsDP) { fsDiagnose="Temperaturdatenpunkt fehlt"; }
+    } elseif (fsSensor.IsTypeOf(OT_VARDP) && (fsSensor.ValueType()==ivtFloat) && (fsSensor.ValueSubType()==istGeneric)) {
+      fsDP=fsSensor;
     } else {
+      fsDiagnose="Temperaturquelle ist weder Gerätekanal noch Systemvariable vom Typ Zahl";
+    }
+    if (fsDiagnose=="") {
       fsIst=fsDP.State().ToFloat();
       if (fsRaum==testRaum) {
         WriteLine("TEMPERATURTEST " # fsRaum # ": echte Sensortemperatur " # fsIst.ToString(1) # " Grad, intern simuliert " # testTemperatur.ToString(1) # " Grad");
@@ -93,7 +98,7 @@ foreach(fsRaum,fsRaeume.Split(";")) {
     }
   }
   if (fsDiagnose!="") {
-    if (fsLogAn) { fsLog.State(fsRaum # ": " # fsDiagnose); }
+    if (fsLogAn) { fsLog.State(fsRaum # ": " # fsDiagnose); fsLogGeschrieben=true; }
     if (DEBUG) { WriteLine(fsRaum # ": " # fsDiagnose); }
   }
 }
@@ -106,7 +111,7 @@ foreach(fsRaum,fsAlt.Split(";")) {
   if ((fsRaum=="") || fsGeprueft.Contains(";" # fsRaum # ";")) { continue; }
   fsGeprueft=fsGeprueft # fsRaum # ";";
   if (!(";" # fsNeu # ";").Contains(";" # fsRaum # ";")) {
-    if (fsLogAn) { fsLog.State("Frostschutzanforderung entfallen: " # fsRaum); }
+    if (fsLogAn) { fsLog.State("Frostschutzanforderung entfallen: " # fsRaum); fsLogGeschrieben=true; }
     if (DEBUG) { WriteLine("Frostschutzanforderung entfallen: " # fsRaum); }
   }
 }
@@ -115,7 +120,7 @@ string fsMeldung;
 !// Entfallener Bedarf quittiert einen bereits gesetzten Alarm nicht automatisch.
 if (fsStarts!="") {
   fsMeldung="Neue Frostschutzanforderung: " # fsStarts # ". Beginn " # system.Date() # ", bis zur nächsten Prüfung ohne Frostbedarf.";
-  if (fsLogAn) { fsLog.State(fsMeldung); }
+  if (fsLogAn) { fsLog.State(fsMeldung); fsLogGeschrieben=true; }
   if (DEBUG) { WriteLine(fsMeldung); }
   boolean fsAlarmGueltig=false;
   !// Die optionale Alarmvariable muss den nativen Alarmtyp besitzen.
@@ -128,7 +133,19 @@ if (fsStarts!="") {
     fsAlarm.State(true);
     dom.RTUpdate(1);
   } else {
-    if (fsLogAn) { fsLog.State("HK-Alarm-Frostschutz fehlt oder ist kein Alarmtyp"); }
+    if (fsLogAn) { fsLog.State("HK-Alarm-Frostschutz fehlt oder ist kein Alarmtyp"); fsLogGeschrieben=true; }
     if (DEBUG) { WriteLine("HK-Alarm-Frostschutz fehlt oder ist kein Alarmtyp"); }
   }
+}
+!// Nur bislang stille Läufe melden, keine Ereignisse oder Diagnosen überschreiben.
+!// Kein Frostbedarf ist keine Aussage über Sensorvollständigkeit oder Heizungszustand.
+if (fsLogAn && (!fsLogGeschrieben)) {
+  if (fsNeu=="") {
+    fsMeldung="Frostschutzprüfung abgeschlossen: kein Frostbedarf. Zeitpunkt " # system.Date();
+  } else {
+    fsMeldung="Frostschutzprüfung abgeschlossen: Frostbedarf unverändert: " # fsNeu # ". Zeitpunkt " # system.Date();
+  }
+  fsLog.State(fsMeldung);
+  fsLogGeschrieben=true;
+  if (DEBUG) { WriteLine(fsMeldung); }
 }

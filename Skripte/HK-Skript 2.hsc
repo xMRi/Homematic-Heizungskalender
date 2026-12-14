@@ -1,6 +1,6 @@
 !// Skript 2 zur Berechnung der Schaltzeiten
 !//================================================================================================
-!// Stand:    07.12.2026
+!// Stand:    09.12.2026
 !// Autoren:  Lukas Helduser    (Youtube: https://www.youtube.com/LukasvandeHaag)
 !//           Martin Richter    (heizkalender@m-ri.de) http://blog.m-ri.de/
 !// Projekt:  Helmut Diedrichs  (helmut@diedrichs.de) https://diedrichs.de
@@ -14,6 +14,7 @@
 !//
 !// Skript sollte alle 5min laufen
 !//
+!// MRi: 2026-12-09 HS-Vorheizzeit mit Raumtemperatur aus einer CCU-Zahlvariable berechnen und die Temperaturabfrage protokollieren.
 !// MRi: 2026-12-07 Logging-Vergleich klammern, Reststring direkt lesen und Sensor vor der Typprüfung absichern.
 !// MRi  2026-12-07 V aus den Schaltprotokollen entfernt.
 !// MRi: 2026-12-06 Alarmwarnung für fehlende Temperatursensormeldung.
@@ -463,40 +464,50 @@ foreach(TLEintrag,TerminListe){
         }
         MindestVorlaufzeit = MindestVorlaufzeit.Max(1).Min(480);
 
-        !// Bestimme nun einen weiteren Faktor aus der ISTTemperatur und der Solltemperatur RTemp
-        !// und der Grundtemperatur für den Raum (in diesem Fall wird nur die Temperatur, des ersten
-        !// Aktors verwendet). Dadurch wird ein bereits warmer Raum nur so lange vorgeheizt, wie das
-        !// die temperaturabhängige Vorheizzeit eben auch angibt, denn diese bezieht sich ja immer
-        !// auf die Grundtemperatur.
+        !// Die Isttemperatur aus Feld 6 korrigiert die auf die Grundtemperatur bezogene Vorheizzeit.
         ISTTemperatur = GT.Max(AT);
         AktAktor = RVI.StrValueByIndex(";",6);
-        if(DEBUG) { WriteLine("AktAktor=" # AktAktor); }
-        objAktor = dom.GetObject(AktAktor);
-        if ((AktAktor && objAktor) && (objAktor.IsTypeOf(OT_CHANNEL))){
-          objDP = objAktor.DPByHssDP("ACTUAL_TEMPERATURE");
-          if (!objDP){
-            objDP = objAktor.DPByHssDP("TEMPERATURE");
-          }
-          if (objDP){
-            ISTTemperatur = objDP.State().ToFloat();
-            }else{
-              if(log){logObj.State(RaumLogName # ": Thermostat-Aktor/Kanal " # AktAktor # " hat keinen Datenpunkt ACTUAL_TEMPERATURE/TEMPERATURE! Raumtemp.-Schaetzwert=" # ISTTemperatur.ToString(1) # "°C (Max aus Grundtemp./Aussentemp.)");}
-              if(DEBUG) {WriteLine(RaumLogName # ": Thermostat-Aktor/Kanal " # AktAktor # " hat keinen Datenpunkt ACTUAL_TEMPERATURE/TEMPERATURE! Raumtemp.-Schaetzwert=" # ISTTemperatur.ToString(1) # "°C (Max aus Grundtemp./Aussentemp.)");}
-            }
-        }elseif(!AktAktor) {
-          if(log){logObj.State(RaumLogName # ": Kein Thermostat-Aktor/Kanal zugeordnet, Raumtemp.-Schaetzwert=" # ISTTemperatur.ToString(1) # "°C (Max aus Grundtemp./Aussentemp.)");}
-          if(DEBUG) {WriteLine(RaumLogName # ": Kein Thermostat-Aktor/Kanal zugeordnet, Raumtemp.-Schaetzwert=" # ISTTemperatur.ToString(1) # "°C (Max aus Grundtemp./Aussentemp.)");}
+        string temperaturDiagnose = "";
+        if (!AktAktor){
+          temperaturDiagnose = "Keine Temperaturquelle konfiguriert (Feld 6)";
         }else{
-          if(log){logObj.State(RaumLogName # ": Thermostat-Aktor/Kanal " # AktAktor # " existiert nicht!");}
-          if(DEBUG) {WriteLine(RaumLogName # ": Thermostat-Aktor/Kanal " # AktAktor # " existiert nicht!");}
+          objAktor = dom.GetObject(AktAktor);
+          if (!objAktor){
+            temperaturDiagnose = "Temperaturquelle " # AktAktor # " aus Feld 6 wurde in der CCU nicht gefunden";
+          }elseif (objAktor.IsTypeOf(OT_CHANNEL)){
+            objDP = objAktor.DPByHssDP("ACTUAL_TEMPERATURE");
+            if (!objDP){
+              objDP = objAktor.DPByHssDP("TEMPERATURE");
+            }
+            if (objDP){
+              ISTTemperatur = objDP.State().ToFloat();
+            }else{
+              temperaturDiagnose = "Kanal " # AktAktor # " hat keinen Datenpunkt ACTUAL_TEMPERATURE/TEMPERATURE";
+            }
+          }elseif ((HSFlag=="HS") && objAktor.IsTypeOf(OT_VARDP) && (objAktor.ValueType()==ivtFloat) && (objAktor.ValueSubType()==istGeneric)){
+            ISTTemperatur = objAktor.State().ToFloat();
+            if (ISTTemperatur!=0){
+              if(log){logObj.State(RaumLogName # ": HS-Raumtemperatur aus Systemvariable " # AktAktor # " = " # ISTTemperatur.ToString(1) # " °C");}
+              if(DEBUG) {WriteLine(RaumLogName # ": HS-Raumtemperatur aus Systemvariable " # AktAktor # " = " # ISTTemperatur.ToString(1) # " °C");}
+            }
+          }elseif (HSFlag=="HS"){
+            temperaturDiagnose = "HS-Temperaturquelle " # AktAktor # " hat einen ungueltigen Typ (erwartet: Sensorkanal oder CCU-Systemvariable vom Typ Zahl)";
+          }else{
+            temperaturDiagnose = "Temperaturquelle " # AktAktor # " ist kein CCU-Geraetekanal";
+          }
+        }
+        if (temperaturDiagnose!=""){
+          temperaturDiagnose = temperaturDiagnose # "; Raumtemp.-Schaetzwert=" # ISTTemperatur.ToString(1) # " °C (Max aus Grundtemp./Aussentemp.)";
+          if(log){logObj.State(RaumLogName # ": " # temperaturDiagnose);}
+          if(DEBUG) {WriteLine(RaumLogName # ": " # temperaturDiagnose);}
         }
 
         !// Auch reale 0°C gelten hier als fehlender Messwert. Alte Planung hat Vorrang.
         !// Ohne alte Planung erst nach einer Stunde Kernellaufzeit mit dem Schaetzwert rechnen.
         if (ISTTemperatur==0){
           !// Log schreiben, das wir keine Temperaturdaten haben
-          if(log){logObj.State(RaumLogName # ": Thermostat-Aktor/Kanal " # AktAktor # " liefert aktuell keine Daten!");}
-          if(DEBUG) {WriteLine(RaumLogName # ": Thermostat-Aktor/Kanal " # AktAktor # " liefert aktuell keine Daten!");}
+          if(log){logObj.State(RaumLogName # ": Temperaturquelle " # AktAktor # " liefert 0 °C. Kein gueltiger Messwert fuer die Vorheizzeit.");}
+          if(DEBUG) {WriteLine(RaumLogName # ": Temperaturquelle " # AktAktor # " liefert 0 °C. Kein gueltiger Messwert fuer die Vorheizzeit.");}
 
           !// Wir suchen den vorherigen Schaltlisten Eintrag.
           if (strAlterListenEintrag!=""){

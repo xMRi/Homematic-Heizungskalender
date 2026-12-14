@@ -23,6 +23,10 @@ tar -cf "${STAGE}/payload.tar" -C "${SCRIPT_DIR}/src" \
 tar -xf "${STAGE}/payload.tar" -C "${STAGE}/package"
 cd "${STAGE}/package"
 
+# Git liefert die CGI-Dateien unter Linux ohne Ausführungsrecht aus.
+# Nur die Kopien im Paket ändern, die Quelldateien bleiben unberührt.
+chmod 755 update_script rc.d/heizkalender heizkalender/www/*.cgi
+
 # find folgt keinen fremden Symlink-Baeumen. Manifest nicht selbst hashen.
 LC_ALL=C find VERSION update_script heizkalender rc.d -type f > "${STAGE}/files.unsorted"
 LC_ALL=C sort "${STAGE}/files.unsorted" > "${STAGE}/files"
@@ -33,9 +37,9 @@ else
 fi
 while IFS= read -r file; do
     if [ "$HASH" = sha256sum ]; then
-        sha256sum "$file"
+        sha256sum -b "$file"
     else
-        shasum -a 256 "$file"
+        shasum -a 256 -b "$file"
     fi
 done < "${STAGE}/files" > heizkalender-addon.sha256
 

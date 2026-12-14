@@ -50,7 +50,7 @@ Linux testet die Profilverwaltung in einer eigenen D-Bus-Sitzung mit einem tempo
 
 ### Release als Entwurf vorbereiten
 
-1. Die Änderungen in `CHANGELOG.md` unter neuen Datumsüberschriften eintragen. Das Release verwendet alle neuen Abschnitte bis zur ersten Datumsüberschrift, die schon beim vorherigen Datums-Tag enthalten war. Die Position der Überschrift `[Veröffentlicht]` spielt dabei keine Rolle.
+1. Die Änderungen in `CHANGELOG.md` unter neuen Datumsüberschriften eintragen. Hinter dem neuesten Datum den gewünschten Release-Titel ergänzen und direkt darunter einen Absatz als Zusammenfassung schreiben. Ein Beispiel steht beim Eintrag vom 14. Dezember 2026. Das Release verwendet alle neuen Abschnitte bis zur ersten Datumsüberschrift, die schon beim vorherigen Datums-Tag enthalten war. Die Position der Überschrift `[Veröffentlicht]` spielt dabei keine Rolle.
 2. Den gewünschten Stand mit diesem Workflow committen und auf GitHub übertragen. Zum Beispiel nach dem Merge auf `main` den erfolgreichen Build prüfen.
 3. Auf dem geprüften Commit einen Tag nach dem Muster `vJJJJ-MM-TT` anlegen und einzeln pushen. Für den 14. Dezember 2026 wären das folgende Befehle.
 
@@ -59,10 +59,11 @@ git tag -a v2026-12-14 -m "Heizkalender 2026-12-14"
 git push origin v2026-12-14
 ```
 
-GitHub baut und testet den markierten Stand erneut. Nach erfolgreicher Prüfung legt der Workflow unter **Releases** einen Entwurf mit dem Changelog und zwei Anhängen an.
+GitHub baut und testet den markierten Stand erneut. Nach erfolgreicher Prüfung legt der Workflow unter **Releases** einen Entwurf mit Zusammenfassung, Changelog, Update-Hinweisen und drei Anhängen an.
 
 - `Heizkalender-MRi-2026-12-14.zip` enthält MFC Release und Qt ReleaseStatic für Windows x64.
 - `Heizkalender-MRi-Linux-2026-12-14.tar.gz` enthält das ausführbare AppImage für Linux x86_64.
+- `heizkalender-addon-<Version>.tar.gz` lässt sich einzeln herunterladen. Die Version stammt aus `Addon/src/VERSION`. Der Paketbau prüft Dateien, SHA-256-Prüfsummen und Ausführungsrechte sowie die Übereinstimmung mit den beiden eingebetteten Kopien.
 
 Beide Pakete enthalten die HSC-Dateien, die Liesmich-Datei, die Lizenz und das frisch gebaute Add-on. Die mitgelieferten EXE-Dateien und alten Add-on-Archive aus `Skripte` werden nicht verwendet. Ein vorhandener Entwurf oder Release zum selben Tag bleibt unverändert. Bei einem leeren Changelog bricht der Tag-Lauf ab.
 

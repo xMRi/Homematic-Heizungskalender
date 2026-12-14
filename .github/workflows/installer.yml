@@ -8,6 +8,8 @@ on:
     paths:
       - '.github/workflows/installer.yml'
       - '.github/scripts/release.py'
+      - 'Addon/build.sh'
+      - 'Addon/src/**'
       - 'HeizkalenderInstallation/**'
       - 'HeizkalenderInstallationQT/**'
       - 'Skripte/*.hsc'
@@ -15,6 +17,8 @@ on:
     paths:
       - '.github/workflows/installer.yml'
       - '.github/scripts/release.py'
+      - 'Addon/build.sh'
+      - 'Addon/src/**'
       - 'HeizkalenderInstallation/**'
       - 'HeizkalenderInstallationQT/**'
       - 'Skripte/*.hsc'
@@ -205,7 +209,7 @@ jobs:
         with:
           name: Release-Entwurf
           path: release
-      - name: Beide Pakete und Changelog als Entwurf hinterlegen
+      - name: Windows, Linux und separates Add-on als Entwurf hinterlegen
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -218,5 +222,6 @@ jobs:
             echo "::error::Für $tag existiert bereits ein Release oder Entwurf. Er bleibt unverändert."
             exit 1
           fi
-          gh release create "$tag" --verify-tag --draft --title "Heizkalender $date" \
-            --notes-file release.md "Heizkalender-MRi-$date.zip" "Heizkalender-MRi-Linux-$date.tar.gz"
+          gh release create "$tag" --verify-tag --draft --title "$(cat title.txt)" \
+            --notes-file release.md "Heizkalender-MRi-$date.zip" "Heizkalender-MRi-Linux-$date.tar.gz" \
+            heizkalender-addon-*.tar.gz

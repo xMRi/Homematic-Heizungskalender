@@ -13,13 +13,21 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
-## [2026-12-14]
+## [2026-12-14] Heizkalender-Installer für Windows und Linux mit verbessertem CCU-Update
 
-### Hinzugefügt
+Mit dem Qt-Installer 5.4.3 lässt sich der Heizkalender jetzt auch unter Linux einrichten. Unter Windows stehen der bisherige MFC-Installer und der Qt-Installer zur Wahl. Beide aktualisieren bestehende numerische Systemvariablen und erhalten beim Speichern den aktuellen Schaltzustand der Räume.
 
-- HeizkalenderInstallationQT 5.4.3 für Windows und Linux. Das Windows-Paket enthält den MFC- und den Qt-Installer. Für Linux steht ein AppImage bereit.
-- Der Qt-Installer zeigt vor dem Speichern die geplanten Änderungen und die neuen Variableninhalte. Unter Linux kann er das CCU-Passwort im Schlüsselbund der Desktop-Sitzung sichern.
-- GitHub Actions erstellt für Datums-Tags einen Release-Entwurf mit beiden Installationspaketen, dem Add-on und den Änderungen seit dem letzten Release.
+### Änderungen vor dem Speichern prüfen
+
+Der Qt-Installer zeigt vor dem Speichern alle geplanten Änderungen an. Bei Programmen sehen Sie den Namen und die Aktion, bei Systemvariablen zusätzlich den neuen Inhalt. Sie können das Update direkt von der Seite „Verbinden“ aus prüfen und bestätigen.
+
+### Installation unter Linux
+
+Entpacken Sie das Linux-Archiv und lassen Sie die HSC-Dateien neben dem AppImage liegen. Der Installer merkt sich die letzten zehn Verbindungen. Passwörter kann er im Schlüsselbund der Desktop-Sitzung sichern.
+
+### Release-Pakete
+
+GitHub Actions erstellt für Datums-Tags einen Release-Entwurf mit beiden Installationspaketen, dem separaten Add-on und den Änderungen seit dem letzten Release.
 
 ## [2026-12-13] 
 

@@ -1,5 +1,7 @@
 # Heizkalender-Installer mit MFC bauen
 
+Für die Nutzung des fertigen Windows-Installers benötigen Sie kein Visual Studio. Das [Anwenderhandbuch](../docs/heizkalender-installation/readme.md#systemvoraussetzungen) beschreibt die Systemvoraussetzungen und die Qt-Alternative für Windows und Linux.
+
 Im **Visual Studio Installer** bei **Visual Studio 2026 → Ändern** die Arbeitsauslastung **Desktopentwicklung mit C++** (`Microsoft.VisualStudio.Workload.NativeDesktop`) auswählen. Unter **Einzelne Komponenten** die folgenden Einträge prüfen und die Änderungen installieren. Die IDs entsprechen der hier verwendeten Installation.
 
 | Komponente | ID im Visual Studio Installer |

@@ -1,6 +1,8 @@
-# HeizkalenderInstallationQT mit Visual Studio bauen
+# Qt-Installer für Windows und Linux
 
-## Voraussetzungen
+Für die Nutzung des fertigen Installers gelten die [Systemvoraussetzungen im Anwenderhandbuch](../docs/heizkalender-installation/readme.md#systemvoraussetzungen). Visual Studio benötigen Sie nur für den Windows-Build.
+
+## Voraussetzungen für den Windows-Build
 
 Im **Visual Studio Installer** bei **Visual Studio 2026 → Ändern** die Arbeitsauslastung **Desktopentwicklung mit C++** (`Microsoft.VisualStudio.Workload.NativeDesktop`) auswählen. Unter **Einzelne Komponenten** die folgenden Einträge prüfen und die Änderungen installieren. Die IDs entsprechen der hier verwendeten Installation.
 

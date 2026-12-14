@@ -49,6 +49,15 @@ def release_notes(tag, version):
         else:
             changes = changes[:first.end()] + "\n" + body
 
+    # Ein eigener Release-Text lässt den datierten Changelog kompakt.
+    description = Path(".github/releases") / f"{tag}.md"
+    if description.is_file():
+        heading_line, _, body = description.read_text(encoding="utf-8").partition("\n")
+        title = heading_line.removeprefix("# ").strip()
+        summary, _, changes = body.strip().partition("\n\n")
+        if not heading_line.startswith("# ") or not title or not summary or not changes:
+            raise SystemExit(f"Titel, Zusammenfassung oder Beschreibung fehlt in {description}.")
+
     repo = "https://github.com/" + os.environ.get("GITHUB_REPOSITORY", "xMRi/Homematic-Heizungskalender")
     changes = changes.replace("](docs/", f"]({repo}/blob/{tag}/docs/")
     changes = re.sub(r"^## \[(\d{4}-\d{2}-\d{2})\][^\n]*", r"## Änderungen vom \1", changes, flags=re.MULTILINE)

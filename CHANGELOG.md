@@ -22,7 +22,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Heizkalender-Installer: Der Qt-Installer zeigt vor dem Speichern alle geplanten Änderungen an. Bei Programmen sehen Sie den Namen und die Aktion, bei Systemvariablen zusätzlich den neuen Inhalt. Sie können das Update direkt von der Seite „Verbinden“ aus prüfen und bestätigen.
 - Heizkalender-Installer: Entpacken Sie das Linux-Archiv und lassen Sie die HSC-Dateien neben dem AppImage liegen. Der Installer merkt sich die letzten zehn Verbindungen. Passwörter kann er im Schlüsselbund der Desktop-Sitzung sichern.
 - Dokumentation: Systemvoraussetzungen und Schnellstart für Windows und Linux aktualisiert.
-- GitHub: Actions erstellt für Datums-Tags einen Release-Entwurf mit beiden Installationspaketen, dem separaten Add-on und den Änderungen seit dem letzten Release.
+- GitHub Actions: Release-Entwürfe mit Installationspaketen, Add-on und optionalem Beschreibungstext für Vorabversionen.
 
 ## [2026-12-13] 
 

@@ -274,6 +274,11 @@ jobs:
             echo "::error::Für $tag existiert bereits ein Release oder Entwurf. Er bleibt unverändert."
             exit 1
           fi
-          gh release create "$tag" --verify-tag --draft --title "$(cat title.txt)" \
+          title=$(cat title.txt)
+          flags=(--verify-tag --draft)
+          if [[ "$title" == "Pre-Release:"* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$tag" "${flags[@]}" --title "$title" \
             --notes-file release.md "Heizkalender-MRi-$date.zip" "Heizkalender-MRi-Linux-$date.tar.gz" \
             heizkalender-addon-*.tar.gz

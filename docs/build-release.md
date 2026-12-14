@@ -194,6 +194,8 @@ Vor der Freigabe die [Versionsangaben und den Skriptstand](heizkalender-installa
 
 Die Änderungen in `CHANGELOG.md` unter neuen Datumsüberschriften eintragen. Hinter dem neuesten Datum den gewünschten Release-Titel ergänzen und direkt darunter einen Absatz als Zusammenfassung schreiben. Ein Beispiel steht beim Eintrag vom 14. Dezember 2026. Das Release verwendet alle neuen Abschnitte bis zur ersten Datumsüberschrift, die schon beim vorherigen Datums-Tag enthalten war. Die Position der Überschrift `[Veröffentlicht]` spielt dabei keine Rolle.
 
+Optional kann für einen einzelnen Stand eine Datei wie `.github/releases/v2026-12-14.md` den Titel und den Beschreibungstext vorgeben. Die erste Zeile enthält die Markdown-Überschrift, der erste Absatz die Zusammenfassung und der Rest die Hinweise für Anwender. Der Changelog bleibt verlinkt. Beginnt der Titel mit `Pre-Release:`, markiert GitHub den Entwurf als Vorabversion. Die Veröffentlichung erfolgt immer manuell.
+
 **Nur der Push eines Tags im Format `vJJJJ-MM-TT` löst den Entwurf aus.** Das Datum muss gültig sein. Das Löschen eines Tags und ein manueller Lauf auf einem Tag erzeugen keinen Entwurf.
 
 GitHub baut und testet den markierten Stand erneut. Nach erfolgreicher Prüfung legt der Workflow unter **Releases** einen Entwurf mit Zusammenfassung, Changelog, Update-Hinweisen und drei Anhängen an.

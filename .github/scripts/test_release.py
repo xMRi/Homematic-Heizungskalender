@@ -64,6 +64,16 @@ class ReleaseTest(unittest.TestCase):
         with tarfile.open(out / "Heizkalender-MRi-Linux-2026-12-14.tar.gz") as archive:
             self.assertEqual(set(archive.getnames()), common | {image.name})
 
+        description = Path(".github/releases/v2026-12-14.md")
+        description.parent.mkdir(parents=True)
+        description.write_text("# Pre-Release: Installer\n\nKurzfassung\n\nSkript 3 aktivieren.", encoding="utf-8")
+        with patch.object(release, "git", side_effect=["v2026-12-10", old]):
+            title, notes = release.release_notes("v2026-12-14", version)
+        self.assertEqual(title, "Pre-Release: Installer")
+        self.assertIn("Skript 3 aktivieren.", notes)
+        self.assertIn("Heizkalender-MRi-2026-12-14.zip", notes)
+        self.assertIn("CHANGELOG.md", notes)
+
     @staticmethod
     def ausfuehrbar(info):
         info.mode = 0o755

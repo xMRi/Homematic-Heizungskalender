@@ -42,7 +42,10 @@ def release_notes(tag, version):
         paragraph, _, rest = body.strip().partition("\n\n")
         if paragraph and not paragraph.startswith(("#", "-", "*", ">")):
             summary = paragraph
+            # Das Datum der übrigen Änderungen auch nach Übernahme der Zusammenfassung behalten.
             changes = rest
+            if rest.strip() and not heading.match(rest.lstrip()):
+                changes = first[0] + "\n\n" + rest.lstrip()
         else:
             changes = changes[:first.end()] + "\n" + body
 

@@ -24,6 +24,10 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Dokumentation: Systemvoraussetzungen und Schnellstart für Windows und Linux aktualisiert.
 - GitHub Actions: Release-Entwürfe mit Installationspaketen, Add-on und optionalem Beschreibungstext für Vorabversionen.
 
+### Geändert
+
+- Windows-Build: Qt-Werkzeuge und Installer verwenden dieselbe statische Qt-Installation.
+
 ## [2026-12-13] 
 
 - HeizkalenderInstallation: Beim Aktualisieren bestehender numerischer Systemvariablen wurde bisher

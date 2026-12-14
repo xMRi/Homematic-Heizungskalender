@@ -69,6 +69,8 @@ Beim Linken kopiert CMake die HSC-Dateien neben die EXE. `windeployqt` ergänzt 
 
 ### Mit statischem Qt
 
+Qt-Werkzeuge und Installer verwenden gemeinsam `x64-windows-static`. Der Ordner `QtStaticTools` ist unabhängig von der bisherigen Installation in `QtDependencies`. Ältere Transferpakete mit getrennten Werkzeugen sind dafür ungeeignet.
+
 Die Visual-Studio-Komponente **vcpkg** installieren. Bei einer eigenständigen Installation `VCPKG_ROOT` auf das Verzeichnis mit `scripts\buildsystems\vcpkg.cmake` setzen. Einmalig die Abhängigkeiten für `x64-windows-static` vorbereiten. Ohne Transferpaket und Binärcache benötigt dieser Schritt Internetzugang und kann mehrere Stunden dauern.
 
 ```powershell
@@ -93,7 +95,7 @@ msbuild .\HeizkalenderInstallationQT\HeizkalenderInstallationQT.slnx /p:Configur
 
 Zum Debuggen **DebugStatic | x64** auswählen oder MSBuild mit `/p:Configuration=DebugStatic` aufrufen. Das Projekt verwendet die statische Debug-Laufzeit `/MTd` und legt die EXE unter `out\vs-static\Debug` ab. Der direkte CMake-Build verwendet nach `cmake --preset vs-static` den Befehl `cmake --build --preset vs-static-debug` im Qt-Projektordner.
 
-Beide Konfigurationen verwenden die Bibliotheken aus `%LOCALAPPDATA%\Heizkalender\QtDependencies`. Ein normaler VS-Build installiert keine Pakete. Bei geänderter `vcpkg.json` fordert CMake zu `.\HeizkalenderInstallationQT\SetupQt.cmd --update` auf. Dieser explizite Schritt kann Pakete neu kompilieren.
+Beide Konfigurationen verwenden die Bibliotheken aus `%LOCALAPPDATA%\Heizkalender\QtStaticTools`. Ein normaler VS-Build installiert keine Pakete. Bei geänderter `vcpkg.json` fordert CMake zu `.\HeizkalenderInstallationQT\SetupQt.cmd --update` auf. Dieser explizite Schritt kann Pakete neu kompilieren.
 
 Auch bei statischem Qt bleiben die CCU-Skripte extern. Nach dem Linken kopiert CMake vorhandene HSC-Dateien aus `Skripte` neben die EXE. Für ein Skriptupdate reicht es, die Dateien im verwendeten Skriptverzeichnis auszutauschen. Die eingebetteten `Create_*.hsc`-Vorlagen enthalten die Logik zur Programmerstellung und Platzhalter für die externen Skripte.
 

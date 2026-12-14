@@ -43,7 +43,7 @@
     <NMakeCleanCommandLine>$(NMakeBuildCommandLine) --clean</NMakeCleanCommandLine>
     <QtInclude>$(QTDIR)\include</QtInclude>
     <QtInclude Condition="'$(QTDIR)'==''">$(USERPROFILE)\AppData\Local\Temp\HeizkalenderQtSdk\include</QtInclude>
-    <QtInclude Condition="'$(Configuration)'=='ReleaseStatic' Or '$(Configuration)'=='DebugStatic'">$(LOCALAPPDATA)\Heizkalender\QtDependencies\x64-windows-static\include\Qt6</QtInclude>
+    <QtInclude Condition="'$(Configuration)'=='ReleaseStatic' Or '$(Configuration)'=='DebugStatic'">$(LOCALAPPDATA)\Heizkalender\QtStaticTools\x64-windows-static\include\Qt6</QtInclude>
     <NMakeIncludeSearchPath>$(QtInclude);$(QtInclude)\QtCore;$(QtInclude)\QtGui;$(QtInclude)\QtWidgets;$(QtInclude)\QtNetwork;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
     <AdditionalOptions>/std:c++17 /Zc:__cplusplus /utf-8 $(AdditionalOptions)</AdditionalOptions>
   </PropertyGroup>

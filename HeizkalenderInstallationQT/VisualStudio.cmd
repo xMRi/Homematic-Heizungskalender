@@ -43,9 +43,9 @@ goto open
 
 :staticProject
 set "config=%config:Static=%"
-set "buildDir=out\vs-static\local-build"
+set "buildDir=out\vs-static\static-tools-build"
 if "%target%"=="clean" goto clean
-if not exist "%LOCALAPPDATA%\Heizkalender\QtDependencies\heizkalender-manifest.sha256" (
+if not exist "%LOCALAPPDATA%\Heizkalender\QtStaticTools\heizkalender-manifest.sha256" (
     echo Qt nicht eingerichtet. Bitte zuerst SetupQt.cmd im Qt-Projektordner ausfuehren.
     exit /b 1
 )

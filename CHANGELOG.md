@@ -13,6 +13,26 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-14] Heizkalender-Installer 6.0.0 für Windows und Linux
+
+Der neue Qt-Installer bietet unter Windows und Linux denselben Funktionsumfang für die Einrichtung und Aktualisierung der CCU wie der bisherige Windows-Installer (MFC). Beide Varianten verwenden dieselben Heizkalender-Skripte und Datenstrukturen. Sie können daher bei bestehenden Installationen ohne Migration zwischen den Installern wechseln.
+
+### CCU-Update
+
+Unter Windows stehen beide Installer in Version 6.0.0 zur Verfügung. Beide aktualisieren bestehende numerische Systemvariablen und erhalten beim Speichern den aktuellen Schaltzustand der Räume.
+
+### Änderungen vor dem Speichern prüfen
+
+Der Qt-Installer zeigt vor dem Speichern alle geplanten Änderungen an. Bei Programmen sehen Sie den Namen und die Aktion, bei Systemvariablen zusätzlich den neuen Inhalt. Sie können das Update direkt von der Seite „Verbinden“ aus prüfen und bestätigen.
+
+### Installation unter Linux
+
+Entpacken Sie das Linux-Archiv und lassen Sie die HSC-Dateien neben dem AppImage liegen. Der Installer merkt sich die letzten zehn Verbindungen. Passwörter kann er im Schlüsselbund der Desktop-Sitzung sichern.
+
+### Release-Pakete
+
+GitHub Actions erstellt für Datums-Tags einen Release-Entwurf mit beiden Installationspaketen, dem separaten Add-on und den Änderungen seit dem letzten Release.
+
 ## [2026-12-13] 
 
 - HeizkalenderInstallation: Beim Aktualisieren bestehender numerischer Systemvariablen wurde bisher

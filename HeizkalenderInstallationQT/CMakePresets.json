@@ -1,0 +1,52 @@
+{
+  "version": 5,
+  "configurePresets": [
+    {
+      "name": "windows-static",
+      "displayName": "Windows x64 (Qt statisch)",
+      "generator": "Ninja",
+      "environment": { "ComSpec": "$penv{SystemRoot}\\System32\\cmd.exe" },
+      "binaryDir": "${sourceDir}/out/windows-static",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "architecture": { "value": "x64", "strategy": "external" },
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded",
+        "VCPKG_TARGET_TRIPLET": "x64-windows-static",
+        "HEIZKALENDER_STATIC": "ON"
+      }
+    },
+    {
+      "name": "vs-static",
+      "displayName": "Visual Studio 2026 – Debug und Release x64 (Qt statisch)",
+      "inherits": "windows-static",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/out/vs-static/local-build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": null,
+        "CMAKE_CONFIGURATION_TYPES": "Release;Debug",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded$<$<CONFIG:Debug>:Debug>",
+        "CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG": "${sourceDir}/out/vs-static/Debug",
+        "VCPKG_INSTALLED_DIR": "$env{LOCALAPPDATA}/Heizkalender/QtDependencies",
+        "VCPKG_MANIFEST_INSTALL": "OFF",
+        "HEIZKALENDER_PREPARED_QT": "ON",
+        "CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE": "${sourceDir}/out/vs-static/Release"
+      }
+    },
+    {
+      "name": "desktop",
+      "displayName": "Desktop mit installiertem Qt 6",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/desktop",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "vs-static", "configurePreset": "vs-static", "configuration": "Release" },
+    { "name": "vs-static-debug", "configurePreset": "vs-static", "configuration": "Debug" },
+    { "name": "windows-static", "configurePreset": "windows-static" },
+    { "name": "desktop", "configurePreset": "desktop" }
+  ]
+}

@@ -24,6 +24,7 @@ if not defined BUILD_DATE set "BUILD_DATE=%DATE:~6,4%-%DATE:~3,2%-%DATE:~0,2%"
 if not defined BUILD_DATE goto :fail_date
 set "ZIP=%GITHUB_ROOT%\Heizkalender-MRi-%BUILD_DATE%.zip"
 
+if /I "%~1"=="--package-only" goto :package
 if not exist "%BASH%" goto :missing_bash
 if not exist "%VCVARS%" goto :missing_vcvars
 if not exist "%DEVENV%" goto :missing_devenv
@@ -92,7 +93,7 @@ set "RC=%ERRORLEVEL%"
 popd
 if not "%RC%"=="0" goto :empty_scripts
 set "QT_EXCLUDE="
-if not exist "%QT_DIR%\CMakeLists.txt" set "QT_EXCLUDE=-x!HeizkalenderInstallationQT.exe"
+if /I not "%~1"=="--package-only" if not exist "%QT_DIR%\CMakeLists.txt" set "QT_EXCLUDE=-x!HeizkalenderInstallationQT.exe"
 if not exist "%LIST%" goto :empty_scripts
 for %%A in ("%LIST%") do if %%~zA EQU 0 goto :empty_scripts
 
@@ -106,7 +107,7 @@ del /Q "%LIST%" >nul 2>&1
 if not "%RC%"=="0" goto :fail_zip
 
 echo.
-echo Build completed successfully.
+echo ZIP created successfully.
 echo ZIP: "%ZIP%"
 exit /b 0
 

@@ -4,5 +4,5 @@
 # HeizkalenderInstallationQT
 
 
-Kann man so was wie die Profiles auch für Linux bauen?
+Erzeugt jeder Push auf Main einen Release-Draft?
 

@@ -103,7 +103,7 @@ Für den täglichen Build reicht **F7** in der festen Projektmappe. Die folgende
 | `HeizkalenderInstallationQT\SetupQt.cmd` | Statische Qt-Bibliotheken einmalig einrichten oder mit `--export` und `--from` auf einen anderen Rechner übertragen. `--cache-only` bricht bei fehlenden Binärpaketen ab. `--update` kann Bibliotheken neu bauen. |
 | `HeizkalenderInstallationQT\VisualStudio.cmd` | Die Qt-Projektdatei ruft dieses Skript automatisch auf. Es steuert CMake und kann auch direkt eine Konfiguration bauen. |
 | `HeizkalenderInstallationQT\SyncResources.ps1` | Bei Bedarf Ressourcen von MFC nach Qt übernehmen. Vorab mit `-WhatIf` prüfen, welche lokalen Kopien ersetzt würden. |
-| `.\Build-Heizkalender.bat` | Den Qt-Installer nach `Skripte` kopieren oder das vollständige Tagespaket erstellen. Die Batchdatei liegt im Stammverzeichnis des Repositorys. |
+| `.\Build-Heizkalender.bat` | Qt bauen, das vollständige Tagespaket erstellen oder vorhandene Dateien verpacken. Die Batchdatei liegt im Stammverzeichnis des Repositorys. |
 
 ### Qt direkt bauen
 
@@ -118,19 +118,24 @@ Ohne Konfigurationsnamen erzeugt und öffnet das Skript die Projektmappe für Qt
 
 ### Lokales Tagespaket
 
-Die Batchdatei erwartet Visual Studio 2026 Community unter dem Standardpfad und für Qt die bereits eingerichteten statischen Bibliotheken. Für das vollständige Paket müssen außerdem Git Bash und 7-Zip installiert sein. Einen der beiden Aufrufe wählen.
+Für den Build erwartet die Batchdatei Visual Studio 2026 Community unter dem Standardpfad und für Qt die bereits eingerichteten statischen Bibliotheken. Für das vollständige Paket müssen außerdem Git Bash und 7-Zip installiert sein. Zum reinen Verpacken genügt 7-Zip. Einen der folgenden Aufrufe wählen.
 
 ```powershell
 # Nur Qt ReleaseStatic x64 bauen und Skripte\HeizkalenderInstallationQT.exe ersetzen
 .\Build-Heizkalender.bat --qt-only
 
+# Vorhandene Dateien aus Skripte ohne Build verpacken
+.\Build-Heizkalender.bat --package-only
+
 # Add-on, MFC, Qt und ZIP erstellen
 .\Build-Heizkalender.bat
 ```
 
+Mit `--package-only` landen alle sichtbaren Dateien direkt aus `Skripte` im Tages-ZIP, einschließlich vorhandener EXE-Dateien und Add-on-Archive. Unterordner und Systemdateien bleiben außen vor. Die Batchdatei baut und kopiert nichts und prüft weder Vollständigkeit noch Versionsstände. Vor dem Packen den Ordnerinhalt prüfen.
+
 Der vollständige Lauf ruft `Addon\build.sh` über Git Bash auf und verschiebt das erzeugte tar.gz-Archiv nach `Skripte`. Anschließend baut er MFC in Debug und Release sowie Qt in ReleaseStatic, jeweils für x64. Er kopiert beide Release-EXE-Dateien nach `Skripte` und packt die sichtbaren Dateien direkt in diesem Ordner ohne Unterverzeichnisse. Auf Branches ohne Qt-Projekt überspringt er Qt und schließt eine eventuell vorhandene Qt-EXE aus.
 
-**Achtung:** Eine vorhandene `Heizkalender-MRi-JJJJ-MM-TT.zip` im übergeordneten Verzeichnis wird vor dem Packen gelöscht. Der Aufruf mit `--qt-only` lässt das ZIP unverändert.
+**Achtung:** Auch mit `--package-only` gilt diese Regel. Eine vorhandene `Heizkalender-MRi-JJJJ-MM-TT.zip` im übergeordneten Verzeichnis wird vor dem Packen gelöscht. Der Aufruf mit `--qt-only` lässt das ZIP unverändert.
 
 
 ## Linux bauen

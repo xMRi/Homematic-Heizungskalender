@@ -48,6 +48,26 @@ Unter **Artifacts** stehen nach erfolgreichen Jobs die Windows-Pakete für MFC R
 
 Linux testet die Profilverwaltung in einer eigenen D-Bus-Sitzung mit einem temporären GNOME-Schlüsselbund. Alle Qt-Jobs arbeiten ohne echte CCU und ohne persönliche Zugangsdaten.
 
+### Release als Entwurf vorbereiten
+
+1. Die Änderungen in `CHANGELOG.md` unter neuen Datumsüberschriften eintragen. Das Release verwendet alle neuen Abschnitte bis zur ersten Datumsüberschrift, die schon beim vorherigen Datums-Tag enthalten war. Die Position der Überschrift `[Veröffentlicht]` spielt dabei keine Rolle.
+2. Den gewünschten Stand mit diesem Workflow committen und auf GitHub übertragen. Zum Beispiel nach dem Merge auf `main` den erfolgreichen Build prüfen.
+3. Auf dem geprüften Commit einen Tag nach dem Muster `vJJJJ-MM-TT` anlegen und einzeln pushen. Für den 14. Dezember 2026 wären das folgende Befehle.
+
+```bash
+git tag -a v2026-12-14 -m "Heizkalender 2026-12-14"
+git push origin v2026-12-14
+```
+
+GitHub baut und testet den markierten Stand erneut. Nach erfolgreicher Prüfung legt der Workflow unter **Releases** einen Entwurf mit dem Changelog und zwei Anhängen an.
+
+- `Heizkalender-MRi-2026-12-14.zip` enthält MFC Release und Qt ReleaseStatic für Windows x64.
+- `Heizkalender-MRi-Linux-2026-12-14.tar.gz` enthält das ausführbare AppImage für Linux x86_64.
+
+Beide Pakete enthalten die HSC-Dateien, die Liesmich-Datei, die Lizenz und das frisch gebaute Add-on. Die mitgelieferten EXE-Dateien und alten Add-on-Archive aus `Skripte` werden nicht verwendet. Ein vorhandener Entwurf oder Release zum selben Tag bleibt unverändert. Bei einem leeren Changelog bricht der Tag-Lauf ab.
+
+Den Entwurf prüfen und erst dann **Publish release** wählen. Branch-Builds, Pull Requests und manuell gestartete Builds prüfen die Pakete ohne einen Entwurf zu erzeugen.
+
 ## Statische Qt-Bibliotheken einmalig einrichten
 
 Im Projektordner `HeizkalenderInstallationQT` in PowerShell eine der folgenden Varianten wählen. Das [Setup-Skript](SetupQt.cmd) verwendet die CMake-Tools und vcpkg aus Visual Studio 2026. Alternativ lässt sich `VCPKG_ROOT` auf eine separate vcpkg-Installation setzen.

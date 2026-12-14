@@ -13,6 +13,14 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-14]
+
+### Hinzugefügt
+
+- HeizkalenderInstallationQT 5.4.3 für Windows und Linux. Das Windows-Paket enthält den MFC- und den Qt-Installer. Für Linux steht ein AppImage bereit.
+- Der Qt-Installer zeigt vor dem Speichern die geplanten Änderungen und die neuen Variableninhalte. Unter Linux kann er das CCU-Passwort im Schlüsselbund der Desktop-Sitzung sichern.
+- GitHub Actions erstellt für Datums-Tags einen Release-Entwurf mit beiden Installationspaketen, dem Add-on und den Änderungen seit dem letzten Release.
+
 ## [2026-12-13] 
 
 - HeizkalenderInstallation: Beim Aktualisieren bestehender numerischer Systemvariablen wurde bisher

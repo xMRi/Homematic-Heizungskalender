@@ -3,14 +3,18 @@ name: Heizkalender-Installer
 on:
   workflow_dispatch:
   push:
+    branches: ['**']
+    tags: ['v[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]']
     paths:
       - '.github/workflows/installer.yml'
+      - '.github/scripts/release.py'
       - 'HeizkalenderInstallation/**'
       - 'HeizkalenderInstallationQT/**'
       - 'Skripte/*.hsc'
   pull_request:
     paths:
       - '.github/workflows/installer.yml'
+      - '.github/scripts/release.py'
       - 'HeizkalenderInstallation/**'
       - 'HeizkalenderInstallationQT/**'
       - 'Skripte/*.hsc'
@@ -155,3 +159,64 @@ jobs:
           name: Heizkalender-Qt-Linux-x86_64
           path: HeizkalenderInstallationQT/out/linux/Release/*.tar.gz
           if-no-files-found: error
+
+  packages:
+    name: Release-Pakete zusammenstellen und prüfen
+    needs: [mfc, qt-windows, qt-linux]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Heizkalender-MFC-Windows-x64
+          path: build/mfc
+      - uses: actions/download-artifact@v4
+        with:
+          name: Heizkalender-Qt-Windows-ReleaseStatic-x64
+          path: build/qt
+      - uses: actions/download-artifact@v4
+        with:
+          name: Heizkalender-Qt-Linux-x86_64
+          path: build/linux
+      - name: Add-on bauen und beide Archive prüfen
+        run: |
+          bash Addon/build.sh
+          python3 .github/scripts/release.py
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+        with:
+          name: Release-Entwurf
+          path: build/release/
+          if-no-files-found: error
+          overwrite: true
+
+  draft:
+    name: Release-Entwurf anlegen
+    needs: packages
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Release-Entwurf
+          path: release
+      - name: Beide Pakete und Changelog als Entwurf hinterlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        working-directory: release
+        run: |
+          tag="$GITHUB_REF_NAME"
+          date="${tag#v}"
+          existing=$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name')
+          if grep -Fxq "$tag" <<< "$existing"; then
+            echo "::error::Für $tag existiert bereits ein Release oder Entwurf. Er bleibt unverändert."
+            exit 1
+          fi
+          gh release create "$tag" --verify-tag --draft --title "Heizkalender $date" \
+            --notes-file release.md "Heizkalender-MRi-$date.zip" "Heizkalender-MRi-Linux-$date.tar.gz"

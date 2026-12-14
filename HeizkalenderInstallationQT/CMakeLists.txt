@@ -22,7 +22,13 @@ endif()
 project(HeizkalenderInstallationQT VERSION "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}.${CMAKE_MATCH_3}.${CMAKE_MATCH_4}" LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Network)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # Ubuntu 24.04 liefert Qt 6.4 und QtKeychain gemeinsam aus.
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network DBus)
+    find_package(Qt6Keychain CONFIG REQUIRED)
+else()
+    find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Network)
+endif()
 option(HEIZKALENDER_STATIC "Qt statisch einbinden" OFF)
 get_target_property(qt_type Qt6::Core TYPE)
 if(HEIZKALENDER_STATIC AND NOT qt_type STREQUAL "STATIC_LIBRARY")
@@ -37,6 +43,8 @@ qt_add_resources(HeizkalenderInstallationQT queries PREFIX "/" FILES SysVars.hsc
 target_link_libraries(HeizkalenderInstallationQT PRIVATE Qt6::Widgets Qt6::Network)
 if(WIN32)
     target_link_libraries(HeizkalenderInstallationQT PRIVATE crypt32 shlwapi)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_libraries(HeizkalenderInstallationQT PRIVATE qt6keychain)
 endif()
 set_target_properties(HeizkalenderInstallationQT PROPERTIES WIN32_EXECUTABLE ON MACOSX_BUNDLE ON)
 if(MSVC)
@@ -77,17 +85,22 @@ set_tests_properties(InstallerTests PROPERTIES TIMEOUT 120)
 if(UNIX AND NOT APPLE)
     set_tests_properties(InstallerTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_sources(InstallerTests PRIVATE ConnectionProfiles.cpp)
+    target_link_libraries(InstallerTests PRIVATE qt6keychain)
+endif()
+
+# Die externen Skripte bleiben auf allen Plattformen separat austauschbar.
+file(GLOB scripts CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../Skripte/*.hsc")
+if(scripts)
+    add_custom_command(TARGET HeizkalenderInstallationQT POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${scripts} "$<TARGET_FILE_DIR:HeizkalenderInstallationQT>"
+        VERBATIM)
+endif()
 
 if(WIN32)
     target_sources(HeizkalenderInstallationQT PRIVATE "${version_rc}")
     target_include_directories(HeizkalenderInstallationQT PRIVATE "$<$<COMPILE_LANGUAGE:RC>:${CMAKE_CURRENT_SOURCE_DIR}>")
-    # Externe CCU-Skripte nur für den lokalen Start neben die EXE kopieren.
-    file(GLOB scripts "${CMAKE_CURRENT_SOURCE_DIR}/../Skripte/*.hsc")
-    if(scripts)
-        add_custom_command(TARGET HeizkalenderInstallationQT POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${scripts} "$<TARGET_FILE_DIR:HeizkalenderInstallationQT>"
-            VERBATIM)
-    endif()
     if(qt_type STREQUAL "SHARED_LIBRARY")
         add_custom_command(TARGET HeizkalenderInstallationQT POST_BUILD
             COMMAND "$<TARGET_FILE_DIR:Qt6::Core>/windeployqt.exe" --no-translations

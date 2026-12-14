@@ -13,6 +13,41 @@ Im **Visual Studio Installer** bei **Visual Studio 2026 → Ändern** die Arbeit
 
 Für **DebugStatic** und **ReleaseStatic** einmalig das folgende Setup ausführen. Für **Release** und **Debug** zusätzlich über den Qt-Installer ein Qt-SDK ab 6.5 für **MSVC 64-Bit** mit Qt Widgets, Qt Network und `windeployqt.exe` installieren. `QTDIR` vor dem Öffnen von Visual Studio setzen. MFC und die Erweiterung Qt VS Tools sind für dieses Projekt entbehrlich.
 
+## Linux bauen
+
+Auf Ubuntu 24.04 x86_64 im Verzeichnis `HeizkalenderInstallationQT` die Build-Werkzeuge und Qt installieren. Unter Linux genügt Qt 6.4 mit dem passenden QtKeychain für Qt 6.
+
+```bash
+sudo apt update
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-base-dev-tools \
+    qt6-qpa-plugins qt6-wayland qt6-translations-l10n qtkeychain-qt6-dev \
+    libsecret-1-0 libgl-dev libxkbcommon-dev libxcb-cursor0
+./Build-Linux.sh Debug
+./Build-Linux.sh Release
+./out/linux/Release/HeizkalenderInstallationQT -simulation
+```
+
+Das Skript baut Anwendung und Tests und führt CTest ohne CCU aus. Die HSC-Dateien liegen neben dem Programm. Der Dateiname `HK-SystemProtokoll sichern.hsc` entspricht dem Ordner `Skripte`. Der bestehende CCU-Programmname bleibt `HK-Systemprotokoll sichern`. Für den optionalen Skriptvergleich kann man Meld installieren.
+
+Für ein AppImage zusätzlich folgende Befehle ausführen.
+
+```bash
+sudo apt install curl file patchelf desktop-file-utils squashfs-tools
+./Build-Linux.sh Release --appimage
+```
+
+Beim ersten Paketbau lädt das Skript linuxdeploy und das Qt-Plugin nach `out/linux/tools` und verifiziert beide SHA-256-Prüfsummen. Das Archiv `out/linux/Release/HeizkalenderInstallationQT-Linux-x86_64.tar.gz` vollständig entpacken. Das AppImage und die externen HSC-Dateien im selben Verzeichnis belassen oder beim Start `"-skripte:/Pfad/zu/Skripte"` angeben. Ohne FUSE lässt sich das AppImage mit `--appimage-extract-and-run` starten.
+
+Qt speichert die letzten zehn Profile und die Fensterposition pro Benutzer. Unter Linux legt QtKeychain das CCU-Passwort im Schlüsselbund der Desktop-Sitzung ab, etwa GNOME Keyring oder KWallet. Im Profil steht nur der zugehörige Schlüssel. Ohne verfügbaren Schlüsselbund muss man das Passwort erneut eingeben. Die Hinweise zu Kalenderzugangsdaten in den Diagnoseprotokollen gelten auch hier.
+
+## GitHub Actions
+
+Der Workflow [Heizkalender-Installer](../.github/workflows/installer.yml) reagiert auf Änderungen an Installerquellen, Build-Dateien und HSC-Skripten bei Push und Pull Request. Sobald der Workflow im Standardbranch liegt, lässt er sich auch über **Actions → Heizkalender-Installer → Run workflow** für einen ausgewählten Branch starten.
+
+Unter **Artifacts** stehen nach erfolgreichen Jobs die Windows-Pakete für MFC Release x64, Qt ReleaseStatic und Qt DebugStatic sowie das Linux-Release-Archiv mit AppImage bereit. Linux Debug dient den Tests. Die Windows-Qt-Builds verwenden gemeinsam die von `SetupQt.cmd` vorbereiteten Bibliotheken. GitHub speichert sie abhängig von Manifest und Setup-Skript im Cache. Ein erster Lauf ohne Cache dauert länger.
+
+Linux testet die Profilverwaltung in einer eigenen D-Bus-Sitzung mit einem temporären GNOME-Schlüsselbund. Alle Qt-Jobs arbeiten ohne echte CCU und ohne persönliche Zugangsdaten.
+
 ## Statische Qt-Bibliotheken einmalig einrichten
 
 Im Projektordner `HeizkalenderInstallationQT` in PowerShell eine der folgenden Varianten wählen. Das [Setup-Skript](SetupQt.cmd) verwendet die CMake-Tools und vcpkg aus Visual Studio 2026. Alternativ lässt sich `VCPKG_ROOT` auf eine separate vcpkg-Installation setzen.

@@ -21,6 +21,33 @@
 #ifdef Q_OS_WIN
 #include <windows.h>
 #include <wincrypt.h>
+#elif defined(Q_OS_LINUX)
+#include <qt6keychain/keychain.h>
+
+static QString const service = QStringLiteral("HeizkalenderInstallationQT");
+
+// Der Schlüssel gehört zur Verbindung, unabhängig von der Position in der Profilliste.
+static QString profileKey(ConnectionProfile const& profile)
+{
+	QByteArray data;
+	QDataStream stream(&data, QIODevice::WriteOnly);
+	stream.setVersion(QDataStream::Qt_6_0);
+	stream << profile.host.toCaseFolded() << profile.user << profile.prefix << profile.secure << qint32(profile.port);
+	return QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex());
+}
+
+// Während einer Schlüsselbundabfrage keine weitere Profilauswahl zulassen.
+static bool runJob(QKeychain::Job& job, ConnectionProfile const& profile)
+{
+	job.setKey(profileKey(profile));
+	job.setAutoDelete(false);
+	job.setInsecureFallback(false);
+	QEventLoop loop;
+	QObject::connect(&job, &QKeychain::Job::finished, &loop, &QEventLoop::quit);
+	QTimer::singleShot(0, &job, [&job] { job.start(); });
+	loop.exec(QEventLoop::ExcludeUserInputEvents);
+	return job.error() == QKeychain::NoError;
+}
 #endif
 
 // Prüfen, ob ein gespeichertes Profil ersetzt werden soll. Ein Passwortwechsel erzeugt kein neues Profil.
@@ -30,7 +57,7 @@ bool ConnectionProfile::sameConnection(ConnectionProfile const& other) const
 		   user == other.user && prefix == other.prefix;
 }
 
-// Das Passwort mit dem Windows-Benutzerkonto schützen. Bei einem Fehler keinen Klartext speichern.
+// Windows schützt das Passwort mit DPAPI. Linux speichert im Profil nur einen Verweis.
 bool ConnectionProfile::setPassword(QString const& password)
 {
 	protectedPassword.clear();
@@ -43,6 +70,13 @@ bool ConnectionProfile::setPassword(QString const& password)
 		return false;
 	protectedPassword = QByteArray(reinterpret_cast<char*>(output.pbData), output.cbData);
 	LocalFree(output.pbData);
+	return true;
+#elif defined(Q_OS_LINUX)
+	QKeychain::WritePasswordJob job(service);
+	job.setTextData(password);
+	if (!runJob(job, *this))
+		return false;
+	protectedPassword = profileKey(*this).toLatin1();
 	return true;
 #else
 	return false;
@@ -65,6 +99,13 @@ QString ConnectionProfile::password() const
 			LocalFree(output.pbData);
 			return result;
 		}
+	}
+#elif defined(Q_OS_LINUX)
+	if (protectedPassword == profileKey(*this).toLatin1())
+	{
+		QKeychain::ReadPasswordJob job(service);
+		if (runJob(job, *this))
+			return job.textData();
 	}
 #endif
 	return {};
@@ -118,6 +159,9 @@ QList<ConnectionProfile> loadProfiles()
 // Die Profile in der übergebenen Reihenfolge speichern und Schreibfehler an den Aufrufer melden.
 bool saveProfiles(QList<ConnectionProfile> const& profiles)
 {
+#ifdef Q_OS_LINUX
+	auto const previous = loadProfiles();
+#endif
 	QSettings settings(QSettings::defaultFormat(), QSettings::UserScope, "xMRi-Software", "HeizkalenderInstallationQT");
 	settings.beginWriteArray("Connections", profiles.size());
 	for (int i = 0; i < profiles.size(); ++i)
@@ -133,5 +177,24 @@ bool saveProfiles(QList<ConnectionProfile> const& profiles)
 	}
 	settings.endArray();
 	settings.sync();
-	return settings.status() == QSettings::NoError;
+	if (settings.status() != QSettings::NoError)
+		return false;
+#ifdef Q_OS_LINUX
+	// Entfernte Profile und bewusst geleerte Passwörter erst nach dem Speichern aufräumen.
+	for (auto const& old : previous)
+	{
+		if (old.protectedPassword.isEmpty())
+			continue;
+		auto const retained = std::any_of(profiles.cbegin(), profiles.cend(), [&](auto const& p)
+		{
+			return old.sameConnection(p) && !p.protectedPassword.isEmpty();
+		});
+		if (!retained)
+		{
+			QKeychain::DeletePasswordJob job(service);
+			runJob(job, old);
+		}
+	}
+#endif
+	return true;
 }

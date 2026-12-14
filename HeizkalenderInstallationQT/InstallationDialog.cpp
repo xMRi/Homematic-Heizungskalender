@@ -667,10 +667,16 @@ void InstallationDialog::OnBnClickedBtWinmerge()
 	executable = registration.value(".").toString();
 	if (!QFileInfo(executable).isFile())
 		executable = qEnvironmentVariable("ProgramFiles") + "/WinMerge/WinMergeU.exe";
+#elif defined(Q_OS_LINUX)
+	executable = QStandardPaths::findExecutable("meld");
 #endif
 	if (!QFileInfo(executable).isFile())
 	{
+#ifdef Q_OS_LINUX
+		QMessageBox::information(this, "Skriptvergleich", "Für den Skriptvergleich bitte Meld installieren.");
+#else
 		QMessageBox::information(this, "Skriptvergleich", "WinMerge wurde nicht gefunden.");
+#endif
 		return;
 	}
 
@@ -691,11 +697,15 @@ void InstallationDialog::OnBnClickedBtWinmerge()
 		QMessageBox::warning(this, "Skriptvergleich", "Die Vergleichsdateien konnten nicht erstellt werden.");
 		return;
 	}
-	if (!QProcess::startDetached(executable, {"/e", "/u", "/wl", "/wr", "/dl", "Neue Version: " + name, "/dr",
-											  "Alte Version: " + name, QDir::toNativeSeparators(left),
-											  QDir::toNativeSeparators(right)}))
+#ifdef Q_OS_LINUX
+	QStringList const arguments{"--label", "Neue Version: " + name, "--label", "Alte Version: " + name, left, right};
+#else
+	QStringList const arguments{"/e", "/u", "/wl", "/wr", "/dl", "Neue Version: " + name, "/dr",
+								"Alte Version: " + name, QDir::toNativeSeparators(left), QDir::toNativeSeparators(right)};
+#endif
+	if (!QProcess::startDetached(executable, arguments))
 	{
-		QMessageBox::warning(this, "Skriptvergleich", "WinMerge konnte nicht gestartet werden.");
+		QMessageBox::warning(this, "Skriptvergleich", "Vergleichsprogramm konnte nicht gestartet werden.");
 		return;
 	}
 	directory.setAutoRemove(false);

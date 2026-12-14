@@ -319,10 +319,13 @@ ScriptPackage readScriptPackage(QString const& directory)
 	scripts.sort(Qt::CaseInsensitive);
 	for (auto const& name : scripts)
 	{
-		QFile file(dir.filePath(name + ".hsc"));
+		// Unter Linux zählt die Schreibweise der Datei. Den bestehenden CCU-Namen beibehalten.
+		auto const fileName = name == "HK-Systemprotokoll sichern"
+								  ? QString("HK-SystemProtokoll sichern.hsc") : name + ".hsc";
+		QFile file(dir.filePath(fileName));
 		if (!file.open(QIODevice::ReadOnly))
 		{
-			missing << name + ".hsc";
+			missing << fileName;
 			continue;
 		}
 		auto const code = decoded(file.readAll()).replace("\r\n", "\n");
@@ -330,7 +333,7 @@ ScriptPackage readScriptPackage(QString const& directory)
 		if (file.error() != QFile::NoError || code.section('\n', 0, 0).trimmed().isEmpty() || !date.isValid() ||
 			(name != "HK-Systemprotokoll sichern" && !code.contains("string vrp=\"\";")))
 		{
-			invalid << name + ".hsc";
+			invalid << fileName;
 			continue;
 		}
 		result.scripts.insert(name, code);

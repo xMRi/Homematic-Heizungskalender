@@ -91,6 +91,11 @@ public:
 static QString startupDirectory()
 {
 	QString path = QCoreApplication::applicationDirPath();
+#ifdef Q_OS_LINUX
+	// Ein AppImage wird temporär eingehängt. Die HSC-Dateien liegen neben dem Image.
+	if (qEnvironmentVariableIsSet("APPDIR") && !qEnvironmentVariableIsEmpty("APPIMAGE"))
+		path = QFileInfo(qEnvironmentVariable("APPIMAGE")).absolutePath();
+#endif
 	for (auto const& arg : QCoreApplication::arguments().mid(1))
 	{
 		if (!arg.startsWith('-') && !arg.startsWith('/'))

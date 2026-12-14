@@ -18,6 +18,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "InstallationDialog.h"
+#ifdef Q_OS_LINUX
+#include "ConnectionProfiles.h"
+#endif
 #include <stdexcept>
 
 // Auch im Release-Build jede Bedingung prüfen und den ersten Fehler mit Zeilennummer ausgeben.
@@ -249,6 +252,7 @@ static void TestScriptOrder()
 	CHECK(directory.isValid());
 	auto const missing = readScriptPackage(directory.path()).error.section('\n', 3).split('\n');
 	CHECK(missing.size() == 10);
+	CHECK(missing.contains("HK-SystemProtokoll sichern.hsc"));
 	auto expected = missing;
 	expected.sort(Qt::CaseInsensitive);
 	CHECK(missing == expected);
@@ -688,6 +692,28 @@ static void TestUpdateCCU(QString const& directory)
 								 "oSV.State(sRoomValue.StrValueByIndex(\";\",0) # \";H;IP;21;0;30;Saal\");\n\n"));
 }
 
+#ifdef Q_OS_LINUX
+// Nur in der isolierten Test-Sitzung mit eigenem Schlüsselbund ausführen.
+static void TestLinuxProfiles()
+{
+	QTemporaryDir directory;
+	CHECK(directory.isValid());
+	QSettings::setDefaultFormat(QSettings::IniFormat);
+	QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, directory.path());
+	ConnectionProfile first{"ccu.invalid", "Test", "A-", true, 44381, {}};
+	auto second = first;
+	second.prefix = "B-";
+	CHECK(first.setPassword("Test-A") && second.setPassword("Test-B"));
+	CHECK(!first.protectedPassword.contains("Test-A"));
+	CHECK(saveProfiles({second, first}));
+	auto const saved = loadProfiles();
+	CHECK(saved.size() == 2 && saved[0].sameConnection(second) && saved[1].sameConnection(first));
+	CHECK(saved[0].password() == "Test-B" && saved[1].password() == "Test-A");
+	CHECK(saveProfiles({}));
+	CHECK(first.password().isEmpty() && second.password().isEmpty());
+}
+#endif
+
 int main(int argc, char** argv)
 {
 	QApplication app(argc, argv);
@@ -716,6 +742,10 @@ int main(int argc, char** argv)
 		TestData();
 		TestUpdateCCU(app.arguments().value(1));
 		TestWindowGeometry();
+#ifdef Q_OS_LINUX
+		if (qEnvironmentVariableIntValue("HK_TEST_KEYCHAIN") == 1)
+			TestLinuxProfiles();
+#endif
 		TestSettings(app.arguments().value(1));
 		TestReview(app.arguments().value(1));
 		TestRoomDialog(app.arguments().value(1));

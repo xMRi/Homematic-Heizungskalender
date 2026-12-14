@@ -1,0 +1,90 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="InstallationDialog.cpp" />
+    <ClCompile Include="RoomDialog.cpp" />
+    <ClCompile Include="WindowsPng.cpp" />
+    <ClCompile Include="Data.cpp" />
+    <ClCompile Include="InstallationPlan.cpp" />
+    <ClCompile Include="ConnectionProfiles.cpp" />
+    <ClCompile Include="ScriptEngine.cpp" />
+    <ClCompile Include="WGetEngine.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="InstallationDialog.h" />
+    <ClInclude Include="Data.h" />
+    <ClInclude Include="InstallationPlan.h" />
+    <ClInclude Include="ConnectionProfiles.h" />
+    <ClInclude Include="ScriptEngine.h" />
+    <ClInclude Include="WGetEngine.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="UpdateProgram.hsc" />
+    <None Include="CMakeLists.txt" />
+    <None Include="static\CMakeLists.txt" />
+    <None Include="CMakePresets.json" />
+    <None Include="vcpkg.json" />
+    <None Include="WindowsPng.json" />
+    <None Include="VisualStudio.cmd" />
+    <None Include="SetupQt.cmd" />
+    <None Include="SetupQt.cmake" />
+    <None Include="SyncResources.ps1" />
+    <None Include="res\HeizkalenderInstallation.ico">
+      <Filter>Resources</Filter>
+    </None>
+    <None Include="res\logo.png">
+      <Filter>Resources</Filter>
+    </None>
+    <None Include="res\SYSVARS-InitValues.txt">
+      <Filter>Resources</Filter>
+    </None>
+    <None Include="README.md" />
+    <None Include="Programs.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="TestHeating.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="TestSwitch.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="Devices.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="SysVars.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="res\Create_HK-Außentemperatur-Open-Meteo.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="res\Create_HK-Heizkurvenkontrolle.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="res\Create_HK-Skript 1.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="res\Create_HK-Skript 2.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="res\Create_HK-Skript 3.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+    <None Include="res\Create_HK-Systemprotokoll sichern.hsc">
+      <Filter>HSC-Skripte</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="HSC-Skripte">
+      <UniqueIdentifier>{b9707cca-86d2-478a-aaac-45cf28b733f6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resources">
+      <UniqueIdentifier>{d95baceb-67c2-4de8-a6f8-930a54868f6e}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="app.rc">
+      <Filter>Resources</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+</Project>

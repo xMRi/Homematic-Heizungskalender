@@ -13,6 +13,8 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-15]
+
 ### Geändert
 
 - Addon-Version für die korrigierte Schaltzielanzeige von 0.14.1 auf 0.14.2 erhöht.
@@ -22,7 +24,24 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 - Addon: In `sysvars.cgi` und `hkconfig.cgi` die Ziele von Räumen im Modus S unter Schaltaktor statt Thermostat / Sensor anzeigen. Die Darstellung von H- und HS-Räumen bleibt unverändert.
 - Heizgruppen-Tool: Internes CCU-Systemgerät vor der Gerätetypabfrage überspringen, damit beim Start keine XML-RPC-Warnung wegen einer leeren Schnittstellenadresse entsteht. Gruppenauswahl und Moduskorrektur bleiben unverändert.
 
-## [2026-12-13]
+## [Veröffentlicht]
+
+## [2026-12-14] Release
+
+### Hinzugefügt
+
+- Heizkalender-Installer: Version 6.0.0 für Windows und Linux
+- Heizkalender-Installer: Der neue Qt-Installer bietet unter Windows und Linux denselben Funktionsumfang für die Einrichtung und Aktualisierung der CCU wie der bisherige Windows-Installer (MFC). Beide Varianten verwenden dieselben Heizkalender-Skripte und Datenstrukturen. Sie können daher bei bestehenden Installationen ohne Migration zwischen den Installern wechseln.
+- Heizkalender-Installer: Der Qt-Installer zeigt vor dem Speichern alle geplanten Änderungen an. Bei Programmen sehen Sie den Namen und die Aktion, bei Systemvariablen zusätzlich den neuen Inhalt. Sie können das Update direkt von der Seite „Verbinden“ aus prüfen und bestätigen.
+- Heizkalender-Installer: Entpacken Sie das Linux-Archiv und lassen Sie die HSC-Dateien neben dem AppImage liegen. Der Installer merkt sich die letzten zehn Verbindungen. Passwörter kann er im Schlüsselbund der Desktop-Sitzung sichern.
+- Dokumentation: Systemvoraussetzungen und Schnellstart für Windows und Linux aktualisiert.
+- GitHub Actions: Release-Entwürfe mit Installationspaketen, Add-on und optionalem Beschreibungstext für Vorabversionen.
+
+### Geändert
+
+- Windows-Build: Qt-Werkzeuge und Installer verwenden dieselbe statische Qt-Installation.
+
+## [2026-12-13] 
 
 - HeizkalenderInstallation: Beim Aktualisieren bestehender numerischer Systemvariablen wurde bisher
 nur der Untertyp `istInteger` berücksichtigt. Die vom Heizkalender
@@ -40,8 +59,6 @@ verwendeten numerischen Systemvariablen besitzen jedoch den Untertyp
 ### Hinzugefügt
 
 - Die [Schnellstart-Anleitung](docs/heizkalender/schnellstart.md) zeigt am Beispiel eines Gemeindesaals die Zuordnung von ChurchTools-Ressource, Heizkalender-Raum und Heizgruppe. Ein Testtermin führt durch die Kontrolle von Heizbeginn und Absenkung.
-
-## [Veröffentlicht]
 
 ## [2026-12-09] Release
 

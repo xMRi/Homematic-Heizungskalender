@@ -1,0 +1,16 @@
+{
+  "name": "heizkalender-installation-qt",
+  "version-string": "1",
+  "dependencies": [
+    {
+      "name": "qtbase",
+      "default-features": false,
+      "features": [
+        "widgets",
+        "network",
+        "openssl"
+      ]
+    }
+  ],
+  "builtin-baseline": "466c0378a43af67d636b40097226e6a4e37de4b0"
+}

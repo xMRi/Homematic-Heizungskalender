@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Heizkalender-Installation
+Exec=HeizkalenderInstallationQT
+Icon=HeizkalenderInstallationQT
+Terminal=false
+Categories=Utility;

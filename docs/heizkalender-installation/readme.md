@@ -1,6 +1,6 @@
-# `HeizkalenderInstallation.exe`
+# Heizkalender-Installer für Windows und Linux
 
-Die `HeizkalenderInstallation.exe` ist ein Installations- und Konfigurationstool für die Heizkalender-Software auf Homematic CCU und OpenCCU. Der Heizkalender steuert auf Basis von Kalenderdaten aus ChurchTools, ChurchDesk, iCal oder Google Kalender die Thermostate und Schaltgeräte einer Homematic-Installation entsprechend den gebuchten Raumbelegungen.
+Der Heizkalender-Installer ist ein Installations- und Konfigurationstool für die Heizkalender-Software auf Homematic CCU und OpenCCU. Der Heizkalender steuert auf Basis von Kalenderdaten aus ChurchTools, ChurchDesk, iCal oder Google Kalender die Thermostate und Schaltgeräte einer Homematic-Installation entsprechend den gebuchten Raumbelegungen.
 
 Das Installationstool ermöglicht sowohl die Neuinstallation als auch die Aktualisierung bestehender Installationen. Über eine benutzerfreundliche Oberfläche können die erforderlichen Einstellungen vorgenommen werden. Außerdem erstellt es automatisch alle für den Betrieb benötigten Skripte, Programme und Systemvariablen.
 
@@ -10,24 +10,29 @@ Bei der Verwendung von ChurchTools oder ChurchDesk werden zusätzlich die benöt
 
 ## Systemvoraussetzungen
 
-- Betriebssystem: Windows
-- Die CCU muss in den Sicherheitseinstellungen den Zugriff auf die Remote Homematic-Script API erlauben. Dabei muss entweder ein eingeschränkter Zugriff auf die benötigten Funktionen oder ein Vollzugriff gewährt werden, damit die `HeizkalenderInstallation.exe` die notwendigen Skripte und Variablen erstellen kann.
+Laden Sie das passende Paket unter [Releases](https://github.com/xMRi/Homematic-Heizungskalender/releases) herunter. Lassen Sie die `.hsc`-Dateien nach dem Entpacken neben dem Installer. Eine separate Qt-Installation ist nicht erforderlich.
+
+- **Windows x64** – Entpacken Sie das ZIP-Archiv. Starten Sie `HeizkalenderInstallation.exe` (MFC, Windows 10 oder 11) oder `HeizkalenderInstallationQT.exe` (Qt, Windows 10 ab Version 1809 oder Windows 11).
+- **Linux x86_64 mit grafischer Oberfläche** – Entpacken Sie das Linux-Archiv (`.tar.gz`) und starten Sie `./HeizkalenderInstallationQT-x86_64.AppImage`. Ohne FUSE verwenden Sie `./HeizkalenderInstallationQT-x86_64.AppImage --appimage-extract-and-run`.
+
+Die Installer verwenden dieselben Skripte und CCU-Daten. Sie können bei einer bestehenden Installation ohne Migration zwischen MFC und Qt wechseln.
+
+Für die Verbindung zur CCU gelten folgende Voraussetzungen.
+
+- Die CCU muss in den Sicherheitseinstellungen den Zugriff auf die Remote Homematic-Script API erlauben. Dabei muss entweder ein eingeschränkter Zugriff auf die benötigten Funktionen oder ein Vollzugriff gewährt werden, damit der Installer die notwendigen Skripte und Variablen erstellen kann.
 - Ein Administrator-Benutzer und das zugehörige Kennwort müssen bekannt sein.
-- Der Zugriff erfolgt über das lokale Netzwerk auf die CCU. Alternativ kann der Zugriff auch über den  CloudMatic Fernzugriff erfolgen oder eine VPN-Lösung wie WireGuard oder Tailscale.
+- Der Zugriff erfolgt über das lokale Netzwerk auf die CCU. Alternativ kann der Zugriff auch über den CloudMatic-Fernzugriff erfolgen oder eine VPN-Lösung wie WireGuard oder Tailscale.
 - Die vorgegebenen HK-Skripte müssen unter ihren Originalnamen im Skriptverzeichnis liegen. Zusätzliche Dateien nach dem Muster `Tool-*.hsc` dienen ausschließlich der [Aktualisierung bereits eingerichteter Tools](#optionale-tools).
 - Um auf Ressourcen und externe Kalender zugreifen zu können, muss der Rechner mit dem Internet verbunden sein.
-- Eine Installation über einen funktionierenden CloudMatic Zugang ist möglich.
-
-Eine lauffähige Kopie der `HeizkalenderInstallation.exe` liegt im Skripte-Verzeichnis.
 
 ## Vorsichtsmaßnahmen
 
 > [!WARNING]
-> Viele Änderungen, die durch die `HeizkalenderInstallation.exe` vorgenommen werden, können nicht rückgängig gemacht werden. Dazu gehört das Anlegen, Überschreiben und Löschen von Programmen, Skripten und Systemvariablen auf der CCU. Auch das erneute Einlesen der Raumliste, das Löschen von Kalendereinträgen oder Räumen und der Wechsel der Terminquelle können Einstellungen und Zuordnungen unwiderruflich verändern.
+> Viele Änderungen, die durch den Installer vorgenommen werden, können nicht rückgängig gemacht werden. Dazu gehört das Anlegen, Überschreiben und Löschen von Programmen, Skripten und Systemvariablen auf der CCU. Auch das erneute Einlesen der Raumliste, das Löschen von Kalendereinträgen oder Räumen und der Wechsel der Terminquelle können Einstellungen und Zuordnungen unwiderruflich verändern.
 >
 > **Erstellen Sie deshalb vor jeder Installation, jedem Update und jeder größeren Änderung ein aktuelles Backup der CCU, um bei Problemen den letzten funktionierenden Stand wiederherstellen zu können.**
 >
-> Die Nutzung der `HeizkalenderInstallation.exe` und der zugehörigen Skripte erfolgt auf eigene Gefahr. Für Schäden oder Datenverluste wird keine Haftung übernommen.
+> Die Nutzung des Installers und der zugehörigen Skripte erfolgt auf eigene Gefahr. Für Schäden oder Datenverluste wird keine Haftung übernommen.
 
 ## Vorbereiten der CCU
 
@@ -35,7 +40,7 @@ Um auf die CCU Zugreifen zu können müssen auch die Sicherheitseinstellungen di
 
 ### Netzwerkeinstellungen
 
-Damit die `HeizkalenderInstallation.exe` ausgeführt werden kann, muss der Zugriff auf die Homematic-Script-API freigeschaltet werden. Dies geschieht in der Homematic-WebUI unter *Einstellungen → Firewall konfigurieren → Remote Homematic-Script API*. Dort wird entweder *Vollzugriff* eingestellt:
+Damit der Installer mit der CCU kommunizieren kann, muss der Zugriff auf die Homematic-Script-API freigeschaltet werden. Dies geschieht in der Homematic-WebUI unter *Einstellungen → Firewall konfigurieren → Remote Homematic-Script API*. Dort wird entweder *Vollzugriff* eingestellt:
 
 ![CCU-Zugriff: Vollzugriff](bilder/CCU-Zugriff-1.png)
 
@@ -64,11 +69,11 @@ Die Kurzanleitung zeigt, welche Schritte bei einer Neuinstallation, einem Update
 
 ### Neuinstallation
 
-Außer der `HeizkalenderInstallation.exe` sind keine weiteren Programme oder Skripte auszuführen. Sie wird direkt auf eine „leere“, frische CCU angewendet. Die entsprechenden Geräte sollten angelernt und in Heizgruppen zusammengefasst sein.
+Starten Sie den Installer auf Ihrem Rechner. Er richtet die Programme auf der CCU ein. Die entsprechenden Geräte sollten angelernt und in Heizgruppen zusammengefasst sein.
 
 1. CCU vorbereiten (es sollten keine HK-Skripte oder -Variablen vorhanden sein)
 1. Geräte und Heizgruppen einrichten
-1. `HeizkalenderInstallation.exe` starten
+1. Den Installer starten
 1. Verbindungsdaten angeben
 1. **Verbinden mit der CCU** anklicken
 1. Ressourcenquelle auswählen (ChurchTools/ChurchDesk/iCal/Google)
@@ -80,9 +85,9 @@ Außer der `HeizkalenderInstallation.exe` sind keine weiteren Programme oder Skr
 
 ### Parameter ändern oder Update installieren
 
-Für ein Update oder das Ändern der aktuellen Parameter starten Sie die `HeizkalenderInstallation.exe` und nehmen anschließend die gewünschten Änderungen vor. Sind neuere Skripte oder Module vorhanden, werden diese automatisch aktualisiert.
+Für ein Update oder das Ändern der aktuellen Parameter starten Sie den Installer und nehmen anschließend die gewünschten Änderungen vor. Sind neuere Skripte oder Module vorhanden, werden diese automatisch aktualisiert.
 
-1. `HeizkalenderInstallation.exe` starten
+1. Den Installer starten
 1. **Verbinden mit der CCU** anklicken
 1. Anpassungen durchführen
 1. **OK** anklicken
@@ -92,13 +97,15 @@ Für ein Update oder das Ändern der aktuellen Parameter starten Sie die `Heizka
 > [!WARNING]
 > Die Raumliste sollte nur dann neu eingelesen werden, wenn sich die Räume oder die Anzahl der zu verwaltenden Ressourcen ändern. Andernfalls können Einstellungen verloren gehen oder es werden bereits entfernte Räume/Ressourcen, die nicht zum Heizungssystem gehören wieder neu angelegt.
 
-1. `HeizkalenderInstallation.exe` starten
+1. Den Installer starten
 1. **Verbinden mit der CCU** anklicken
 1. **Ressourcen / Räume einlesen** anklicken und die angezeigten Fragen und Warnungen beantworten
 1. Anpassungen durchführen (evtl. nicht benötigte Ressourcen wieder löschen)
 1. **OK** anklicken
 
 ## Befehlszeilenparameter der `HeizkalenderInstallation.exe`
+
+Die folgenden Beispiele und Bildschirmfotos beziehen sich auf die MFC-Version unter Windows. Im Qt-Installer können Beschriftungen und Dialoge abweichen.
 
 Die `HeizkalenderInstallation.exe` unterstützt verschiedene Kommandozeilenparameter, die die Arbeit mit dem Installationstool erleichtern und zusätzliche Steuerungsmöglichkeiten bieten.
 
@@ -179,7 +186,9 @@ Ist keine Verbindung zur CCU möglich, weil die Verbindungsdaten (IP, Benutzerna
 ![Keine Verbindung](bilder/HKI-Verbindungsfehler.png)
 
 > [!NOTE]
-> Konnte eine Verbindung hergestellt werden, werden die aktuellen Verbindungsinformationen in der Registry des aktuellen Benutzers gespeichert. Beim Neustart der `HeizkalenderInstallation.exe` sind die Felder **IP-Adresse**, **Benutzername**, **Kennwort** und **Prefix** dann bereits ausgefüllt.
+> **Qt:** Der Installer merkt sich die letzten zehn Verbindungen. Unter Linux kann er Kennwörter im Schlüsselbund der Desktop-Sitzung speichern.
+>
+> **MFC:** Konnte eine Verbindung hergestellt werden, werden die aktuellen Verbindungsinformationen in der Registry des aktuellen Benutzers gespeichert. Beim Neustart der `HeizkalenderInstallation.exe` sind die Felder **IP-Adresse**, **Benutzername**, **Kennwort** und **Prefix** dann bereits ausgefüllt.
 
 ### Einrichten einer neuen Installation
 
@@ -579,7 +588,7 @@ Wird die Frage mit **Nein** beantwortet kehrt man in das Installationsprogramm z
 
 **Wird nun der **OK**-Schalter betätigt wird die `HeizkalenderInstallation.exe` automatisch beendet.**
 
-**Um weitere Änderungen vorzunehmen, starten Sie die `HeizkalenderInstallation.exe` erneut.**
+**Um weitere Änderungen vorzunehmen, starten Sie den Installer erneut.**
 
 ### Abbrechen der Installation
 
@@ -595,8 +604,8 @@ Wird die Frage mit **Nein** beantwortet, kann man weiterhin Änderungen vornehme
 
 Die folgenden Log-Dateien werden bei Programmstart direkt erzeugt. Sie dienen keinem internen technische Zweck und können bei der Fehlerursache und beim evtl. Korrekturen oder Fehlerbehebungen helfen.
 
-Die Ausgabe der Log-Dateien erfolgt automatisch im zugehörigen Ordner für temporäre Dateien von Windows (Environment Variable %TMP%).
-Üblicherweise heiß dieser Ordner `C:\Users\<Benutzername>\AppData\Local\Temp`. Der Ordner kann einfach geöffnet werden in dem man in der Adressenleiste des Explorers *%TMP%* eingibt un die Eigabetaste drückt.
+Der Installer schreibt die Protokolle ins temporäre Verzeichnis. Unter Linux ist das in der Regel `/tmp`, unter Windows `%TMP%`.
+Unter Windows können Sie `%TMP%` direkt in die Adressleiste des Explorers eingeben.
 
 ### Folgenden Logdateien werden beim Start des Installatinsprogramms erzeugt
 

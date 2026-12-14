@@ -7,7 +7,7 @@
 # Homematic-Heizungskalender / Heizkalender
 
 Der HomeMatic-Heizungskalender / [Heizkalender](https://heizkalender.de/) dient zur Steuerung der HomeMatic über ChurchTools, ChurchDesk, iCal oder Google. Er steuert die Thermostate passend zur Raumnutzung.
-Er bietet raumbezogene Vorheizzeiten, einen Windows-Installer, ein CCU-Add-on sowie eine Dokumentation und Werkzeuge. Er ist ideal für unregelmäßig genutzte Räume.
+Er bietet raumbezogene Vorheizzeiten, Installer für Windows und Linux, ein CCU-Add-on sowie eine Dokumentation und Werkzeuge. Er ist ideal für unregelmäßig genutzte Räume.
 
 ## Allgemeines
 
@@ -49,7 +49,7 @@ Auch als responsive Website mit Suchfunktion: [https://xmri.github.io/Homematic-
 
 ### Für Entwickler
 
-- [Entwickler-Dokumentation](/docs/heizkalender/entwickler.md): Skript-Syntax, `HeizkalenderInstallation.exe`-Build, Versionierung, Beitrag-Workflow.
+- [Entwickler-Dokumentation](/docs/heizkalender/entwickler.md): Skript-Syntax, Installer-Architektur, Versionierung, Beitrag-Workflow.
 - [Addon-Entwicklerdokumentation](/docs/addon/entwickler.md): Aufbau des CCU-Addons, CGI-Seiten, Paketformat, Tcl-8.2-Besonderheiten.
 - [CHANGELOG](/CHANGELOG.md): zentrale Änderungshistorie (Datums-Stände).
 
@@ -66,16 +66,15 @@ Auch als responsive Website mit Suchfunktion: [https://xmri.github.io/Homematic-
 | Ordner | Inhalt |
 | :--- | :--- |
 | [`docs/`](/docs) | Zentrale Dokumentation (MkDocs). Alle Handbücher, Skript-Referenz, Addon-Doku, Archiv. |
-| [`Skripte/`](/Skripte) | Release-Ordner: die `.hsc`-Kern-Skripte (Skript-1-Varianten, Skript 2 und 3, Init-Skripte, HK-Test-Skript, Heizkurvenkontrolle, Außentemperatur, Protokoll-Sicherung), eine lauffähige Kopie der `HeizkalenderInstallation.exe` sowie die mitgelieferte Skript-Referenz. So ist ein GitHub-Release direkt nutzbar. |
+| [`Skripte/`](/Skripte) | Release-Ordner: die `.hsc`-Kern-Skripte (Skript-1-Varianten, Skript 2 und 3, Init-Skripte, HK-Test-Skript, Heizkurvenkontrolle, Außentemperatur, Protokoll-Sicherung), beide Windows-Installer und die Release-Readme. So ist ein GitHub-Release direkt nutzbar. |
 | [`Tools/`](/Tools) | Optionale Zusatzwerkzeuge (Diagnose, Logging, Wartung). |
 | [`Tests/`](/Tests) | Entwickler-Testfälle, nicht für den Produktivbetrieb. |
+| [`HeizkalenderInstallationQT/`](/HeizkalenderInstallationQT) | Qt-Installer für Windows und Linux. [Build und Release](/docs/build-release.md) |
 | [`HeizkalenderInstallation/`](/HeizkalenderInstallation) | Windows-Installationsprogramm-Quellcode (C++/MFC) und dessen Doku. Die gebaute `.exe` liegt als Kopie in `Skripte/`. Doku: [Heizkalender-Installation](/docs/heizkalender-installation/readme.md) |
 | [`Addon/`](/Addon) | CCU-Addon (Weboberfläche): Tcl-CGI-Seiten, rc.d-Service-Skript und Installationsskript. Wird als `heizkalender-addon.tar.gz` paketiert und über die CCU-Zusatzsoftware installiert. Doku: [Anwender](/docs/addon/anwenderhandbuch.md), [Entwickler](/docs/addon/entwickler.md). |
 | [`Backup-Originale/`](/Backup-Originale) | Historische Original-Skripte/Anleitungen, nur zur Referenz. |
 
-Das `HK-Test-Skript.hsc` liegt bewusst unter `Skripte/`, wird aber von der
-`HeizkalenderInstallation.exe` **nicht** installiert (es steht nicht auf dessen fest einkompilierter
-Skript-Liste). Es ist nur zum manuellen Ausführen per „Skript testen" auf der CCU gedacht und gibt die
+Das `HK-Test-Skript.hsc` liegt bewusst unter `Skripte/`, wird aber von den Installern **nicht** installiert. Es ist nur zum manuellen Ausführen per „Skript testen" auf der CCU gedacht und gibt die
 aktuelle Konfiguration zu Diagnose-/Support-Zwecken aus.
 
 ## Skripte
@@ -93,7 +92,7 @@ Intern gesteuert werden die Skripte durch Systemvariablen, die das Verhalten der
 
 ### Zusammenspiel der Komponenten (Beispiel ChurchTools)
 
-Die `HeizkalenderInstallation.exe` richtet die Programme (Skripte) und Systemvariablen auf der CCU ein
+Der Installer richtet die Programme (Skripte) und Systemvariablen auf der CCU ein
 und hält sie bei Konfigurationsänderungen oder Updates aktuell. Die Skripte laufen danach unabhängig
 voneinander in ihren eigenen Intervallen und kommunizieren ausschließlich über Systemvariablen.
 
@@ -113,14 +112,14 @@ flowchart TD
     SysVar --> Skript3
     Skript3 -->|"berechnet Vorlaufzeit,<br/>heizt bzw. schaltet"| Thermostate["Thermostate / Aktoren"]
 
-    Installationsprogramm["HeizkalenderInstallation.exe<br/>(bei Installation, Konfiguration<br/>und Updates)"]
+    Installationsprogramm["Heizkalender-Installer<br/>(bei Installation, Konfiguration<br/>und Updates)"]
     Installationsprogramm -->|"richtet ein und aktualisiert"| Programme[("Programme<br/>HK-Skript 1, HK-Skript 2, HK-Skript 3,HK*")]
     Installationsprogramm -->|"richtet ein und aktualisiert"| SysVar[("Systemvariablen<br/>HK1-*, HK2-*, HKG-Raum-*")]
 ```
 
 Ablauf im Detail:
 
-1. **Bei Installation/Konfiguration/Updates:** Die `HeizkalenderInstallation.exe` richtet die Programme (HK-Skript 1, HK-Skript 2, HK-Skript 3 und weitere HK-Skripte) sowie die Systemvariablen auf der CCU ein und hält sie aktuell.
+1. **Bei Installation/Konfiguration/Updates:** Der Installer richtet die Programme (HK-Skript 1, HK-Skript 2, HK-Skript 3 und weitere HK-Skripte) sowie die Systemvariablen auf der CCU ein und hält sie aktuell.
 2. **Stündlich:** `HK-Außentemperatur-Open-Meteo` aktualisiert die Außentemperatur in `HK2-Aussentemperatur`.
 3. **Alle 30 Minuten:** `HK-Skript 1_ChurchTools` liest die ChurchTools-Termine und schreibt sie in `HK1-Schaltliste`.
 4. **Alle 5 Minuten:** `HK-Skript 2` berechnet aus der Schaltliste (Skript 1), der Außentemperatur, den Systemvariablen und der aktuellen Raumtemperatur die Vorlaufzeiten.
@@ -133,24 +132,31 @@ Eine Zusammenfassung der Tools und eine Beschreibung ist [hier](/docs/tools/read
 
 ## Heizkalender-Installation
 
-Die `HeizkalenderInstallation.exe` ist ein Tool zur Einrichtung und Updates der Heizkalender Software auf einer CCU.
+Die Heizkalender-Installer für Windows und Linux richten den Heizkalender auf der CCU ein und aktualisieren ihn.
 Dieses Installationsprogramm ermöglicht die Neuinstallation oder auch Updates bestehender Installationen. Auch wenn Sie wenig Erfahrung mit Homematic haben, können Sie die Einrichtung bequem über die Programmoberfläche vornehmen. Das Installationsprogramm bietet eine benutzerfreundliche Oberfläche zur Konfiguration der Heizkalender, Einstellungen und Räume. Es unterstützt die Generierung von Skripten und notwendigen Systemvariablen, die in der HomeMatic CCU oder ähnlichen Systemen verwendet werden können.
 
 [Weitere Informationen und eine Anleitung finden sich hier.](/docs/heizkalender-installation/readme.md)
 
 ### Systemvoraussetzungen für die Heizkalender-Installation
 
-- Betriebssystem: Windows 10 oder höher
-- Die CCU muss in den Sicherheitseinstellungen den Zugriff auf die Remote Homematic-Script API erlauben. Hier muss entweder ein eingeschränkter Zugriff auf die benötigten Funktionen oder ein vollständiger Zugriff gewährt werden, damit die `HeizkalenderInstallation.exe` die notwendigen Skripte und Variablen erstellen kann.
+Laden Sie das passende Paket unter [Releases](https://github.com/xMRi/Homematic-Heizungskalender/releases) herunter. Lassen Sie die `.hsc`-Dateien nach dem Entpacken neben dem Installer. Eine separate Qt-Installation ist nicht erforderlich.
+
+- **Windows x64** – Entpacken Sie das ZIP-Archiv. Starten Sie `HeizkalenderInstallation.exe` (MFC, Windows 10 oder 11) oder `HeizkalenderInstallationQT.exe` (Qt, Windows 10 ab Version 1809 oder Windows 11).
+- **Linux x86_64 mit grafischer Oberfläche** – Entpacken Sie das Linux-Archiv (`.tar.gz`) und starten Sie `./HeizkalenderInstallationQT-x86_64.AppImage`. Ohne FUSE verwenden Sie `./HeizkalenderInstallationQT-x86_64.AppImage --appimage-extract-and-run`.
+
+Die Installer verwenden dieselben Skripte und CCU-Daten. Sie können bei einer bestehenden Installation ohne Migration zwischen MFC und Qt wechseln.
+
+Für die Verbindung zur CCU gelten folgende Voraussetzungen.
+
+- Die CCU muss in den Sicherheitseinstellungen den Zugriff auf die Remote Homematic-Script API erlauben. Hier muss entweder ein eingeschränkter Zugriff auf die benötigten Funktionen oder ein vollständiger Zugriff gewährt werden, damit der Installer die notwendigen Skripte und Variablen erstellen kann.
 - Ein Administrator-Benutzer und das zugehörige Kennwort müssen bekannt sein.
-- Der Zugriff erfolgt über das lokale Netzwerk auf die CCU. Alternativ kann der Zugriff auch über den  CloudMatic Fernzugriff erfolgen oder eine VPN-Lösung wie WireGuard oder Tailscale.
+- Der Zugriff erfolgt über das lokale Netzwerk auf die CCU. Alternativ kann der Zugriff auch über den CloudMatic-Fernzugriff erfolgen oder eine VPN-Lösung wie WireGuard oder Tailscale.
 - Die vorgegebenen HK-Skripte müssen unter ihren Originalnamen im Skriptverzeichnis liegen. Mit zusätzlichen Dateien nach dem Muster `Tool-*.hsc` kann der Installer [bereits eingerichtete Tools aktualisieren](docs/heizkalender-installation/readme.md#optionale-tools). Andere zusätzliche Dateien ignoriert er.
 - Um auf Ressourcen und externe Kalender zugreifen zu können, muss der Rechner mit dem Internet verbunden sein.
-- Eine lauffähige Kopie der `HeizkalenderInstallation.exe` liegt im Skripte-Verzeichnis.
 
 ## Lizenz
 
-Die `HeizkalenderInstallation.exe` ist freie Software.
+Die Heizkalender-Installer sind freie Software.
 
 - Copyright (C) 2026 by Martin Richter (xMRi-Software)
 

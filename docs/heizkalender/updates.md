@@ -6,7 +6,9 @@ Die Heizskripte tragen einen Datumsstand im Dateiheader. Verwenden Sie die Skrip
 
 Sichern Sie vor Änderungen die CCU-Konfiguration und notieren Sie individuelle Einstellungen.
 
-## Updates über `HeizkalenderInstallation.exe`
+## Updates mit dem Heizkalender-Installer
+
+Wählen Sie das [Installationspaket für Windows oder Linux](../heizkalender-installation/readme.md#systemvoraussetzungen). Ein Wechsel zwischen MFC und Qt erfordert keine Migration der CCU-Daten.
 
 Der Installer aktualisiert die unterstützten Skripte, Systemvariablen und Programme anhand seiner einkompilierten Metaskripte. Die separat gepflegten manuellen Init-Skripte sind nicht seine Datenquelle. Prüfen Sie daher, ob der verwendete Installerstand die benötigten Anpassungen bereits enthält. Siehe [Installer-Anleitung](../heizkalender-installation/readme.md).
 

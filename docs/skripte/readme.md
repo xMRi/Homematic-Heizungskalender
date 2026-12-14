@@ -10,12 +10,11 @@ Die optionalen Systemvariablen `Tool-Reboot`, `Tool-Nach-dem-Reboot` und
 `Tool-Heizgruppen-Modus-Zurücksetzen` sind in der
 [Tools-Dokumentation](../tools/readme.md#optionale-systemvariablen-anlegen) beschrieben.
 
-## HeizkalenderInstallation.exe
+## Heizkalender-Installer für Windows und Linux
 
-Die HeizkalenderInstallation.exe dient zur Installation und Einrichtung der verschiedenen Skriptvarianten. Dieses Programm kann bestehende Installationen aktualisieren oder kann einfach neue Installationen erzeugen.
+Mit dem [Installer für Windows oder Linux](../heizkalender-installation/readme.md#systemvoraussetzungen) können Sie den Heizkalender einrichten und bestehende Installationen aktualisieren.
 
-Das Programm legt dazu die notwendigen Skripte und Systemvariablen an. Die notwendigen passenden Skripte müssen dazu im Programmverzeichnis liegen.
-Die folgenden Skripte werden dabei zwingend benötigt und müssen im Programmverzeichnis liegen, auch wenn diese evtl. nicht benutzt werden:
+Der Installer legt die Programme und Systemvariablen auf der CCU an. Lassen Sie alle folgenden Skripte neben dem Installer oder wählen Sie beim Verbinden das vollständige Skriptverzeichnis. Auch ungenutzte Varianten müssen dort vorhanden sein.
 
 - HK-Außentemperatur-Open-Meteo
 - HK-Heizkurvenkontrolle
@@ -33,7 +32,7 @@ Die komplette [Dokumentation für die `HeizkalenderInstallation.exe`](../heizkal
 ## Skripte zur Initialisierung
 
 > [!WARNING]
-> __Wenn die `HeizkalenderInstallation.exe` verwendet wird, müssen die nachfolgenden Skripte für die Installation nicht benutzt werden!__
+> __Wenn der Installer verwendet wird, müssen die nachfolgenden Skripte für die Installation nicht benutzt werden!__
 >
 > _Die Dokumentation dient nur zur Erklärung der Skript-Grundlagen und wenn es notwendig sein sollte, dass eine manuelle Installation erfolgen muss._
 
@@ -75,7 +74,7 @@ Dieses Skript dient zum Anlegen aller Systemvariablen um Termine aus den Ressour
 Die lokalen Zugangsvorgaben im Init-Skript heißen `gemeindeName` (Subdomain, beispielsweise `xyz`) und `loginToken`. Bereits gefüllte Systemvariablen für Gemeindename und Token haben Vorrang; lokale Vorgaben befüllen nur leere Zugangsdatenvariablen. Mit vollständigen Zugangsdaten kann das Skript eine noch leere `HK1-R-Liste` aus den ChurchTools-Ressourcen aufbauen und fehlende Raum-Systemvariablen anlegen. Ist `HK1-R-Liste` bereits gefüllt, wird dieser Ressourcenabruf übersprungen. Die Einrichtung muss dafür nicht erneut durchgeführt werden, nur weil ein Skriptkommentar oder Verkettungsoperator bereinigt wurde.
 
 Die optionale Variable `HK1-Sonderbefehle-Sperren` wird bewusst nicht vom
-Windows-Installer angelegt. Wer Sonderbefehle sperren möchte, kann sie über
+Installer angelegt. Wer Sonderbefehle sperren möchte, kann sie über
 dieses manuelle Init-Skript einrichten oder in der CCU-WebUI als Logikvariable
 mit dem Wert Wahr anlegen. Ein vorhandener Installationspräfix ist zu beachten.
 Ein erneuter Init-Lauf überschreibt bereits vorhandene Werte nicht. Das übrige
@@ -147,7 +146,7 @@ startet kein CCU-Programm und schaltet keine Heizung.
 | [HK4-Log](../heizkalender/entwickler.md#hk4-log) | Zeichenkette, leer und protokolliert |
 | [HK4-Logging](../heizkalender/entwickler.md#hk4-logging) | Logik, TRUE für eingeschaltetes Logging |
 
-Der Windows-Installer richtet diese Variablen derzeit nicht ein. Eine
+Der Installer richtet diese Variablen derzeit nicht ein. Eine
 entsprechende Erweiterung bleibt ein gesonderter Pflegeauftrag.
 
 ### HK-Init-Variablen Logging.hsc
@@ -195,7 +194,7 @@ Sicherungs-, Wetter- oder Kalenderverhalten. Gleichlautende bereits gesetzte
 Alarme werden nicht erneut gesetzt. Ein späterer Erfolg setzt sie nicht
 automatisch zurück. Die Quittierung und verbleibenden Grenzen sind in der
 [Entwicklerdokumentation](../heizkalender/entwickler.md#wiederholungen-und-quittierung)
-beschrieben. Der aktuelle Windows-Installer richtet die vier Standardalarmvariablen
+beschrieben. Der aktuelle Installer richtet die vier Standardalarmvariablen
 ein. Der zusätzliche Frostschutzalarm `HK-Alarm-Frostschutz` gehört zur
 eigenen Skript-4-Initialisierung, nicht zu dieser gemeinsamen Initialisierung.
 
@@ -209,7 +208,7 @@ abzustimmen; diese Änderung passt keine Installer-Dateien an.
 ## Skripte zum Einlesen der Termindaten aus diversen Quellen
 
 > [!WARNING]
-> __Wenn die `HeizkalenderInstallation.exe` verwendet wird, müssen die nachfolgenden Skripte für die Installation nicht installiert werden! Das Installationsprogramm führt alle notwendigen Operationen durch.__
+> __Wenn der Installer verwendet wird, müssen die nachfolgenden Skripte für die Installation nicht installiert werden! Das Installationsprogramm führt alle notwendigen Operationen durch.__
 >
 > _Die Dokumentation dient nur zur Erklärung der Skript-Grundlagen und wenn es notwendig sein sollte, dass eine manuelle Installation erfolgen muss._
 
@@ -294,7 +293,7 @@ __Prüfstand:__ Der kleinere Korrekturumfang wird anhand gezielter lokaler Quell
 ## Schaltskript
 
 > [!WARNING]
-> __Wenn die `HeizkalenderInstallation.exe` verwendet wird, müssen die nachfolgenden Skripte für die Installation nicht installiert werden! Das Installationsprogramm führt alle notwendigen Operationen durch.__
+> __Wenn der Installer verwendet wird, müssen die nachfolgenden Skripte für die Installation nicht installiert werden! Das Installationsprogramm führt alle notwendigen Operationen durch.__
 >
 > _Die Dokumentation dient nur zur Erklärung der Skript-Grundlagen und wenn es notwendig sein sollte, dass eine manuelle Installation erfolgen muss._
 
@@ -372,7 +371,7 @@ zu deaktivieren entfernt keine vorhandenen Anforderungen.
 ## Sonstige Skripte
 
 > [!WARNING]
-> __Wenn die `HeizkalenderInstallation.exe` verwendet wird, müssen die nachfolgenden Skripte für die Installation nicht installiert werden! Das Installationsprogramm führt alle notwendigen Operationen durch.__
+> __Wenn der Installer verwendet wird, müssen die nachfolgenden Skripte für die Installation nicht installiert werden! Das Installationsprogramm führt alle notwendigen Operationen durch.__
 >
 > _Die Dokumentation dient nur zur Erklärung der Skript-Grundlagen und wenn es notwendig sein sollte, dass eine manuelle Installation erfolgen muss._
 
@@ -411,7 +410,7 @@ Das Skript schreibt folgende Variablen:
 
 #### HK2-Aussentemperatur-Abrufzeit
 
-Die optionale Variable hat den Typ __Zeichenkette__ und einen leeren Startwert; die Archivierung ist standardmäßig ausgeschaltet. Sie ist in `Skripte/HK-Init-Skript 2+3.hsc` enthalten. Das Init-Skript legt sie bei manueller Ausführung an, sofern sie noch fehlt, und lässt bereits vorhandene Variablen unverändert. Der Windows-Installer bleibt unverändert; die Anpassung muss mit der Installerpflege abgestimmt werden.
+Die optionale Variable hat den Typ __Zeichenkette__ und einen leeren Startwert; die Archivierung ist standardmäßig ausgeschaltet. Sie ist in `Skripte/HK-Init-Skript 2+3.hsc` enthalten. Das Init-Skript legt sie bei manueller Ausführung an, sofern sie noch fehlt, und lässt bereits vorhandene Variablen unverändert. Der Installer bleibt unverändert; die Anpassung muss mit der Installerpflege abgestimmt werden.
 
 Alternativ kann die Variable in der CCU-WebUI unter __Einstellungen > Systemvariable__ mit dem Namen `HK2-Aussentemperatur-Abrufzeit`, dem Typ __Zeichenkette__ und zunächst leerem Inhalt angelegt werden. Bei einem konfigurierten Skriptpräfix dieses dem Namen voranstellen.
 

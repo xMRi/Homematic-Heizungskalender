@@ -12,13 +12,13 @@ Skript 1 liest den Termin und die gebuchte Raumressource aus ChurchTools. Skript
 
 - **CCU:** Lernen Sie die Thermostate an und fassen Sie die Geräte des Gemeindesaals in einer Heizgruppe zusammen. Prüfen Sie in der WebUI, ob Sie deren Solltemperatur ändern können. [CCU einrichten](ccu-einrichten.md)
 - **ChurchTools:** Der Gemeindesaal muss als buchbare Ressource vorhanden sein. Halten Sie die Subdomain und den Login-Token eines Benutzers mit Leserechten für Kalender und Ressourcen bereit. [ChurchTools-Zugang vorbereiten](kalender-einrichten.md#churchtools)
-- **Windows-PC:** Laden Sie das [aktuelle Release](https://github.com/xMRi/Homematic-Heizungskalender/releases/latest) herunter und entpacken Sie es. Lassen Sie `HeizkalenderInstallation.exe` und die zugehörigen Skripte im selben Verzeichnis. Sie benötigen die Adresse der CCU und einen Administratorzugang. Geben Sie die Remote Homematic-Script API für den Installations-PC frei und erstellen Sie vor der Installation ein CCU-Backup. [CCU für die Installation vorbereiten](../heizkalender-installation/readme.md#vorbereiten-der-ccu)
+- **Windows oder Linux:** Laden Sie das [passende Installationspaket](../heizkalender-installation/readme.md#systemvoraussetzungen) herunter und entpacken Sie es vollständig. Lassen Sie die Skripte neben dem Installer. Sie benötigen die Adresse der CCU und einen Administratorzugang. Geben Sie die Remote Homematic-Script API für den Installations-PC frei und erstellen Sie vor der Installation ein CCU-Backup. [CCU für die Installation vorbereiten](../heizkalender-installation/readme.md#vorbereiten-der-ccu)
 
 Das Heizkalender-Addon ist für dieses Beispiel optional. Die nachfolgenden Prüfungen können Sie direkt in der WebUI durchführen.
 
 ## 2. Raum und Heizgruppe zuordnen
 
-1. Starten Sie `HeizkalenderInstallation.exe`, geben Sie die Verbindungsdaten ein und wählen Sie **Verbinden mit der CCU**.
+1. Starten Sie unter Windows den MFC- oder Qt-Installer und unter Linux das Qt-AppImage. Geben Sie die Verbindungsdaten ein und wählen Sie **Verbinden mit der CCU**.
 2. Wählen Sie **ChurchTools** als Ressourcenquelle und geben Sie die Zugangsdaten ein. Klicken Sie auf **Ressourcen / Räume einlesen**.
 3. Prüfen Sie unter **Kalenderzuordnung**, ob die ChurchTools-Ressource *Gemeindesaal* dem Heizkalender-Raum *Gemeindesaal* zugeordnet ist. Diese Zuordnung entscheidet, welcher Raum auf die Buchung reagiert.
 4. Öffnen Sie unter **Räume** den Gemeindesaal. Wählen Sie den Modus **Heizen** und unter **Thermostat-Aktor/Kanal** die Heizgruppe des Saals. Legen Sie die Grundtemperatur für die unbelegte Zeit und die Zieltemperatur für Veranstaltungen fest, beispielsweise 15 °C und 20 °C.

@@ -17,6 +17,7 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ### Geändert
 
+- SetupQt: Temporäre vcpkg-Buildordner nach erfolgreicher Installation automatisch entfernen.
 - Addon-Version für die korrigierte Schaltzielanzeige von 0.14.1 auf 0.14.2 erhöht.
 
 ### Behoben

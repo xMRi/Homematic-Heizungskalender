@@ -51,6 +51,8 @@ vcpkg nutzt verfügbare Binärpakete und baut fehlende Abhängigkeiten aus den Q
 
 ### Wartung
 
+- Nach erfolgreicher Installation oder Aktualisierung und Prüfung der Qt-Pakete entfernt das Setup die Arbeitsordner `vcpkg\blds` und `vcpkg\pkgs` unter `QtStaticTools`. Die installierten Bibliotheken, Werkzeuge und der Paketstatus bleiben erhalten.
+
 - Die Installation liegt unter `%LOCALAPPDATA%\Heizkalender\QtStaticTools`. Beide statischen Konfigurationen nutzen sie gemeinsam. Ein Branchwechsel oder das Bereinigen der Anwendung entfernt sie nicht.
 - F7 startet keine Installation von vcpkg-Paketen. Bei geändertem Manifest stoppt die Konfiguration mit einem Hinweis auf `.\SetupQt.cmd --update`. Dieses Kommando kann Pakete neu kompilieren. Vor einem Update alle laufenden Builds beenden.
 - Für eine Ersteinrichtung nur aus dem lokalen vcpkg-Binärspeicher dient `.\SetupQt.cmd --cache-only`. Ohne passenden Cache bricht es ab. Für einen anderen Rechner ist der Export zuverlässiger, da vcpkg auch die Versionen seiner Werkzeuge in die Paketkennung einbezieht.

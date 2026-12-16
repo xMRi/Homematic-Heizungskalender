@@ -154,11 +154,15 @@ class Termine(unittest.TestCase):
         self.assertEqual(len(empty), int(not counts))
         self.assertEqual(root.find(id="hk-termine-filter"), [])
         self.assertEqual(root.find("fieldset"), [])
-        temperatures = [p for p in root.find("p") if "hk-hint" in p.attrs.get("class", "").split()]
-        self.assertEqual(len(temperatures), int(hint))
-        explanations = [div for div in root.find("div")
-                        if "hk-hint" in div.attrs.get("class", "").split()]
-        self.assertEqual(len(explanations), int(bool(counts)))
+        # Beide Hinweise verwenden dieselbe Vorlage mit einem eigenen Textbereich.
+        notes = [div for div in root.find("div") if "hk-alert-hint" in div.attrs.get("class", "").split()]
+        self.assertEqual(len(notes), int(hint) + int(bool(counts)))
+        for note in notes:
+            self.assertEqual(note.attrs.get("role"), "note")
+            bodies = [div for div in note.find("div") if "hk-alert-body" in div.attrs.get("class", "").split()]
+            self.assertEqual(len(bodies), 1)
+        temperatures = notes[:int(hint)]
+        explanations = notes[int(hint):]
         # Tiefensuche bewahrt Dokumentreihenfolge trotz Scrollhülle der Tabelle.
         document_nodes = root.find()
         preceding = (tables or empty)[0]
@@ -170,7 +174,7 @@ class Termine(unittest.TestCase):
             self.assertLess(document_nodes.index(temperatures[0]), document_nodes.index(preceding))
             self.assertIn("Außentemperatur", temperatures[0].text())
             self.assertNotIn("Die Spalten", temperatures[0].text())
-            self.assertEqual(temperatures[0].find("div"), [])
+            self.assertEqual(temperatures[0].find("p"), [])
         if explanations:
             self.assertIn("Die Spalten", explanations[0].text())
             self.assertIn("Vorlauf", explanations[0].text())

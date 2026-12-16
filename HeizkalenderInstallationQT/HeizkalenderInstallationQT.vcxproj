@@ -65,7 +65,7 @@
     <ClInclude Include="WGetEngine.h" />
     <ResourceCompile Include="app.rc" />
     <None Include="SyncResources.ps1" />
-    <None Include="res\Create_HK-Außentemperatur-Open-Meteo.hsc" />
+    <None Include="res\Create_HK-Aussentemperatur-Open-Meteo.hsc" />
     <None Include="res\Create_HK-Heizkurvenkontrolle.hsc" />
     <None Include="res\Create_HK-Skript 1.hsc" />
     <None Include="res\Create_HK-Skript 2.hsc" />

@@ -64,6 +64,8 @@ void ScriptEngine::execute(QByteArray const& script, Completion complete)
 							 .arg(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()));
 			return;
 		}
+		// ReGa hängt an die Skriptausgabe einen XML-Block an. Auch bei HTTP 200
+		// kann das Skript abgebrochen sein. Deshalb beide Ausgabemarken prüfen.
 		auto body = reply->readAll();
 		auto const xml =
 			body.toLower().lastIndexOf("<xml><exec>/rega.exe</exec><sessionid></sessionid><httpuseragent>user-agent:");

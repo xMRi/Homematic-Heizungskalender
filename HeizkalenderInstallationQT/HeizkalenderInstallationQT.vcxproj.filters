@@ -55,7 +55,7 @@
     <None Include="SysVars.hsc">
       <Filter>HSC-Skripte</Filter>
     </None>
-    <None Include="res\Create_HK-Außentemperatur-Open-Meteo.hsc">
+    <None Include="res\Create_HK-Aussentemperatur-Open-Meteo.hsc">
       <Filter>HSC-Skripte</Filter>
     </None>
     <None Include="res\Create_HK-Heizkurvenkontrolle.hsc">

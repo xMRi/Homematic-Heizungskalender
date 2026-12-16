@@ -160,6 +160,8 @@ QStringList AnalyseRoomData(InstallationOptions& options, CListSystemVariables& 
 	{
 		for (auto& key : pair.second.m_lstRaeume)
 		{
+			// Verweisen mehrere Ressourcen auf denselben Raum, muss jede Zuordnung
+			// denselben korrigierten Namen erhalten, auch bei einem Namenskonflikt.
 			if (corrections.contains(key))
 			{
 				key = corrections.value(key);
@@ -477,7 +479,9 @@ static QString planPrograms(InstallationOptions const& options, InstallationPlan
 		code.replace("string vrp=\"\";", "string vrp=" + regaString(options.prefix) + ";");
 		// Zum Anlegen werden auch die Auslöser benötigt. Beim Update bleibt das vorhandene Programm erhalten.
 		bool const recreate = update.action != ProgramUpdate::Update;
-		QFile tmpl(recreate ? ":/installer/Create_" + base + ".hsc" : ":/UpdateProgram.hsc");
+		// Nur die interne Vorlage verwendet ss. Programmname und externe Skriptdatei behalten das ß.
+		auto const templateName = QString(base).replace("ß", "ss");
+		QFile tmpl(recreate ? ":/installer/Create_" + templateName + ".hsc" : ":/UpdateProgram.hsc");
 		if (!tmpl.open(QIODevice::ReadOnly))
 			return "Programmvorlage fehlt: " + tmpl.fileName();
 		QString statement = decoded(tmpl.readAll());
@@ -793,6 +797,8 @@ QString buildInstallationPlan(InstallationOptions const& options, CListPrograms 
 			{
 				if (room && v.m_dataType == DataType::ivtString)
 				{
+					// Während der Bearbeitung kann Skript 3 den Raum geschaltet haben.
+					// Feld 0 deshalb erst auf der CCU lesen und nur die Konfiguration dahinter ersetzen.
 					auto const separatorPos = v.m_strContent.indexOf(';');
 					if (separatorPos < 0)
 						return "Ungültiger Raumwert: " + name;

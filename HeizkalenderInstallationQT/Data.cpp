@@ -225,6 +225,8 @@ CMapRaumListe LoadRoomMapFromSysVars(CListSystemVariables const& vars, QString c
 	auto const groups = vars.value(prefix + "HK2-HKG-Liste").m_strContent.split(';');
 	for (int i = 0; i < ids.size(); ++i)
 	{
+		// Die Position in HK1-R-Liste verbindet die Ressource mit ihrer Raumgruppe
+		// in HK2-HKG-Liste. Erst nach dem Zuordnen darf die Anzeige umsortiert werden.
 		auto const id = ids[i].section('=', 0, 0);
 		if (id.isEmpty())
 			continue;

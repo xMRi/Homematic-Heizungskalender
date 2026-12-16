@@ -142,6 +142,7 @@ namespace
 				{
 					if (device.IsActualTemperature())
 						sensors << channel;
+					// Der Sollwert-Datenpunkt bestimmt den Gerätetyp für das Heizskript.
 					if (dp == "SET_POINT_TEMPERATURE")
 						heaters[channel] = "IP";
 					if (dp == "SET_TEMPERATURE")
@@ -399,7 +400,6 @@ void InstallationDialog::appendRoom(CDataSystemVariable const& variable, QString
 		auto* item = new QTableWidgetItem(values[col]);
 		if (col >= 2 && col <= 6)
 			item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
-		item->setToolTip(values[col]);
 		roomList.setItem(row, col, item);
 	}
 }

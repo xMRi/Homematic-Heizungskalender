@@ -127,7 +127,7 @@ In dieser rein statischen Projektmappe entsprechen **Debug | x64** und **Release
 
 Die Anwendung liegt je nach Konfiguration in `out\vs-static\Debug` oder `out\vs-static\Release`. Die Qt-Bibliotheken sind statisch verlinkt. Die CCU-Skripte bleiben separate Dateien. Für den lokalen Start kopiert CMake die vorhandenen HSC-Dateien aus `..\Skripte` nach dem Linken neben die EXE. Ein anderes Verzeichnis beim Start mit `-skripte:<Pfad>` angeben. Skriptänderungen erfordern keinen neuen Build. Die aktualisierten Dateien im gewählten Skriptordner bereitstellen.
 
-Beispielsweise enthält `res\Create_HK-Außentemperatur-Open-Meteo.hsc` die interne Vorlage zum Anlegen des Programms. Den eigentlichen Programmcode liest der Installer aus der externen Datei `HK-Außentemperatur-Open-Meteo.hsc`.
+Beispielsweise enthält `res\Create_HK-Aussentemperatur-Open-Meteo.hsc` die interne Vorlage zum Anlegen des Programms. Den eigentlichen Programmcode liest der Installer aus der externen Datei `HK-Außentemperatur-Open-Meteo.hsc`.
 
 Für den Build ohne Öffnen der IDE in der Developer PowerShell
 

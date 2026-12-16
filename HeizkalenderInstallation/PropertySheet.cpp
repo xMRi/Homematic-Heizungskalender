@@ -1524,7 +1524,14 @@ static int CALLBACK SortFunc(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort)
 	if (lParamSort==CPageResources::COL_ID)
 		return ::StrCmpLogicalW(pData1->first,pData2->first);
 	else if (lParamSort==CPageResources::COL_NAME)
-		return ::StrCmpLogicalW(pData1->second.m_strResourceName,pData2->second.m_strResourceName);
+	{
+		// Fehlt der Ressourcenname, dient die ID als Sortierschlüssel.
+		auto const& name1 = pData1->second.m_strResourceName;
+		auto const& name2 = pData2->second.m_strResourceName;
+		int const order = ::StrCmpLogicalW(name1.IsEmpty() ? pData1->first : name1,
+										  name2.IsEmpty() ? pData2->first : name2);
+		return order != 0 ? order : ::StrCmpLogicalW(pData1->first, pData2->first);
+	}
 	else 
 		return ::StrCmpLogicalW(ListToString(pData1->second.m_lstRaeume,_T(";")), ListToString(pData2->second.m_lstRaeume,_T(";")));
 }
@@ -1554,7 +1561,7 @@ void CPageResources::DoDataExchange(CDataExchange* pDX)
 				m_lcData.SetItemText(n, COL_ROOMS, strRaeume);
 			}
 		}
-		m_lcData.SortItems(SortFunc, COL_ID);
+		m_lcData.SortItems(SortFunc, COL_NAME);
 	}
 
 	DDX_Control(pDX, IDC_LC_DATA, m_lcData);

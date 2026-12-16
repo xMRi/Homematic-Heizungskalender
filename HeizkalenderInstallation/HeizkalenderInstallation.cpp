@@ -1740,6 +1740,10 @@ void CHeizkalenderInstallationApp::UpdateCCU()
 				// Wir brauchen jetzt ein kom,plettes Script um ein Programm anzulegen.
 				auto strProgName = _T("Create_") + RemovePrefix(p.m_strName);
 				strProgName.Replace(_T(" "), _T("_"));
+				// Beide Installer verwenden für die interne Vorlage ss, damit der Qt-Ressourcencompiler
+				// kein ß in die generierten Kommentare schreibt (MSVC C4828). Der CCU-Programmname
+				// und der Dateiname des externen Skripts behalten das ß.
+				strProgName.Replace(_T("ß"), _T("ss"));
 
 				// Baue den Namen für die Ressource auf.
 				CStringA strUpdateTemplate;

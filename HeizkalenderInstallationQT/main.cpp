@@ -478,7 +478,18 @@ private:
 			}
 			setEnabled(true);
 			openInstallation(m_lstSysVars, m_lstPrograms, false);
-			status.setText(QString("CCU-Daten geladen · %1 Programme").arg(scoped(m_lstPrograms, true).size()));
+			// Den eingelesenen Bestand zählen, bevor neu vorgeschlagene Räume und Variablen hinzukommen.
+			// Die Variablen wurden bereits nach Präfix gefiltert, die Programme liegen vollständig vor.
+			auto const roomPrefix = options.prefix + "HKG-Raum-";
+			int rooms = 0;
+			for (auto it = m_lstSysVars.cbegin(); it != m_lstSysVars.cend(); ++it)
+				if (it.key().startsWith(roomPrefix))
+					++rooms;
+			status.setText(QString("CCU-Daten geladen - %1 Kalenderressourcen - %2 Programme - %3 Räume - %4 Systemvariablen")
+							   .arg(LoadRoomMapFromSysVars(m_lstSysVars, options.prefix).size())
+							   .arg(scoped(m_lstPrograms, true).size())
+							   .arg(rooms)
+							   .arg(m_lstSysVars.size()));
 			rememberConnection();
 			setConnected(true);
 			if (exportPrograms)

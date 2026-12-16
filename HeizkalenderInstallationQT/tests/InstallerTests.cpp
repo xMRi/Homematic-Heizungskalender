@@ -293,13 +293,23 @@ static void TestRoomDialog(QString const& directory)
 	dialog.options.directory = directory;
 	dialog.options.mode = "ChurchTools";
 	auto vars = variableDefaults(dialog.options);
-	vars["HK1-R-Liste"].SetContent("1=Saal");
+	vars["HK1-R-Liste"].SetContent("1=Saal;2=Zentral;3=Archiv;Büro");
 	vars["HK2-HKG-Liste"].SetContent("HKG-Raum-Saal");
 	auto& room = vars["HKG-Raum-Saal"];
 	room.InitNeuerRaum("HKG-Raum-Saal", "HKG-Raum-");
 	room.SetContent("0;S;SW;20;0;30;Licht;Pumpe");
 	dialog.openInstallation(vars, {}, true);
 	CHECK(dialog.navigation.item(4)->flags().testFlag(Qt::ItemIsEnabled));
+	// Die Anzeige nach Namen (ersatzweise ID) sortieren, die gespeicherte Zuordnung bleibt bei ID 1.
+	QTableWidget* calendar = nullptr;
+	for (auto* candidate : dialog.findChildren<QTableWidget*>())
+		if (candidate->columnCount() == 3 && candidate->horizontalHeaderItem(0)->text() == "Id")
+			calendar = candidate;
+	CHECK(calendar && calendar->rowCount() == 4);
+	CHECK(calendar->item(0, 0)->text() == "3");
+	CHECK(calendar->item(1, 0)->text() == "Büro" && calendar->item(1, 1)->text().isEmpty());
+	CHECK(calendar->item(2, 0)->text() == "1" && calendar->item(2, 2)->text() == "Saal");
+	CHECK(calendar->item(3, 0)->text() == "2");
 	dialog.navigation.setCurrentRow(4);
 	QTableWidget* table = nullptr;
 	for (auto* candidate : dialog.findChildren<QTableWidget*>())

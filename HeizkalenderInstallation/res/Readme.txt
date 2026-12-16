@@ -26,7 +26,7 @@ SYSVARS-InitValues.txt
 	Hier werden alle Variablen aufgeführt, die wir nutzen, also alle Variablen aus allen
 	Init-Skripten.
 
-Create_HK-Außentemperatur_Open_Meteo
+Create_HK-Aussentemperatur-Open-Meteo
 Create_HK-Heizkurvenkontrolle		
 Create_HK-Skript_1					
 Create_HK-Skript_2					

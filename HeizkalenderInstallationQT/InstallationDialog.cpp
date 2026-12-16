@@ -37,9 +37,32 @@ public:
 	}
 };
 
+// Erst beim Überfahren der Zelle messen. So werden auch geänderte Spaltenbreiten berücksichtigt.
+class CellToolTipDelegate : public QStyledItemDelegate
+{
+public:
+	using QStyledItemDelegate::QStyledItemDelegate;
+
+	bool helpEvent(QHelpEvent* event, QAbstractItemView* view, QStyleOptionViewItem const& option,
+				   QModelIndex const& index) override
+	{
+		// Eigene Hinweise wie die Fehlerbeschreibung eines Skripts haben Vorrang.
+		if (event->type() != QEvent::ToolTip || index.data(Qt::ToolTipRole).isValid())
+			return QStyledItemDelegate::helpEvent(event, view, option, index);
+
+		auto const text = index.data().toString();
+		if (sizeHint(option, index).width() > option.rect.width() || text.contains('\n'))
+			QToolTip::showText(event->globalPos(), Qt::convertFromPlainText(text), view->viewport(), option.rect);
+		else
+			QToolTip::hideText();
+		return true;
+	}
+};
+
 // Die Spalten für eine schreibgeschützte Liste mit zeilenweiser Auswahl einrichten.
 static void columns(QTableWidget& table, QStringList titles, QList<int> widths)
 {
+	table.setItemDelegate(new CellToolTipDelegate(&table));
 	table.setColumnCount(titles.size());
 	table.setHorizontalHeaderLabels(titles);
 	table.setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -381,6 +404,7 @@ InstallationDialog::InstallationDialog()
 										 consequence + "\n\nKalendermodus wirklich wechseln?",
 										 QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
 				{
+					// Die abgebrochene Auswahl ohne erneute Rückfrage zurücksetzen.
 					QSignalBlocker blocker(&mode);
 					mode.setCurrentText(previous);
 					return;
@@ -498,6 +522,8 @@ void InstallationDialog::closeInstallation()
 // Den eingelesenen Stand übernehmen, den Kalendermodus bestimmen und die Seiten zur Bearbeitung freigeben.
 void InstallationDialog::openInstallation(CListSystemVariables vars, CListPrograms progs, bool simulate)
 {
+	// Den ursprünglichen CCU-Stand für den späteren Vergleich aufheben.
+	// Alle Eingaben und automatischen Korrekturen betreffen nur die Arbeitskopie desired.
 	variables = std::move(vars);
 	programs = std::move(progs);
 	simulation = simulate;
@@ -509,6 +535,7 @@ void InstallationDialog::openInstallation(CListSystemVariables vars, CListProgra
 		modeStatus.setText("Neue Installation");
 	else
 		modeStatus.setText("Kalendermodus nicht eindeutig. Bitte Modus auswählen.");
+	// Die Modusauswahl würde reload() auslösen, bevor alle Einstellungen übernommen sind.
 	QSignalBlocker blocker(&mode);
 	mode.setCurrentIndex(mode.findText(detected));
 	path.setText(options.directory);
@@ -570,6 +597,7 @@ void InstallationDialog::reload()
 		it.value()->setText(value);
 		if (credentials->indexOf(it.value()) >= 0)
 		{
+			// Das Kürzel im Variablennamen bestimmt, welche Zugangsdaten der Kalender benötigt.
 			QString const family = it.key().section('-', 1, 1);
 			bool const visible = (family == "CT" && options.mode == "ChurchTools") ||
 								 (family == "CD" && options.mode.startsWith("ChurchDesk")) ||
@@ -588,6 +616,8 @@ void InstallationDialog::reload()
 		QSignalBlocker blocker(it.value());
 		it.value()->setValue(desired.value(options.prefix + it.key()).m_strContent.toDouble());
 	}
+	// Die Stützpunkte stehen gemeinsam in einer Systemvariablen. Erst nach dem Laden
+	// aller Felder dürfen Änderungen die gesamte Kurve zurückschreiben.
 	auto const values = desired.value(options.prefix + "HK2-Kurve").m_strContent.split(';');
 	for (int i = 0; i < curve.size(); ++i)
 	{
@@ -643,7 +673,8 @@ void InstallationDialog::refreshPrograms()
 			info = "Gesperrt (Downgrade)";
 		appendRow(programList,
 				  {it.key(), update.installed.toString("dd.MM.yyyy"), update.available.toString("dd.MM.yyyy"), info});
-		programList.item(programList.rowCount() - 1, 3)->setToolTip(update.error.isEmpty() ? info : update.error);
+		if (!update.error.isEmpty())
+			programList.item(programList.rowCount() - 1, 3)->setToolTip(update.error);
 		if (!update.code.isEmpty() && programs.contains(it.key()))
 			programList.item(programList.rowCount() - 1, 0)->setData(Qt::UserRole, update.code);
 	}
@@ -792,6 +823,8 @@ void InstallationDialog::refreshTables()
 			continue;
 		}
 		QString info;
+		// Bei umbenannten Räumen steht im CCU-Bestand noch der alte Name.
+		// Ein Typwechsel erfordert dagegen das Löschen und Neuanlegen der Variablen.
 		if (v.m_bModifiedName || options.roomChanges.values().contains(name))
 			info = "Umbenannt";
 		else if (!variables.contains(options.roomChanges.key(name, name)))
@@ -822,9 +855,14 @@ void InstallationDialog::refreshTables()
 		assignments.insertRow(row);
 		assignments.setItem(row, 0, new ResourceItem(id));
 		assignments.setItem(row, 1, new ResourceItem(entry.m_strResourceName));
+		// Den Ersatzschlüssel nur zum Sortieren verwenden. Ein fehlender Name bleibt beim Speichern leer.
+		if (entry.m_strResourceName.trimmed().isEmpty())
+			assignments.item(row, 1)->setData(Qt::UserRole, id);
 		assignments.setItem(row, 2, new ResourceItem(labels.join("; ")));
-		assignments.item(assignments.rowCount() - 1, 2)->setData(Qt::UserRole, entry.m_lstRaeume.join('+'));
+		// Die Anzeige ohne Präfix genügt dem Benutzer. Zum Speichern brauchen wir die vollständigen Namen.
+		assignments.item(row, 2)->setData(Qt::UserRole, entry.m_lstRaeume.join('+'));
 	}
+	assignments.sortItems(1, Qt::AscendingOrder);
 }
 
 // Die Antwort beider Kalenderdienste über denselben Raumabgleich verarbeiten.
@@ -869,6 +907,7 @@ void InstallationDialog::readResources()
 	int const request = ++resourceRequest;
 	auto done = [this, request](QMap<int, QString> result, QString error)
 	{
+		// Nach einem neuen Abruf oder dem Trennen der Verbindung ist die alte Antwort hinfällig.
 		if (request != resourceRequest)
 			return;
 		if (!error.isEmpty())
@@ -909,6 +948,7 @@ void InstallationDialog::saveAssignments()
 {
 	CMapRaumListe rooms;
 	auto const selected = assignments.currentRow();
+	// Nach dem Neuaufbau kann dieselbe Ressource in einer anderen Zeile stehen.
 	auto const selectedId = selected >= 0 ? assignments.item(selected, 0)->text() : QString{};
 	for (int row = 0; row < assignments.rowCount(); ++row)
 	{
@@ -974,6 +1014,7 @@ void InstallationDialog::assignRooms()
 	dialog.setWindowTitle("Raumzuordnung für " + id + " " + assignments.item(row, 1)->text());
 	auto* layout = new QVBoxLayout(&dialog);
 	auto* list = new QListWidget;
+	list->setItemDelegate(new CellToolTipDelegate(list));
 	layout->addWidget(list);
 	for (auto it = desired.cbegin(); it != desired.cend(); ++it)
 	{

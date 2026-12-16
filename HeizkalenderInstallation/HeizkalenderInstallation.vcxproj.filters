@@ -120,7 +120,7 @@
     <None Include="res\HeizkalenderInstallation.rc2">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="res\Create_HK-Außentemperatur-Open-Meteo.hsc">
+    <None Include="res\Create_HK-Aussentemperatur-Open-Meteo.hsc">
       <Filter>Resource Files</Filter>
     </None>
     <None Include="res\Create_HK-Heizkurvenkontrolle.hsc">

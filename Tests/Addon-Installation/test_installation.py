@@ -197,7 +197,8 @@ exec "{real}" "$@"
         # Zweiter echter Bau mit shasum-Fallback, ohne sha256sum im PATH.
         tools = self.area / 'build-bin'
         tools.mkdir()
-        for cmd in ('sh', 'dirname', 'cat', 'chmod', 'mkdir', 'mktemp', 'rm', 'tar', 'find', 'sort', 'shasum', 'du', 'cut'):
+        for cmd in ('sh', 'dirname', 'cat', 'chmod', 'mkdir', 'mktemp', 'rm', 'tar',
+                    'gzip', 'find', 'sort', 'shasum', 'du', 'cut'):
             tools.joinpath(cmd).symlink_to(shutil.which(cmd))
         self.verify_package(fixture, dict(os.environ, PATH=str(tools)))
 

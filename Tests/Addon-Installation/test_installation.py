@@ -157,14 +157,14 @@ exec "{real}" "$@"
         manifest = unpack / 'heizkalender-addon.sha256'
         entries = {}
         for line in manifest.read_text().splitlines():
-            digest, filename = line.split('  ', 1)
+            digest, filename = line.split(' *', 1)
             entries[filename] = digest
             self.assertEqual(hashlib.sha256((unpack / filename).read_bytes()).hexdigest(), digest)
         self.assertEqual(set(entries), files - {'heizkalender-addon.sha256'})
         self.assertEqual(list(entries), sorted(entries))
-        # macOS sha256sum hat teils kein -s, shasum bietet die gleiche Statuspruefung.
+        # macOS sha256sum hat teils kein --status, shasum bietet die gleiche Statuspruefung.
         sha_help = subprocess.run(['sha256sum', '--help'], capture_output=True, text=True) if shutil.which('sha256sum') else None
-        checker = ['sha256sum', '-sc'] if sha_help and '--status' in sha_help.stdout else ['shasum', '-a', '256', '-sc']
+        checker = ['sha256sum', '--status', '-c'] if sha_help and '--status' in sha_help.stdout else ['shasum', '-a', '256', '--status', '-c']
         def check():
             return subprocess.run(checker + [manifest.name], cwd=unpack, capture_output=True, text=True)
         valid = check()

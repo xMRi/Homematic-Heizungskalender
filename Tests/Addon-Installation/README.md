@@ -18,6 +18,6 @@ Geprüft werden:
 - Fremdes nichtleeres Webverzeichnis bleibt erhalten; Fehler beim Entfernen eines leeren Verzeichnisses wird erkannt.
 - Web-Kopierfehler nach Entfernen der alten eigenen Webdateien: bewusst kein Rollback, Fehlermeldung mit Hinweis auf manuelle Reparatur.
 - Echter Paketbau aus aktuellen Quellen sowie isolierter Paketbau mit macOS-Metadaten, fremdem Verzeichnis-Symlink und shasum-Fallback. Alle tatsächlich archivierten regulären Dateien sind im sortierten Manifest enthalten, das Manifest nicht in sich selbst oder dauerhaft in src.
-- Hashprüfung des entpackten Pakets erfolgreich; manipulierte und fehlende VERSION abgewiesen. GNU sha256sum verwendet `-sc`, auf macOS wird bei fehlendem Statusschalter die gleichwertige Prüfung `shasum -a 256 -sc` verwendet.
+- Hashprüfung des entpackten Pakets erfolgreich; manipulierte und fehlende VERSION abgewiesen. GNU sha256sum verwendet `--status -c`, auf macOS wird bei fehlendem Statusschalter die gleichwertige Prüfung `shasum -a 256 --status -c` verwendet.
 
 Das echte Paket bleibt unter `Addon/build/`. Die isolierten Testbereiche werden ausschließlich nach Prüfung von Elternverzeichnis, Präfix und Symlinkstatus entfernt. Dies ist kein CCU-Laufzeittest und kein Original-CCU3-Integritätsnachweis: OpenCCU prüft das Manifest vor update_script; update_script enthält bewusst keine zusätzliche Hashprüfung. Fehlgeschlagene Live-Kopien benötigen die vom Nutzer akzeptierte manuelle Wiederherstellung.

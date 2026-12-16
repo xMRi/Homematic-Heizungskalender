@@ -5,81 +5,118 @@ on:
   push:
     branches: ['**']
     tags: ['v[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]']
-    paths:
-      - '.github/workflows/installer.yml'
-      - '.github/scripts/release.py'
-      - '.github/scripts/test_release.py'
-      - 'Addon/build.sh'
-      - 'Addon/src/**'
-      - 'HeizkalenderInstallation/**'
-      - 'HeizkalenderInstallationQT/**'
-      - 'Skripte/*.hsc'
   pull_request:
-    paths:
-      - '.github/workflows/installer.yml'
-      - '.github/scripts/release.py'
-      - '.github/scripts/test_release.py'
-      - 'Addon/build.sh'
-      - 'Addon/src/**'
-      - 'HeizkalenderInstallation/**'
-      - 'HeizkalenderInstallationQT/**'
-      - 'Skripte/*.hsc'
 
 permissions:
   contents: read
 
+# Beim Öffnen eines PR den noch laufenden Push desselben Stands ablösen.
+# Spätere PR-Updates ersetzen einander, unabhängige Pushes bleiben erhalten.
 concurrency:
-  group: installer-${{ github.ref }}
-  cancel-in-progress: true
+  group: >-
+    installer-${{ github.event.action == 'opened' && github.event.pull_request.head.sha ||
+    github.event_name == 'pull_request' && github.ref ||
+    github.event_name == 'push' && github.ref_type == 'branch' && github.ref_name != 'main' && github.sha ||
+    github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   scope:
-    name: Build-Umfang bestimmen und Release-Skript prüfen
+    name: Build-Umfang bestimmen
+    if: github.event.deleted != true
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     outputs:
-      full: ${{ steps.scope.outputs.full }}
+      mfc: ${{ steps.scope.outputs.mfc }}
+      qt-windows: ${{ steps.scope.outputs.qt-windows }}
+      qt-linux: ${{ steps.scope.outputs.qt-linux }}
+      docs: ${{ steps.scope.outputs.docs }}
+      addon: ${{ steps.scope.outputs.addon }}
+      release: ${{ steps.scope.outputs.release }}
     steps:
+      - name: Doppelten Push-Build bei offenem Pull Request vermeiden
+        id: pr
+        if: github.event_name == 'push' && github.ref_type == 'branch' && github.ref_name != 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open \
+              -f head="$GITHUB_REPOSITORY_OWNER:$GITHUB_REF_NAME" --jq '.[].head.sha' | grep -Fxq "$GITHUB_SHA"; then
+            echo "open=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
-        if: github.event_name != 'workflow_dispatch' && github.ref_type != 'tag'
+        if: steps.pr.outputs.open != 'true'
         with:
           fetch-depth: 0
           persist-credentials: false
       - id: scope
+        if: steps.pr.outputs.open != 'true'
         env:
-          BEFORE: ${{ github.event.before }}
+          BEFORE: ${{ github.ref_type != 'tag' && github.event.before || '' }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo "full=true" >> "$GITHUB_OUTPUT"
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$GITHUB_REF_TYPE" == tag ]]; then
-            exit 0
+          # Nur nach erfolgreicher Prüfung des vorherigen PR-Stands inkrementell testen.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request && -n "$BEFORE" ]] &&
+              gh api "repos/$GITHUB_REPOSITORY/actions/workflows/installer.yml/runs?event=pull_request&head_sha=$BEFORE&per_page=1" \
+                --jq '.workflow_runs[0] | select(.conclusion == "success") | .pull_requests[].number' | grep -Fxq "$PR_NUMBER"; then
+            BASE_SHA=""
+          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == branch &&
+                  "$BEFORE" == 0000000000000000000000000000000000000000 && "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" ]]; then
+            BASE_SHA="origin/$DEFAULT_BRANCH"
           fi
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            # Nur auf einem erfolgreich geprüften PR-Stand aufbauen.
-            if [[ -z "$BEFORE" ]] || ! gh api "repos/$GITHUB_REPOSITORY/actions/workflows/installer.yml/runs?event=pull_request&head_sha=$BEFORE&per_page=1" \
-                --jq '.workflow_runs[0].conclusion' | grep -qx success; then
-              BEFORE=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
-            fi
-          fi
-          # Bei neuen Branches oder fehlender Historie vollständig bauen.
-          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || exit 0
-          git diff --quiet "$BEFORE" "$HEAD_SHA" -- .github/workflows/installer.yml Addon/build.sh Addon/src \
-            HeizkalenderInstallation HeizkalenderInstallationQT ':(glob)Skripte/*.hsc' || exit 0
-          git diff --quiet "$BEFORE" "$HEAD_SHA" -- .github/scripts/release.py .github/scripts/test_release.py && exit 0
-          echo "full=false" >> "$GITHUB_OUTPUT"
-      - name: Paketierung und Release-Text mit Testdateien prüfen
-        if: steps.scope.outputs.full == 'false'
+          python3 .github/scripts/test_scope.py
+          python3 .github/scripts/scope.py
+
+  docs:
+    needs: scope
+    if: needs.scope.outputs.docs == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/mkdocs.yml
+
+  checks:
+    name: Add-on und Paketierung prüfen
+    needs: scope
+    if: needs.scope.outputs.addon == 'true' || needs.scope.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Add-on testen und mit dem Installationstest bauen
+        if: needs.scope.outputs.addon == 'true'
         run: |
-          bash Addon/build.sh
+          if ! command -v tclsh; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends tcl
+          fi
+          for test in Tests/Addon-*/test_*.py; do python3 "$test"; done
+          bash Tests/Addon-index-Abrufzeit/run_cases.sh
+          node Tests/Addon-index-Termine/test_index.js
+          PYTHONPATH=.github/scripts python3 - <<'PY'
+          from pathlib import Path
+          from release import check_addon
+          version = Path("Addon/src/VERSION").read_text().strip()
+          check_addon(Path("Addon/build") / f"heizkalender-addon-{version}.tar.gz", version)
+          PY
+      - name: Paketierung und Release-Text mit Testdateien prüfen
+        if: needs.scope.outputs.release == 'true'
+        run: |
+          if [[ "${{ needs.scope.outputs.addon }}" != true ]]; then bash Addon/build.sh; fi
           python3 .github/scripts/test_release.py
 
   mfc:
     needs: scope
-    if: needs.scope.outputs.full == 'true'
+    if: needs.scope.outputs.mfc == 'true'
     name: Windows MFC Release x64
     runs-on: windows-2025-vs2026
     steps:
@@ -100,7 +137,7 @@ jobs:
 
   qt-windows:
     needs: scope
-    if: needs.scope.outputs.full == 'true'
+    if: needs.scope.outputs.qt-windows == 'true'
     name: Windows Qt statisch x64
     runs-on: windows-2025-vs2026
     defaults:
@@ -161,7 +198,7 @@ jobs:
 
   qt-linux:
     needs: scope
-    if: needs.scope.outputs.full == 'true'
+    if: needs.scope.outputs.qt-linux == 'true'
     name: Linux Qt ${{ matrix.config }} x86_64
     runs-on: ubuntu-24.04
     strategy:
@@ -218,6 +255,7 @@ jobs:
 
   packages:
     name: Release-Pakete zusammenstellen und prüfen
+    # Nur mit allen drei echten Artefakten paketieren. Teilbuilds bleiben unabhängig.
     needs: [mfc, qt-windows, qt-linux]
     runs-on: ubuntu-24.04
     steps:
@@ -240,6 +278,8 @@ jobs:
       - name: Add-on bauen und beide Archive prüfen
         run: |
           bash Addon/build.sh
+          # Auch ein manueller Lauf auf einem beliebigen Tag ist nur ein Test.
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then unset GITHUB_REF_TYPE; fi
           python3 .github/scripts/release.py
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
@@ -251,7 +291,7 @@ jobs:
 
   draft:
     name: Release-Entwurf anlegen
-    needs: packages
+    needs: [packages, checks, docs]
     if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
     runs-on: ubuntu-24.04
     permissions:

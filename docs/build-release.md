@@ -1,29 +1,28 @@
 # Build und Release
 
-Für einen lokalen Test genügt der Build des gewünschten Installers. GitHub Actions baut alle Varianten und prüft die Release-Pakete. Die [Entwicklerhinweise der Installer](heizkalender-installation/entwickler.md) beschreiben den Quellcode und die Tests mit und ohne CCU.
+Für einen lokalen Test genügt der Build des gewünschten Installers. GitHub Actions wählt die Prüfungen anhand der geänderten Dateien aus. Die [Entwicklerhinweise der Installer](heizkalender-installation/entwickler.md) beschreiben den Quellcode und die Tests mit und ohne CCU.
 
 ## Was startet welchen Build?
 
-| Ereignis | Installer bauen und Pakete prüfen | Release-Entwurf |
-| --- | --- | --- |
-| Push oder Pull Request mit Änderungen am Installer, Add-on, Workflow oder an HSC-Dateien | Vollständiger Build | Nein |
-| Nur Release-Skript oder dessen Test geändert, gegebenenfalls zusammen mit Dokumentation | Paketierung und Release-Text mit Testdateien prüfen | Nein |
-| Manueller Start über **Actions → Heizkalender-Installer → Run workflow** | Ja, auch ohne Dateiänderung | Nein |
-| Push eines Datums-Tags wie `v2026-12-14` | Ja, unabhängig von den geänderten Dateien | Nach erfolgreicher Prüfung |
+Der [Installer-Workflow](https://github.com/xMRi/HomeMatic-Heizungskalender/actions/workflows/installer.yml) kombiniert bei Pushes und Pull Requests alle zutreffenden Zeilen.
 
-Der [Installer-Workflow](https://github.com/xMRi/HomeMatic-Heizungskalender/actions/workflows/installer.yml) berücksichtigt bei Branches und Pull Requests diese Pfade.
+| Geänderte Dateien | Builds und Prüfungen |
+| --- | --- |
+| `Addon/src/**`, `Addon/build.sh` oder Add-on-Tests | Add-on bauen, Tests ausführen und Paketinhalt, SHA-256-Prüfsummen und Dateirechte prüfen |
+| `docs/**`, `mkdocs.yml`, Markdown und README-Dateien auch in den Installer-Projekten | Dokumentation mit `mkdocs build --strict` prüfen |
+| `HeizkalenderInstallation/**` | MFC Release x64 |
+| Qt für Windows, z. B. `SetupQt.cmake`, `vcpkg.json` oder `WindowsPng.cpp` | Qt ReleaseStatic und DebugStatic bauen und testen |
+| `Build-Linux.sh` oder die Desktop-Datei | Qt Debug und Release unter Linux bauen und testen, AppImage starten |
+| Gemeinsamer Qt-Code, Qt-Ressourcen, `app.rc` oder `CMakeLists.txt` | Qt unter Windows und Linux bauen und testen |
+| `Skripte/*.hsc` oder die von `SyncResources.ps1` übernommenen MFC-Ressourcen | Alle Installer und beide Release-Pakete prüfen |
+| `.github/scripts/release.py` oder `test_release.py` | Paketierung und Release-Text mit echtem Add-on und Platzhaltern für die Installer prüfen |
+| `installer.yml` oder `scope.py` | Vollständiger Lauf |
 
-- `HeizkalenderInstallation/**` und `HeizkalenderInstallationQT/**` einschließlich der jeweiligen README
-- `Skripte/*.hsc` direkt im Skriptverzeichnis
-- `Addon/build.sh` und `Addon/src/**`
-- `.github/workflows/installer.yml`
-- `.github/scripts/release.py` und `.github/scripts/test_release.py`
+Die Pfadregeln stehen in `.github/scripts/scope.py`. Gelöschte Dateien zählen mit, bei Umbenennungen auch der alte Pfad. Ein neuer Branch wird mit dem gemeinsamen Vorfahren des Standardbranches verglichen. Fehlt eine verlässliche Vergleichsbasis, laufen alle Prüfungen.
 
-Für den kurzen Test baut GitHub das echte Add-on und verwendet Platzhalter für die Windows-Programme und das Linux-AppImage. Die Testpakete werden weder hochgeladen noch veröffentlicht. Bei einem aktualisierten Pull Request genügt der Vergleich mit dem vorherigen Stand, wenn dessen Prüfung erfolgreich war. Andernfalls zählt der gesamte Pull Request. Bei einem neuen Branch ohne Vergleichsstand läuft der vollständige Build.
+Bei einem offenen Pull Request übernimmt der PR-Lauf die Prüfung desselben Pushs auf den Quellbranch. Nach einer erfolgreichen PR-Prüfung genügt der Vergleich mit dem vorherigen Stand. Sonst zählt der gesamte Pull Request. Der Workflow **GitHub Pages** veröffentlicht die geprüfte Dokumentation ausschließlich bei einem Push auf `main`.
 
-Änderungen allein an `docs/`, `mkdocs.yml` oder `CHANGELOG.md` lösen auf einem Branch keinen Installer-Build aus. Der separate Workflow **GitHub Pages** erstellt und veröffentlicht die Dokumentation bei jedem Push auf `main`.
-
-Ein neuer Lauf für denselben Git-Verweis bricht einen noch laufenden Installer-Build ab. Der manuelle Start steht zur Verfügung, sobald der Workflow im Standardbranch liegt.
+Sobald alle drei Installer-Builds vorliegen, prüft GitHub die echten Release-Pakete. Über **Actions → Heizkalender-Installer → Run workflow** lässt sich jederzeit ein vollständiger Lauf ohne Release-Entwurf starten. Ein Datums-Tag startet ebenfalls alle Prüfungen und erzeugt anschließend einen Entwurf.
 
 ## Windows-Projekt auswählen
 
@@ -176,7 +175,7 @@ Im Stammverzeichnis des Repositorys unter Linux oder in Git Bash `./Addon/build.
 
 ## Ergebnisse in GitHub Actions
 
-Unter **Actions → Heizkalender-Installer** den Lauf für den gewünschten Commit öffnen. Die Downloads stehen am Ende der Übersicht unter **Artifacts** bereit. Dafür ist kein Release erforderlich.
+Unter **Actions → Heizkalender-Installer** den Lauf für den gewünschten Commit öffnen. Die Downloads der jeweils gebauten Varianten stehen am Ende der Übersicht unter **Artifacts** bereit. Dafür ist kein Release erforderlich.
 
 | Artefakt | Inhalt |
 | --- | --- |
@@ -208,4 +207,4 @@ GitHub baut und testet den markierten Stand erneut. Nach erfolgreicher Prüfung 
 
 Beide Pakete enthalten die HSC-Dateien, die Liesmich-Datei, die Lizenz und das frisch gebaute Add-on. Die mitgelieferten EXE-Dateien und alten Add-on-Archive aus `Skripte` werden nicht verwendet. Ein vorhandener Entwurf oder Release zum selben Tag bleibt unverändert. Bei einem leeren Changelog bricht der Tag-Lauf ab.
 
-Den Entwurf prüfen und erst dann **Publish release** wählen. Branch-Builds, Pull Requests und manuell gestartete Builds prüfen die Pakete ohne einen Entwurf zu erzeugen.
+Den Entwurf prüfen und erst dann **Publish release** wählen. Branch-Builds, Pull Requests und manuelle Läufe erzeugen keinen Entwurf.

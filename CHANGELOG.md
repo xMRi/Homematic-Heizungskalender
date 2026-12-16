@@ -13,6 +13,12 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-16]
+
+### Geändert
+
+- GitHub Actions: Nur betroffene Installer bauen, Add-on und Dokumentation separat prüfen und doppelte Builds bei offenen Pull Requests vermeiden.
+
 ## [2026-12-15]
 
 ### Geändert

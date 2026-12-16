@@ -24,6 +24,13 @@ Heizkörperthermostat am anderen Ende.
    Wichtig: Bei jeder heizpflichtigen Buchung muss mindestens eine Ressource gebucht
    sein, die dann in Heizgruppen übersetzt wird.
 
+### Fußbodenheizung mit mehreren Stellantrieben
+
+Im Saal von Musterstadt öffnen zehn Stellantriebe gleichzeitig. Lassen Sie vor
+der Auswahl des Schaltaktors durch eine Elektrofachkraft prüfen, ob der Ausgang
+für diese Last ausgelegt ist. Entscheidend ist neben der Leistungsaufnahme im
+Betrieb auch der gemeinsame Einschaltstrom der Antriebe.
+
 ## Nomenklatur: Aktorengruppen und Heizgruppen
 
 In der CCU sollten die Aktoren eines Raumes in **Aktorengruppen** zusammengefasst

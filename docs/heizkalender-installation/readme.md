@@ -364,7 +364,7 @@ Beachten Sie, dass das Systemprotokoll nicht unendlich lang ist. Um das Heizverh
     Dieser Wert wird in der Variable `HK2-Grundtemperatur` gespeichert.
 
 - **Außentemperaturgrenze, ab der kein Heizvorgang mehr ausgeführt werden soll**
-    Hier wird die Temperatur eingestellt, ab der grundsätzlich nicht mehr geheizt wird. Liegt die durchschnittliche Außentemperatur über diesem Wert, wird kein Heizvorgang mehr gestartet.
+    Erreicht oder überschreitet die gemittelte Außentemperatur diesen Wert, plant Skript 2 für normale Termine in den Modi **Heizen** und **Heizen+Schalten** keine neue Heizphase. Bereits laufende Heizphasen werden dadurch nicht vorzeitig beendet. Hinweise zum [Heiztest bei warmer Witterung](../heizkalender/schnellstart.md#heiztest-bei-warmer-witterung) finden Sie im Schnellstart.
     Dieser Wert wird in der Variable `HK2-A.Temp.Grenze` gespeichert.
 
 ##### Heizkurve / Vorheizzeiten bei entsprechenden Außentemperaturen

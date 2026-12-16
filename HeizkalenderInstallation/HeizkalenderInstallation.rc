@@ -681,7 +681,7 @@ BEGIN
     IDS_TITLE_SYSVARS       "Name;Inhalt;Info"
     IDS_NEW                 "Neu"
     IDS_UPDATE              "Geändert"
-    IDS_TITLE_ROOMS         "Name;S/V/H/HS;Temp.;Grund.;Faktor;Einsch.;Aussch.;Heizgr.;Info"
+    IDS_TITLE_ROOMS         "Name;S/H/HS;Temp.;Grund.;Faktor;Einsch.;Aussch.;Heizgr.;Info"
     IDS_SIMULATION          "Simulation"
     IDP_SIMULATION_GESTARTET 
                             "Sie haben die Heizkalender-Installation im Simulationsmodus gestartet.\nEs wird keine Verbindung zu einer CCU benötigt. Die Änderungen werden lokal in der Registry gespeichert und können später wieder geladen und bearbeitet werden."

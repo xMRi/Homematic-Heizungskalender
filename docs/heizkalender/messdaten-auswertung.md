@@ -5,6 +5,30 @@ sie als Diagrammdaten. Diese Seite beschreibt, wie man die Messdaten exportiert 
 extern auswertet — etwa um Vorheizzeiten zu kontrollieren, Heizkurven zu optimieren
 oder Temperaturverläufe über längere Zeiträume zu analysieren.
 
+## Wird der Raum rechtzeitig warm?
+
+Zeigt das Heizkörperthermostat zum Terminbeginn bereits 20 °C an, während es
+an den Sitzplätzen noch kühl ist? Stellen Sie dort für einige Veranstaltungen
+ein batteriebetriebenes Raumthermostat als unabhängigen Vergleichssensor auf.
+Lernen Sie es an der CCU an und lassen Sie es außerhalb der Heizgruppe, damit
+es die Regelung während der Messung nicht beeinflusst.
+
+Zeichnen Sie beide Temperaturen im selben Zeitraum auf. Für die Auswertung
+sind zwei Ansichten hilfreich.
+
+- **Einzelner Termin:** Vergleichen Sie beispielsweise alle fünf Minuten die
+  Temperatur am Heizkörper mit der an den Sitzplätzen. Wann erreicht jede
+  Messstelle die Zieltemperatur? Vergleichen Sie diese Zeitpunkte mit dem
+  Terminbeginn.
+- **Wochenverlauf:** In einer Übersicht mit Werten alle 30 Minuten erkennen
+  Sie, wie weit der Raum zwischen Veranstaltungen auskühlt und ob sich die
+  Abweichung bei mehreren Terminen wiederholt.
+
+Erreichen beide Messstellen die Zieltemperatur regelmäßig zu spät, prüfen Sie
+die [Vorheizzeit](heizsteuerung-vorheizzeit.md). Bleibt nur der Sitzbereich
+zu kühl, prüfen Sie zunächst, welcher Messort die Nutzung des Raums besser
+abbildet.
+
 ## RRD4J-Diagrammdaten exportieren
 
 Die CCU3 speichert Messwerte im RRD4J-Format unter

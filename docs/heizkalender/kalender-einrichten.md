@@ -4,8 +4,8 @@ Diese Anleitung beschreibt, wie die Zugangsdaten des jeweiligen Kalenders bescha
 werden. Sie ist unabhängig von der Art der Installation (`HeizkalenderInstallation.exe` oder
 manuell) und wird vor dem Eintragen der Daten benötigt.
 
-Notieren Sie die Daten (z.B. im Planungsdatenblatt); Token und API-Keys speichern Sie
-am besten in einer einfachen Textdatei zum späteren Einfügen.
+Notieren Sie die Ressourcennamen und IDs im Planungsdatenblatt. Bewahren Sie
+Passwörter, Login-Token und API-Keys im Passwortmanager der Gemeinde auf.
 
 ## ChurchTools
 
@@ -16,11 +16,15 @@ Ressourcen Ihrer ChurchTools-Domain.
    `https://musterstadt.church.tools` also `musterstadt`.
 2. **Benutzer anlegen:** Unter „Personen → Neue Person erstellen" einen Benutzer
    anlegen, dessen Name klar auf die Heizungssteuerung hinweist (z.B.
-   „HomeMatic-Heizung"). Ein Passwort vergeben und notieren.
-3. **Rechte geben:** Diesem Benutzer die Rechte zum Einsehen der Kalender und der
-   Ressourcen erteilen.
-4. **Login-Token holen:** Von ChurchTools abmelden, als der neue Benutzer anmelden,
-   den Kontakt öffnen, unter Berechtigungen den „Login-Token" kopieren und speichern.
+   „HomeMatic-Heizung"). Ein Passwort vergeben und sicher speichern.
+3. **Rechte vergeben:** Dem Benutzer nur Leserechte für die benötigten Kalender
+   und Ressourcen erteilen.
+4. **Login-Token kopieren:** Als Heizkalender-Benutzer anmelden und im eigenen
+   Profil den Login-Token kopieren. Seit ChurchTools 3.129 sind dafür keine
+   zusätzlichen Rechte zur Verwaltung von Berechtigungen erforderlich.
+   Falls Sie solche Rechte früher nur für den Abruf des Tokens vergeben haben,
+   entziehen Sie diese wieder und prüfen Sie im Installer, ob sich die
+   Ressourcen weiterhin einlesen lassen.
 5. **Ressourcen ermitteln:** Unter „Raumbelegung/Ressourcen → Stammdaten" die
    Ressourcennamen und Ressourcen-IDs notieren. Musterstadt nutzt „Saal" (ID 1) und
    „Gruppenraum" (ID 2).
@@ -28,8 +32,8 @@ Ressourcen Ihrer ChurchTools-Domain.
 ## ChurchDesk
 
 Sie benötigen Ihre **OrganisationsId** sowie einen **Pull-API-Key**, den Sie vom
-ChurchDesk-Support erhalten (beschrieben in der [ChurchDesk-Dokumentation](https://docs.churchdesk.com/reference/#/Churchscreen)). Beides
-notieren bzw. den Key in einer Textdatei speichern.
+ChurchDesk-Support erhalten (beschrieben in der [ChurchDesk-Dokumentation](https://docs.churchdesk.com/reference/#/Churchscreen)). Notieren Sie die
+Organisations-ID und bewahren Sie den Schlüssel wie oben beschrieben sicher auf.
 
 ## Google-Kalender und ICS/iCal
 

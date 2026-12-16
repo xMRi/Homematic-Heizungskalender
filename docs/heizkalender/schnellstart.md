@@ -26,6 +26,16 @@ Das Heizkalender-Addon ist für dieses Beispiel optional. Die nachfolgenden Prü
 
 ## 3. Einen Termin buchen und die Schaltung prüfen
 
+### Heiztest bei warmer Witterung
+
+Die Außentemperaturgrenze entscheidet, **ob** geheizt wird. Die Heizkurve und die Raumparameter bestimmen, **wann** das Vorheizen beginnt.
+
+Prüfen Sie vor der Buchung die Systemvariable `HK2-Aussentemperatur`. Maßgeblich ist der gleitende Mittelwert. Liegt er beispielsweise bei 21 °C und die Grenze bei 20 °C, erscheint der Termin zwar in der `HK1-Schaltliste`, Skript 2 erstellt aber keinen neuen Heizeintrag in der `HK2-Schaltliste`.
+
+Für den Test können Sie `HK2-A.Temp.Grenze` in diesem Beispiel auf 22 °C erhöhen. **Die Änderung gilt für alle Räume.** Notieren Sie deshalb vor der Änderung den bisherigen Wert.
+
+### Testtermin buchen und kontrollieren
+
 Legen Sie in ChurchTools einen einzelnen Termin mit Beginn und Ende an und buchen Sie dafür die Ressource *Gemeindesaal*. Wählen Sie einen freien Zeitraum innerhalb des eingestellten Einlesezeitraums. Das Heizende ist für den Raum standardmäßig auf 30 Minuten vor Terminende eingestellt. Planen Sie den Testtermin daher beispielsweise für eine Stunde. Bei einem zu kurzen Termin kann die Heizphase ganz entfallen. Lassen Sie genügend Vorlauf für den nächsten Kalenderabruf und das Vorheizen. Im Standardablauf liest Skript 1 die ChurchTools-Termine alle 30 Minuten ein. Skript 2 und 3 laufen jeweils alle fünf Minuten.
 
 | Wann prüfen? | Wo in der CCU-WebUI? | Was sollte zu sehen sein? |
@@ -42,3 +52,7 @@ Legen Sie in ChurchTools einen einzelnen Termin mit Beginn und Ende an und buche
 3. **Skript 3** führt die Schaltung aus. Sie können es ebenfalls manuell starten oder den nächsten regulären Lauf abwarten. Prüfen Sie anschließend die Solltemperatur der Heizgruppe. Ist der Testtermin die einzige Heizanforderung für den Saal, sollte sie wieder auf der Grundtemperatur stehen, im Beispiel 15 °C.
 
 Fehlt der Termin schon in der ersten Liste, prüfen Sie zuerst die Ressourcenbuchung und die Kalenderzuordnung. Ist er vorhanden, gehen Sie bei der Fehlersuche von der ersten Tabellenzeile aus, deren erwartetes Ergebnis fehlt. [Probleme eingrenzen und melden](probleme_eingrenzen_und_melden.md)
+
+## 4. Einstellungen festhalten
+
+Stellen Sie eine für den Test geänderte Außentemperaturgrenze wieder auf den ursprünglichen Wert zurück. Halten Sie anschließend die Kalenderzuordnung, den Gruppenkanal und die Raumparameter mit Datum fest, etwa mit Bildschirmfotos der entsprechenden Dialoge. So können Sie bei der späteren [Auswertung der Messdaten](messdaten-auswertung.md) nachvollziehen, mit welchen Einstellungen der Raum beheizt wurde.

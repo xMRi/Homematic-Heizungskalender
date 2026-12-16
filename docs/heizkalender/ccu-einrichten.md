@@ -121,7 +121,7 @@ CCU macht das umgekehrt, was bei Verwechslung ihre Gemeinde in den
 Indischen Ozean verlegt und natürlich zu absurden Temperaturangaben
 führen wird!
 
-### Aktorengruppen/Heitgruppen anlegen
+### Aktorengruppen/Heizgruppen anlegen
 
 In der Planung haben Sie die Aktoren jedes Raumes in jeweils einer
 Aktorengruppe zusammengefasst. Diese Aktorengruppen legen Sie nun in
@@ -144,6 +144,23 @@ OpenCCU an:
     ein Raumthermostat hinzugefügt werden soll).\
     Für die Gemeinde Musterstadt werden also die (Aktoren-)Gruppen
     „Saal", „Gruppenraum", „Flur", „WC_D" und „WC_H" angelegt.
+
+### Gerät und Kanal der Heizgruppe benennen
+
+Die CCU legt für die Heizgruppe ein virtuelles Gerät mit eigenen Kanälen an.
+Öffnen Sie **Einstellungen → Geräte** und klappen Sie das Gerät auf.
+Prüfen Sie auch nach dem Umbenennen des Geräts den Namen des Kanals, über den
+Sie die Solltemperatur vorgeben. Gerät und Kanal haben jeweils einen eigenen Namen.
+
+Für den Gruppenraum könnten Sie das virtuelle Gerät beispielsweise
+`Heizgruppe Gruppenraum` und den zugehörigen HmIP-Kanal
+`Heizgruppe Gruppenraum:1` nennen. So finden Sie im Installer unter
+**Thermostat-Aktor/Kanal** den Gruppenkanal auch dann leicht, wenn in der Liste
+zusätzlich die einzelnen Heizkörperthermostate erscheinen.
+
+Wenn Sie später ein Thermostat austauschen, ändern Sie nur die Zuordnung in
+der CCU. Solange die Heizgruppe und ihr Kanalname erhalten bleiben, bleibt
+auch die Zuordnung im Heizkalender gültig.
 
 ### Fernzugriff auf die CCU
 

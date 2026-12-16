@@ -325,7 +325,7 @@ InstallationDialog::InstallationDialog()
 	};
 	actions(assignments, assignActions, [this] { assignRooms(); }, &InstallationDialog::removeAssignment);
 	auto* roomPage = page("Räume");
-	columns(roomList, {"Name", "S/V/H/HS", "Temp.", "Grund.", "Faktor", "Einsch.", "Aussch.", "Heizgr.", "Info"},
+	columns(roomList, {"Name", "S/H/HS", "Temp.", "Grund.", "Faktor", "Einsch.", "Aussch.", "Heizgr.", "Info"},
 			{145, 78, 65, 65, 65, 68, 70, 165, 94});
 	roomList.horizontalHeader()->setStretchLastSection(false);
 	roomList.horizontalHeader()->setSectionResizeMode(7, QHeaderView::Stretch);

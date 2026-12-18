@@ -13,6 +13,13 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-18]
+
+### Behoben
+
+- HeizkalenderInstallation: MFC- und Qt-Installer setzen beim Anlegen von CCU-Programmen Vergleich und Auslöser erst nach dem Zeitmodul, damit ReGaHss ab [R1.00.0388.0270](https://github.com/OpenCCU/OpenCCU-Base/blob/main/src/ReGaHss/CHANGELOG.md#r10003880270-2026-11-24) sie nicht zurücksetzt. Bei Skriptaktivitäten setzen beide Installer das Ziel vor dem Wert.
+- HeizkalenderInstallation: Version 6.0.1
+
 ## [2026-12-16]
 
 ### Geändert

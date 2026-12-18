@@ -78,8 +78,6 @@ oRULE.ElseIfFlag (true);
 oCND=oRULE.RuleAddCondition(); !- Condition 0
 oCND.CndOperatorType (2);
 oSCND=oCND.CndAddSingle (); !- Single Condition 0
-oSCND.ConditionType(3);
-oSCND.ConditionType2(13);
 oSCND.OperatorType(1);
 oSCND.NegateCondition(false);
 oSCND.ConditionChannel(65535);
@@ -102,17 +100,20 @@ oOBJ.CalRepetitionCount(0);
 oOBJ.CalRepetitionValue(0);
 oOBJ.SunOffsetType(0);
 oSCND.RightVal1 (oOBJ.ID () );
+!// Ab ReGaHss 0270 setzt ein Wechsel von LeftValType Vergleich und Ausloeser zurueck.
+oSCND.ConditionType(3);
+oSCND.ConditionType2(13);
 !-------- Rule Destination
 oDST=oRULE.RuleDestination();
 oDST.BreakOnRestart (false);
 oSDST=oDST.DestAddSingle (); !- Single Destination 0
 oSDST.DestinationParam(20);
-oSDST.DestinationValueType(20);
 oSDST.DestinationChannel(65535);
 oSDST.DestinationDP(65535);
+oSDST.DestinationValueType(20);
+oSDST.DestinationValue("%3%");
 oSDST.DestinationValueParamType(28);
 oSDST.DestinationValueParam(@2026-01-07 00:00:30@);
-oSDST.DestinationValue("%3%");
 oPRG.Active (true);
 dom.RTUpdate (0);
 WriteLine ("Restore Programm von Program \"" # sPRGName # "\" erfolgreich durchgelaufen");

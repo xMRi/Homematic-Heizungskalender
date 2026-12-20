@@ -2,12 +2,12 @@
 
 ## 1. Ziel und Grundsätze
 
-Ziel ist, die Heizzeiten so zu optimieren, dass ein Raum seine individuelle Wohlfühltemperatur möglichst zuverlässig erreicht. **Wohlfühlen hat Vorrang vor Energiesparen.**
+Ziel ist, die individuelle Wohlfühltemperatur zum Terminbeginn zuverlässig zu erreichen und während der tatsächlichen Nutzung für ausreichenden Komfort zu sorgen. **So spät wie möglich einschalten und so früh wie vertretbar ausschalten.**
 
 Der gewünschte Zeitpunkt liegt zwischen **45 Minuten vor und 15 Minuten nach Terminbeginn**.
 
 Dabei gilt:
-- Komfort und Wohlbefinden haben Vorrang vor Energieeinsparung.
+- Komfort zu Beginn und während der tatsächlichen Nutzung hat Vorrang. Bei großzügig gebuchten Terminblöcken ist eine leichte Abkühlung gegen Ende vertretbar. Für gebuchte Arbeitszeiten gilt Abschnitt 10.3.
 - Ein verspätetes Erreichen der Wohlfühltemperatur ist ungünstiger als ein etwas zu frühes Erreichen.
 - Eine ausreichende Vorheizreserve darf nicht vorschnell zugunsten einer möglichen Energieeinsparung reduziert werden.
 - Änderungen erfolgen schrittweise und konservativ.
@@ -52,6 +52,7 @@ Die Ereignisse haben unterschiedliche Aussagekraft:
 - `Heizbeginn` dokumentiert den vom Heizkalender ermittelten Heizbeginn. Es ist kein unmittelbarer Nachweis, dass ein Aktor tatsächlich geschaltet oder Wärme abgegeben hat.
 - `Zieltemperatur` dokumentiert die Erkennung der Zieltemperatur durch das Script. Der Zeitpunkt ist nicht zwingend identisch mit dem exakten physikalischen Überschreiten der Temperatur.
 - `Heizende` dokumentiert das vom Heizkalender ermittelte Heizende.
+- `Terminende` bezeichnet das Ende der Kalenderbuchung. Wann die Nutzer den Raum verlassen haben, lässt sich daraus allein nicht ableiten.
 - `Raumtemperatur`-Einträge zeigen den Temperaturverlauf. Sie sind keine eigenständigen Heizvorgänge.
 - `Termin entfernt` kennzeichnet einen Vorgang, der bei der Bewertung entsprechend berücksichtigt werden muss.
 
@@ -102,7 +103,7 @@ Die Referenz-Wohlfühltemperatur der HK2-Kurve wird separat angegeben. Als unter
 
 Die Raumvariablen haben folgenden Aufbau:
 
-`HKG-Raum-<Name>=Status;Modus;Gerätebauart;ZT[/GT];tRaum[*FRaum[*Mindest]];Nachlaufzeit;Aktoren...`
+`HKG-Raum-<Name>=Status;Modus;Gerätebauart;ZT[/GT];tRaum[*FRaum[*Mindest]];VorzeitAus;Aktoren...`
 
 - Status: momentaner Schaltstatus, kein dauerhafter Optimierungsparameter.
 - Modus: H = Heizen, HS = Heizen und Schalten, S = Schalten, V = Variable.
@@ -110,7 +111,7 @@ Die Raumvariablen haben folgenden Aufbau:
 - ZT: individuelle Wohlfühltemperatur; ohne optionales GT gilt die globale Grundtemperatur.
 - tRaum: feste Vorheizzeit in Minuten; ohne optionalen FRaum gilt 1,0.
 - Mindest: optionale Mindestvorheizzeit in Minuten; fehlt der Wert, ist keine individuelle Mindestvorheizzeit angegeben.
-- Nachlaufzeit: raumbezogener Zeitparameter für das Heizende; die Abschaltvorgaben gemäß Heizkalender berücksichtigen.
+- `VorzeitAus` gibt an, wie viele Minuten vor Terminende die Heizung für den Raum abgeschaltet werden soll. Globale Vorgaben und den protokollierten Abschaltzeitpunkt berücksichtigen.
 - Aktoren: zugeordnete Geräte bzw. Heizgruppen.
 
 Raumvariablen ohne Zuordnung in `HK2-HKG-Liste` nicht allein aufgrund ihrer Existenz als aktive Kalenderheizräume behandeln. Fehlende oder nicht eindeutig interpretierbare Angaben kennzeichnen. Ergänzende Raumeigenschaften und Temperaturquellen aus Abschnitt D des Eingabeformulars berücksichtigen.
@@ -194,7 +195,8 @@ Für jeden Heizvorgang sind zunächst folgende Zeitpunkte zu bestimmen:
 - Heizbeginn
 - Erreichen der Zieltemperatur
 - Terminbeginn
-- gegebenenfalls Heizende
+- Heizende und Terminende, soweit protokolliert
+- tatsächliches Nutzungsende, soweit bekannt
 
 Die Zeitdifferenz zum Terminbeginn wird aus den Logwerten ermittelt.
 
@@ -230,7 +232,7 @@ Von der Rückrechnung der HK2-Kurve sind insbesondere auszuschließen:
 
 Ausgeschlossene Vorgänge bleiben in der Ergebnisübersicht sichtbar. Der Ausschlussgrund ist anzugeben.
 
-Ein Vorgang, bei dem die Zieltemperatur bis zum Terminende nicht erreicht wurde, ist als zu kurz beheizt zu bewerten. Die genaue fehlende Vorheizzeit lässt sich daraus nicht sicher ableiten. Er darf deshalb nicht ohne Weiteres in die Rückrechnung einfließen.
+Wurde die Zieltemperatur bis zum Terminende nie erreicht, den Vorgang als „Ziel nicht erreicht“ ausweisen und von der zeitlichen Rückrechnung ausschließen. Die Ursache bleibt zunächst offen. Vorheizdauer, verfügbare Heizleistung, Messwerte und Abschaltzeitpunkt getrennt prüfen. Wurde die Zieltemperatur erreicht und später wieder unterschritten, bleibt der Zeitpunkt des ersten Erreichens für die Vorheizbewertung maßgeblich.
 
 ## 6. Rückrechnung der erforderlichen Heizzeit
 
@@ -362,13 +364,29 @@ Eine Änderung darf nicht dazu dienen, einzelne Ausreißer auszugleichen.
 
 `tVersatz` bleibt unverändert. Er wird bei der Berechnung berücksichtigt, ist aber kein regulärer Optimierungsparameter dieser Auswertung.
 
-### 10.3 Abschaltzeiten
+### 10.3 Vorzeitiges Abschalten (`VorzeitAus`)
 
-Globale und raumbezogene Abschaltvorgaben können das beobachtete Heizverhalten beeinflussen.
+Maßgeblich ist die tatsächliche Nutzung des Raums. Die gespeicherte Einstellung bleibt bestehen, solange keine belastbaren Gründe für eine Änderung vorliegen. Ein größerer Wert bedeutet früheres Abschalten. Eine Änderung von 30 auf 15 Minuten verlängert die vorgesehene Heizphase um 15 Minuten.
 
-Insbesondere eine vorzeitige Heizabschaltung kann dazu führen, dass die Zieltemperatur vor Terminbeginn wieder unterschritten wird oder der Raum die Zieltemperatur nicht ausreichend lange hält.
+#### Nutzung einordnen
 
-Solche Vorgänge sind bei der Bewertung gesondert zu kennzeichnen. Eine Änderung der Vorheizkurve ist nicht automatisch die richtige Reaktion auf ein Abschaltproblem.
+- **Terminblöcke in Gemeinderäumen.** Veranstaltungen können beispielsweise schon 30 Minuten vor dem gebuchten Ende auslaufen. Eine leichte Abkühlung gegen Blockende ist vertretbar. Die tatsächliche Dauer ist je nach Nutzung unterschiedlich. Keinen pauschalen Zeitabzug ansetzen.
+- **Buchungen mit verbindlicher Nutzungsdauer.** Deckt die Buchung die tatsächliche Arbeitszeit ab, soll der Komfort bis zum gebuchten Ende erhalten bleiben. Ein Beispiel ist ein Büro, das während der gesamten gebuchten Arbeitszeit besetzt ist. Die Regel gilt nicht automatisch für mitgeschaltete Flure, Vorräume oder WCs.
+- **Unbekannte oder wechselnde Nutzung.** Angaben im Eingabeformular und Rückmeldungen berücksichtigen. Unterschiedliche Nutzungsarten desselben Raums nach Möglichkeit getrennt bewerten. Bei unklarer Belegung die Unsicherheit ausweisen und `VorzeitAus` beibehalten.
+
+#### Temperaturverlauf beurteilen
+
+1. Temperatur bei Terminbeginn, bei Heizende und am Ende der tatsächlichen Nutzung vergleichen, soweit Messwerte vorliegen. Die Temperatur am gebuchten Terminende separat ausweisen. Fehlende Messwerte kennzeichnen.
+2. Prüfen, wann die Temperatur zu sinken begann. War der Raum bereits beim Abschalten zu kühl, erklärt die Abschaltung das vorherige Defizit nicht. Bei kurzen oder überlappenden Terminen den tatsächlichen Verlauf der protokollierten Heizphase prüfen.
+3. Bei Terminblöcken ist eine geringe Unterschreitung am gebuchten Ende allein kein Komfortmangel. Auch ein größerer Temperaturabfall ist zunächst Anlass zur Ursachenprüfung. Bei verbindlichen Arbeitszeiten ist entscheidend, ob der Raum noch während der Arbeit zu kühl wird.
+4. Eine frühere Abschaltung kann trotz durchgehender Nutzung sinnvoll sein, wenn die gespeicherte Wärme bis zum Nutzungsende ausreicht. Aus der Dauer der Heizphase allein lässt sich der Energieverbrauch nicht bestimmen.
+
+#### Änderungen empfehlen
+
+- **Später abschalten** (`VorzeitAus` verkleinern), wenn wiederholte vergleichbare Messungen oder konkrete Rückmeldungen auf einen Komfortverlust während der Nutzung hindeuten und der zeitliche Verlauf für zu frühes Abschalten spricht.
+- **Früher abschalten** (`VorzeitAus` vergrößern), wenn der Raum regelmäßig bis zum Nutzungsende ausreichend warm bleibt und der Verlauf eine zeitliche Reserve erkennen lässt.
+- Änderungen möglichst raumweise in Schritten von 15 Minuten erproben und im nächsten Testlauf prüfen. Eine Einstellung von 0 Minuten erfordert eine eigene Begründung. Bei kurzen Terminen prüfen, ob eine Heizphase verbleibt.
+- Die Vorheizkurve und `VorzeitAus` getrennt beurteilen. Eine zu niedrige Temperatur am gebuchten Ende allein rechtfertigt weder längeres Vorheizen noch späteres Abschalten.
 
 ### 10.4 Betriebsart und Temperaturquelle
 
@@ -406,7 +424,8 @@ Sie enthält:
 4. **Optimierungsvorschläge**
    - HK2-Kurve, sofern ein gemeinsamer Effekt vorliegt.
    - Raumparameter, sofern individuelle Abweichungen vorliegen.
-   - Bewertung von `c`, Mindestvorheizzeit und Abschaltvorgaben.
+   - Bewertung von `c` und Mindestvorheizzeit.
+   - Für jede vorgeschlagene Änderung von `VorzeitAus` die Nutzungsart, den Temperaturverlauf oder die Rückmeldung und die erwartete Wirkung bis zum Nutzungsende angeben. Bei unklarer Datenlage den bisherigen Wert beibehalten.
    - Keine Änderung von `tVersatz`.
 
 5. **Konkrete neue Werte**
@@ -422,7 +441,7 @@ Sie enthält:
 ## 12. Allgemeine Regeln
 
 - Keine Parameteränderung ohne nachvollziehbare Begründung.
-- Wohlfühlen hat Vorrang vor Energiesparen.
+- Komfort während der tatsächlichen Nutzung sichern. Bei der Bewertung von `VorzeitAus` zwischen Terminblöcken und verbindlichen Arbeitszeiten unterscheiden (Abschnitt 10.3).
 - Eine ausreichende Vorheizreserve nicht vorschnell reduzieren; ein etwas zu frühes Erreichen der Wohlfühltemperatur ist einem verspäteten Erreichen vorzuziehen.
 - Bei Unsicherheit kleinere Änderungen bevorzugen.
 - Eine geringe Datenbasis ist kein Grund, eine wöchentliche Analyse auszulassen.

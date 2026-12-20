@@ -13,6 +13,12 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-20]
+
+### Geändert
+
+- Dokumentation: Die KI-Anleitung zur Heizkurvenoptimierung bewertet `VorzeitAus` anhand der tatsächlichen Nutzungsdauer und unterscheidet zwischen Terminblöcken und verbindlichen Arbeitszeiten.
+
 ## [2026-12-18]
 
 ### Behoben

@@ -85,7 +85,7 @@ static void SelectCBEntry(CComboBox& cb, CString const& strAktor)
 		cb.SetCurSel(nSel);
 }
 
-static bool HatDoppelteTemperaturquelle(const CString& modus, CString& quelle, const CString& schaltobjekte)
+static bool HatUngueltigeTemperaturquelle(const CString& modus, const CComboBox& auswahl, CString& quelle, const CString& schaltobjekte)
 {
 	if (modus != _T("HS"))
 		return false;
@@ -93,6 +93,17 @@ static bool HatDoppelteTemperaturquelle(const CString& modus, CString& quelle, c
 	quelle.Trim();
 	if (quelle.IsEmpty())
 		return false;
+
+	// Bei freier Eingabe dieselben Temperaturquellen wie in der Auswahlliste zulassen.
+	int const index = auswahl.FindStringExact(-1, quelle);
+	if (index == CB_ERR || quelle.Find(_T(';')) >= 0)
+	{
+		CString strMsg;
+		strMsg.FormatMessage(IDP_HS_TEMPERATURQUELLE_UNGUELTIG, quelle.GetString());
+		AfxMessageBox(strMsg);
+		return true;
+	}
+	auswahl.GetLBText(index, quelle);
 
 	for (auto objekt : SplitString(schaltobjekte, _T(';')))
 	{
@@ -131,7 +142,7 @@ void CRaumDlg::DoDataExchange(CDataExchange* pDX)
 		if (m_cbChannel2.IsWindowEnabled())
 			DDX_Text(pDX,IDC_CB_AKTOR2,strAktor2);
 
-		if (HatDoppelteTemperaturquelle(m_raum.m_strMode, strAktor1, strAktor2))
+		if (HatUngueltigeTemperaturquelle(m_raum.m_strMode, m_cbChannel1, strAktor1, strAktor2))
 			pDX->Fail();
 
 		//// Im Modus Schalten und Heizen müssen beide Werte angegeben werden
@@ -315,7 +326,7 @@ void CRaumDlg::OnBnClickedBtTest()
 		};
 	GetData(m_cbChannel1, strAktor1);
 	GetData(m_cbChannel2, strAktor2);
-	if (HatDoppelteTemperaturquelle(strModus, strAktor1, strAktor2))
+	if (HatUngueltigeTemperaturquelle(strModus, m_cbChannel1, strAktor1, strAktor2))
 		return;
 
 	// Get Schalten oder Heizen
@@ -530,7 +541,8 @@ void CRaumDlg::OnCbnSelchangeCbMode()
 	bool bModusHeizen = strModus==_T("H");
 	bool bModusSchalten = strModus==_T("S");
 	bool bModusHeizenSchalten = strModus==_T("HS");
-	m_cbChannel1.EnableWindow(bModusHeizen || bModusHeizenSchalten);
+	const bool bMitVorheizzeit = bModusHeizen || bModusHeizenSchalten;
+	m_cbChannel1.EnableWindow(bMitVorheizzeit);
 	m_cbChannel2.EnableWindow(bModusSchalten || bModusHeizenSchalten);
 
 	auto Clear = [](CComboBox& cb)
@@ -541,9 +553,10 @@ void CRaumDlg::OnCbnSelchangeCbMode()
 	Clear(m_cbChannel1);
 	Clear(m_cbChannel2);
 
-	m_edTemp.EnableWindow(bModusHeizen || bModusHeizenSchalten);
-	m_edTempG.EnableWindow(bModusHeizen);
-	m_edFaktor.EnableWindow(bModusHeizen || bModusHeizenSchalten);
+	// Skript 2 verwendet Wohlfühl- und Grundtemperatur auch bei HS für die Vorheizzeit.
+	m_edTemp.EnableWindow(bMitVorheizzeit);
+	m_edTempG.EnableWindow(bMitVorheizzeit);
+	m_edFaktor.EnableWindow(bMitVorheizzeit);
 	if (!bModusHeizen)
 		SetDevType(_T("SW"));
 	m_cbDevTyp.EnableWindow(bModusHeizen);

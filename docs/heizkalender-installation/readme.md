@@ -438,11 +438,13 @@ In diesem Dialog legen Sie die individuellen Eigenschaften eines Raumes sowie di
     Es gibt drei verschiedene Modi zum Ansteuern der Thermostate oder Aktoren eines Raumes. Weitere Informationen finden Sie im Abschnitt *Modus*. Üblicherweise wird *Heizen* zur Steuerung von Thermostaten und *Schalten* zur Steuerung von Aktoren (zum Beispiel einer Außenbeleuchtung oder Lüftungsanlage) benutzt. Der Modus *Heizen+Schalten* ist ein spezieller Modus, mit dem eine Heizungsanlage mit eigener Temperatursteuerung geregelt werden kann.
 
 - **Wohlfühltemperatur**
-    Diese Temperatur ist die Zieltemperatur, die bei einem Termin für diesen Raum erreicht werden soll. Da jeder Raum seine eigene Zieltemperatur hat, kann zum Beispiel ein Gruppenraum auf 20 °C und ein WC auf 18 °C vorbelegt werden.
+    Die Wohlfühltemperatur lässt sich in den Modi *Heizen* und *Heizen+Schalten* eingeben. Skript 2 nutzt sie in beiden Modi als Zieltemperatur für die Berechnung der Vorheizzeit. Da jeder Raum seine eigene Zieltemperatur hat, kann zum Beispiel ein Gruppenraum auf 20 °C und ein WC auf 18 °C vorbelegt werden.
     Im Modus *Schalten* wird dieser Wert nicht verwendet.
 
 - **Abweichende Grundtemperatur**
-    Dies ist die Temperatur, die für diesen Raum außerhalb der Heizzeiten eingestellt sein soll. Der Wert ist mit dem Wert aus den Einstellungen vorbelegt und lässt sich für jeden Raum individuell ändern. So kann zum Beispiel ein Raum weniger stark abgesenkt werden, als es in einer Installation normalerweise üblich ist.
+    In den Modi *Heizen* (H) und *Heizen+Schalten* (HS) können Sie für jeden Raum eine eigene Grundtemperatur eintragen. Im Modus *Schalten* (S) ist das Feld gesperrt.
+    Skript 2 nutzt die Grundtemperatur in H und HS als Bezugspunkt für die Vorheizzeit. In H stellt der Heizkalender diese Temperatur nach dem Heizen am Thermostat ein. In HS schaltet er die Heizung aus. Die Anlage muss die Grundtemperatur bei Bedarf selbst halten.
+    Soll der Raum wieder der globalen Einstellung folgen, tragen Sie den aktuellen Wert von `HK2-Grundtemperatur` ein und speichern Sie den Raum. Der Installer entfernt dann den abweichenden Wert aus der Raumvariable.
 
 - **Vorzeitiger Heiz-/Schaltbeginn**
     Mit diesem Wert kann der Heiz-/Schaltbeginn grundsätzlich vorverlegt werden, zusätzlich zu der Zeit, die sich aus Außentemperatur, Heizkurve und Temperaturdifferenz zur Zieltemperatur ergibt.
@@ -502,7 +504,11 @@ Der Gerätetyp steht in diesem Fall immer auf *SW = Sonstiges*.
 
 ###### Modus Heizen+Schalten
 
-Im Modus **Heizen+Schalten** steht im ersten Feld **Thermostat-Aktor/Kanal** die Temperaturquelle. Wähle einen Homematic-Sensorkanal oder eine vorhandene CCU-Systemvariable vom Typ **Zahl** aus. Ein externes Skript aktualisiert die Variable regelmäßig mit der gemessenen Raumtemperatur in °C. Bei direkter Konfiguration in der Raumvariable steht der Name in Feld 6. Über **Test...** lässt sich der gelesene Wert prüfen. Das zweite Feld **Schaltobjekte** bietet Schaltaktoren mit einem Ein/Aus-Datenpunkt an. Namen von Systemvariablen können dort manuell eingegeben oder direkt in der Raumvariable ab Feld 7 eingetragen werden. Mehrere Schaltobjekte werden durch Semikolon getrennt.
+Wähle im ersten Feld **Thermostat-Aktor/Kanal** (Qt **Temperaturquelle**) einen Homematic-Sensorkanal oder eine CCU-Systemvariable vom Typ **Zahl** aus. Bei einer Systemvariable muss ein externes Skript die gemessene Raumtemperatur regelmäßig in °C eintragen. Für einen Raum ohne Messung kannst du das Feld leer lassen.
+
+Beim Testen und Speichern prüfen beide Installer auch manuell eingegebene Namen anhand der geladenen Temperaturquellen. Wenn du eine Quelle gerade erst auf der CCU angelegt hast, lies die CCU-Daten erneut ein. Über **Test...** lässt sich der gelesene Wert prüfen.
+
+Im zweiten Feld **Schaltobjekte** kannst du Schaltaktoren oder boolesche Systemvariablen eintragen. Trenne mehrere Schaltobjekte durch Semikolon. Die Temperaturquelle darf nicht zugleich als Schaltobjekt eingetragen sein. In der Raumvariable steht die Temperaturquelle in Feld 6 und die Schaltobjekte folgen ab Feld 7.
 
 ![Zuordnung im Modus Heizen+Schalten](bilder/HKI-HeizenSchaltenAktoren.png)
 

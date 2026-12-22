@@ -1,6 +1,6 @@
 # Entwicklungsstand und offene Prüfungen
 
-Stand 18.12.2026 · Branch `Work` · Bezugsstand `f4b5e22`
+Stand 22.12.2026 · Branch `Work` · Bezugsstand `0164792`
 
 ## Hier fortsetzen – Programmanlage auf der Test-CCU
 
@@ -24,6 +24,11 @@ steht noch aus.
    realen CCU-Daten ins Repository übernehmen.
 
 ## Weitere Prüfungen auf der CCU
+
+- **HS-Raumdialog** – Bei MFC und Qt auf der Test-CCU eine Temperaturquelle
+  manuell eingeben und über **Test** prüfen. Nach dem Speichern die
+  Wohlfühl- und Grundtemperatur in Feld 3 und die Zuordnung in Feld 6 kontrollieren.
+  Die lokalen Dialogtests verwenden simulierte Daten.
 
 - **Open-Meteo-Abrufzeit** – Der [Testplan](../Tests/OpenMeteo-Abrufzeit/README.md)
   führt die Laufzeitfälle noch als offen. Mit Testpräfix insbesondere prüfen,

@@ -13,6 +13,13 @@ Diese Datei **ergänzt** die Changelog-Blöcke in den Datei-Headern (`!// MRi:` 
 
 ## [Unveröffentlicht]
 
+## [2026-12-22]
+
+### Behoben
+
+- HeizkalenderInstallation: MFC und Qt prüfen beim Testen und Speichern eines HS-Raums auch manuell eingetragene Temperaturquellen. Zulässig sind ein Sensorkanal, eine CCU-Systemvariable vom Typ Zahl oder ein leeres Feld für Räume ohne Messung.
+- HeizkalenderInstallation: In MFC und Qt lässt sich die abweichende Grundtemperatur jetzt auch im Modus HS für die Vorheizberechnung einstellen.
+
 ## [2026-12-20]
 
 ### Geändert

@@ -55,7 +55,7 @@ Der Abgleich ist freiwillig und läuft nur von MFC nach Qt. Er vergleicht die Da
 
 ## Automatische Tests ohne CCU
 
-Die Tests öffnen kurz Qt-Dialoge und bedienen sie automatisch. Das Testprogramm ersetzt die CCU-Kommunikation des Raumdialogs durch lokale Antworten. Es prüft die Grenzen und Schrittweiten der Spinbuttons, die Heizkurve, die Seitenfreigabe, manuelle Ressourcen und die getrennte Behandlung von Kanalfehlern. Unter Linux läuft CTest mit der Qt-Plattform `offscreen`.
+Die Tests öffnen kurz Qt-Dialoge und bedienen sie automatisch. Das Testprogramm ersetzt die CCU-Kommunikation des Raumdialogs durch lokale Antworten. Es prüft die Grenzen und Schrittweiten der Spinbuttons, die Heizkurve, die Seitenfreigabe, manuelle Ressourcen und die getrennte Behandlung von Kanalfehlern. Der Raumdialogtest prüft die Freigabe beider Temperaturfelder in H, S und HS sowie das Speichern, erneute Öffnen und Zurücksetzen der Grundtemperatur in HS. Unter Linux läuft CTest mit der Qt-Plattform `offscreen`.
 
 Nach dem Einrichten der statischen Bibliotheken in der Developer PowerShell aus dem Qt-Projektverzeichnis ausführen. Die Tests verwenden die externen Skripte aus dem benachbarten Ordner `Skripte`. Der normale Anwendungsbuild überspringt das Testprogramm.
 
@@ -81,5 +81,6 @@ Für diese Tests eine lokale Simulation mit einem eigenen Testpräfix verwenden.
 
 * Mit `-simulation` starten. Ein externes Verzeichnis lässt sich bei beiden Installern mit `"-skripte:C:\Mein Ordner\Skripte"` angeben.
 * Mit identischen Testdaten den Kalendermodus, die Programmaktionen, die Raumzuordnungen und die Systemvariablen vergleichen. Im Qt-Installer zeigt **Speichern** vor der Übertragung die geplanten Änderungen.
+* In beiden Installern die globale Grundtemperatur auf 16 °C setzen. Im Raumdialog müssen Wohlfühltemperatur und Grundtemperatur in H und HS bearbeitbar und in S gesperrt sein. In HS 21,5 °C und 14,5 °C eintragen, speichern und den Raum erneut öffnen. Beide Werte müssen erhalten bleiben. Feld 3 der Raumvariable muss `21.5/14.5` enthalten. Nach dem Zurücksetzen der Grundtemperatur auf 16 °C und erneutem Speichern muss dort nur noch `21.5` stehen.
 * Den Auslieferungsordner auf einem Rechner ohne Entwicklungsumgebung prüfen. Für die statische Qt-Variante die EXE zusammen mit den externen Skripten bereitstellen. Ohne die Pflichtskripte muss der Installer beim Start die fehlenden Dateien melden.
 * Die Kommunikation und die Testfunktion des Raumdialogs anschließend an einer Test-CCU prüfen. Die Simulation führt diese Geräteabfragen nicht aus.

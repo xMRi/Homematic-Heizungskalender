@@ -630,6 +630,8 @@ BEGIN
     IDS_NEW_ROOM_INFO       "Raumbeschreibung für alle HK-Skripte"
     IDP_HS_TEMPERATURQUELLE_DOPPELT 
                             "Die HS-Temperaturquelle ""%1"" ist auch als Schaltobjekt eingetragen. Entfernen Sie sie aus dem Feld Schaltobjekte."
+    IDP_HS_TEMPERATURQUELLE_UNGUELTIG
+                            "Die Temperaturquelle ""%1"" ist in der aktuellen Auswahl nicht vorhanden. Wählen Sie einen Temperatursensor oder eine CCU-Systemvariable vom Typ Zahl."
     IDS_SAVE                "Speichern"
 END
 

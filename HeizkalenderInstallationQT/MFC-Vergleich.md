@@ -206,11 +206,11 @@ Die 318 Einträge umfassen die benannten Funktionsdefinitionen der MFC-CPP-Datei
 | [CRaumDlg::GetDevType · 56](../HeizkalenderInstallation/RaumDlg.cpp#L56) | Ja | [RoomDialog.cpp L174](RoomDialog.cpp#L174) | Gerätetyp und Betriebsart aus den Auswahlfeldern. |
 | [CRaumDlg::GetDevMode · 70](../HeizkalenderInstallation/RaumDlg.cpp#L70) | Ja | [RoomDialog.cpp L174](RoomDialog.cpp#L174) | Gerätetyp und Betriebsart aus den Auswahlfeldern. |
 | [SelectCBEntry · 80](../HeizkalenderInstallation/RaumDlg.cpp#L80) | Qt | [RoomDialog.cpp L205](RoomDialog.cpp#L205) | Kanalliste befüllen und Auswahl übernehmen. |
-| [HatDoppelteTemperaturquelle · 88](../HeizkalenderInstallation/RaumDlg.cpp#L88) | Ja | [RoomDialog.cpp L249](RoomDialog.cpp#L249) | Doppelte Quelle im kombinierten Modus prüfen. |
+| [HatUngueltigeTemperaturquelle · 88](../HeizkalenderInstallation/RaumDlg.cpp#L88) | Ja | [RoomDialog.cpp L257](RoomDialog.cpp#L257) | HS-Temperaturquelle mit der Auswahlliste abgleichen und Doppelbelegung mit einem Schaltobjekt prüfen. |
 | [CRaumDlg::DoDataExchange · 110](../HeizkalenderInstallation/RaumDlg.cpp#L110) | Teil | [RoomDialog.cpp L108](RoomDialog.cpp#L108) | Feldbelegung und Rückgabe über edited, abweichende Eingabefilter. |
 | [CRaumDlg::OnInitDialog · 212](../HeizkalenderInstallation/RaumDlg.cpp#L212) | Teil | [RoomDialog.cpp L55](RoomDialog.cpp#L55) | Grenzen vorhanden, Spinboxen mit Qt-Schrittverhalten. |
 | [CRaumDlg::OnBnClickedBtTest · 290](../HeizkalenderInstallation/RaumDlg.cpp#L290) | Teil | [RoomDialog.cpp L275](RoomDialog.cpp#L275) | TestHeating.hsc und TestSwitch.hsc gemeinsam gesendet. Fehler bei unvollständiger Antwort betrifft gesamten Test. |
-| [CRaumDlg::OnCbnSelchangeCbMode · 522](../HeizkalenderInstallation/RaumDlg.cpp#L522) | Ja | [RoomDialog.cpp L226](RoomDialog.cpp#L226) | Felder je Betriebsart, Kanalauswahl ab Zeile 126. |
+| [CRaumDlg::OnCbnSelchangeCbMode · 533](../HeizkalenderInstallation/RaumDlg.cpp#L533) | Ja | [RoomDialog.cpp L233](RoomDialog.cpp#L233) | Wohlfühl- und Grundtemperatur in H und HS freigegeben, in S gesperrt. Kanalauswahl je Betriebsart. |
 | [CRaumDlg::OnOK · 605](../HeizkalenderInstallation/RaumDlg.cpp#L605) | Teil | [RoomDialog.cpp L164](RoomDialog.cpp#L164) | Namen und Kollisionen prüfen. Qt sperrt weitere Zeichen und reservierte Altnamen. |
 | [CRaumDlg::OnCbnSelchangeCbChannel1 · 634](../HeizkalenderInstallation/RaumDlg.cpp#L634) | Ja | [RoomDialog.cpp L216](RoomDialog.cpp#L216) | Typzuordnung über Datenpunkte, befüllt ab Zeile 126. |
 

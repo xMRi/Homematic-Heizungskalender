@@ -94,6 +94,8 @@ Dafür stehen drei Betriebsmodi zur Verfügung:
 
     Der erste Eintrag ist die Temperaturquelle. Danach können Schaltaktoren und boolesche CCU-Systemvariablen in derselben Liste stehen. Beim Einschalten setzt der Heizkalender die Variablen auf `true`, beim Ausschalten auf `false`. Im Installer kannst du die Variablennamen für HS im Feld **Schaltobjekte** manuell eingeben oder direkt in der Raumvariable ab Feld 7 eintragen. Ein vollständiges Beispiel findest du unter [Anbindung fremder Systeme](#anbindung-fremder-systeme).
 
+    Im Raumdialog beider Installer kannst du für HS eine **Abweichende Grundtemperatur** festlegen. Kühlt etwa ein Saal in den Nutzungspausen auf 14 °C ab, kannst du für ihn 14 °C eintragen und die globale Grundtemperatur für die übrigen Räume bei 16 °C belassen.
+
     !!! warning "HS: keine automatische Grundtemperaturhaltung"
 
         Außerhalb der geplanten Heizphasen schaltet der Heizkalender die

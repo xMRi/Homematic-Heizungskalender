@@ -77,6 +77,11 @@ static void TestData()
 	room.LoadFromString("Saal", "1;HS;SW;21.5/15;30**10;5;Sensor;A;B", 16);
 	CHECK(room.m_dblFaktor == 1 && room.m_iVMininum == 10 && room.m_strAktor == "Sensor;A;B");
 	CHECK(room.GetAsString(16) == "1;HS;SW;21.5/15;30**10;5;Sensor;A;B");
+	room.m_dblTempG = 16;
+	QString const inherited = room.GetAsString(16);
+	CHECK(inherited == "1;HS;SW;21.5;30**10;5;Sensor;A;B");
+	room.LoadFromString("Saal", inherited, 17);
+	CHECK(room.m_dblTempG == 17 && room.m_dblTemp == 21.5);
 	room.LoadFromString("Saal", "0;V;SW;20;0;30;Licht", 16);
 	CHECK(room.m_strMode == "S" && room.m_dblTempG == 16 && room.m_iVMininum == 15);
 }
@@ -285,6 +290,7 @@ static void TestRoomDialog(QString const& directory)
 		using InstallationDialog::openInstallation;
 		using InstallationDialog::navigation;
 		using InstallationDialog::options;
+		using InstallationDialog::m_lstDevices;
 		using InstallationDialog::connection;
 	};
 	Dialog dialog;
@@ -368,6 +374,70 @@ static void TestRoomDialog(QString const& directory)
 	CHECK(ranges && requests.size() == 2);
 	CHECK(requests.first().contains("Licht") && requests.last().contains("Pumpe"));
 	CHECK(result.contains("Unvollständige Testantwort") && result.contains("Schaltzustand: Ein"));
+
+	// Bei HS eine manuelle Fehleingabe ablehnen und beide Temperaturen mit gültiger Quelle speichern.
+	dialog.m_lstDevices.temperatureVariables << "Saaltemperatur";
+	dialog.m_lstDevices.switchVariables << "Freigabe";
+	bool rejectedSource = false, modesCorrect = false, reopened = false;
+	double defaultBase = 0;
+	QTimer::singleShot(0, &dialog, [&]
+	{
+		auto* editor = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+		if (!editor)
+			return;
+		auto* form = qobject_cast<QFormLayout*>(editor->layout());
+		auto* mode = qobject_cast<QComboBox*>(form->itemAt(1, QFormLayout::FieldRole)->widget());
+		auto* target = qobject_cast<QDoubleSpinBox*>(form->itemAt(2, QFormLayout::FieldRole)->widget());
+		auto* base = qobject_cast<QDoubleSpinBox*>(form->itemAt(3, QFormLayout::FieldRole)->widget());
+		defaultBase = base->value();
+		modesCorrect = mode->currentData() == "S" && !target->isEnabled() && !base->isEnabled();
+		mode->setCurrentIndex(mode->findData("H"));
+		modesCorrect = modesCorrect && target->isEnabled() && base->isEnabled();
+		mode->setCurrentIndex(mode->findData("HS"));
+		modesCorrect = modesCorrect && target->isEnabled() && base->isEnabled();
+		target->setValue(21.5);
+		base->setValue(14.5);
+		for (auto* combo : editor->findChildren<QComboBox*>())
+		{
+			if (combo->findText("Saaltemperatur") < 0)
+				continue;
+			combo->setEditText("Freigabe");
+			QTimer::singleShot(0, editor, [&rejectedSource]
+			{
+				if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+				{
+					rejectedSource = box->text().contains("Freigabe") && box->text().contains("Typ Zahl");
+					box->accept();
+				}
+			});
+			editor->accept();
+			if (!editor->isVisible())
+				return;
+			combo->setEditText(" Saaltemperatur ");
+			editor->accept();
+			return;
+		}
+		editor->reject();
+	});
+	table->cellDoubleClicked(0, 0);
+	CHECK(rejectedSource && modesCorrect);
+	CHECK(table->item(0, 3)->text() == dialog.locale().toString(14.5, 'f', 1));
+	CHECK(table->item(0, 1)->text() == "HS" && table->item(0, 7)->text() == "Saaltemperatur;Licht;Pumpe");
+	QTimer::singleShot(0, &dialog, [&]
+	{
+		auto* editor = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+		if (!editor)
+			return;
+		auto* form = qobject_cast<QFormLayout*>(editor->layout());
+		auto* target = qobject_cast<QDoubleSpinBox*>(form->itemAt(2, QFormLayout::FieldRole)->widget());
+		auto* base = qobject_cast<QDoubleSpinBox*>(form->itemAt(3, QFormLayout::FieldRole)->widget());
+		reopened = target->isEnabled() && target->value() == 21.5 && base->isEnabled() && base->value() == 14.5;
+		base->setValue(defaultBase);
+		editor->accept();
+	});
+	table->cellDoubleClicked(0, 0);
+	CHECK(reopened);
+	CHECK(table->item(0, 3)->text() == dialog.locale().toString(defaultBase, 'f', 1));
 }
 
 // Direkt von „Verbinden“ aus alle Änderungen prüfen und die Übertragung ablehnen.

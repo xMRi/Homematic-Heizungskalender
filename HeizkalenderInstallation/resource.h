@@ -106,6 +106,7 @@
 #define IDS_NEW_ROOM_INFO               178
 #define IDP_HS_TEMPERATURQUELLE_DOPPELT 179
 #define IDS_SAVE                        180
+#define IDP_HS_TEMPERATURQUELLE_UNGUELTIG 181
 #define IDC_TEST                        1000
 #define IDC_BT_CONNECT                  1000
 #define IDC_ED_USERNAME                 1002

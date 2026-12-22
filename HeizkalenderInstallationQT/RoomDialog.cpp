@@ -124,11 +124,7 @@ namespace
 				switches.setEditText(room.m_strAktor.section(';', 1));
 			}
 			type.setCurrentIndex(type.findData(room.m_strDevTyp));
-			connect(buttons, &QDialogButtonBox::accepted, this, [this]
-			{
-				if (validateActors())
-					accept();
-			});
+			connect(buttons, &QDialogButtonBox::accepted, this, &RoomDialog::accept);
 		}
 
 		// Aus Datenpunkten und Systemvariablen die Auswahl für Thermostate, Temperaturquellen und Schalter aufbauen.
@@ -186,7 +182,8 @@ namespace
 				QMessageBox::warning(this, "Raum", "Bitte Modus und Gerätetyp wählen.");
 				return;
 			}
-			QDialog::accept();
+			if (validateActors())
+				QDialog::accept();
 		}
 
 		// Die Eingaben in eine Kopie des Raums übernehmen. Bei HS steht die Temperaturquelle vor den Schaltobjekten.
@@ -237,11 +234,13 @@ namespace
 		{
 			bool const heating = mode.currentData() == "H";
 			bool const combined = mode.currentData() == "HS";
-			heater.setEnabled(heating || combined);
+			bool const preheating = heating || combined;
+			heater.setEnabled(preheating);
 			switches.setEnabled(!heating);
-			temperature.setEnabled(heating || combined);
-			factor.setEnabled(heating || combined);
-			base.setEnabled(heating);
+			// Skript 2 verwendet Wohlfühl- und Grundtemperatur auch bei HS für die Vorheizzeit.
+			temperature.setEnabled(preheating);
+			base.setEnabled(preheating);
+			factor.setEnabled(preheating);
 			type.setEnabled(heating);
 			sourceLabel.setText(combined ? "Temperaturquelle" : "Thermostat-Aktor / Kanal");
 			fill(heater, combined ? sources : heaters.keys());
@@ -255,12 +254,19 @@ namespace
 			}
 		}
 
-		// Bei Heizen und Schalten darf die einzelne Temperaturquelle nicht zugleich Schaltobjekt sein.
+		// Freie Eingaben gegen die geladenen Temperaturquellen prüfen.
 		bool validateActors()
 		{
 			if (mode.currentData() != "HS")
 				return true;
 			QString const source = heater.currentText().trimmed();
+			if (!source.isEmpty() && !sources.contains(source))
+			{
+				QMessageBox::warning(this, "Raum",
+					QString("Die Temperaturquelle „%1“ ist in der aktuellen Auswahl nicht vorhanden. "
+							"Wählen Sie einen Temperatursensor oder eine CCU-Systemvariable vom Typ Zahl.").arg(source));
+				return false;
+			}
 			if (source.contains(';') || (!source.isEmpty() && channels(switches.currentText()).contains(source)))
 			{
 				QMessageBox::warning(
@@ -268,6 +274,7 @@ namespace
 					"Die Temperaturquelle muss ein einzelner Kanal oder eine Variable sein und darf nicht zugleich als Schaltobjekt dienen.");
 				return false;
 			}
+			heater.setEditText(source);
 			return true;
 		}
 
